@@ -1,5 +1,135 @@
 [
   {
+    "id": "photo_6e68beba15fa0c63",
+    "archiveNumber": 46,
+    "src": "/photography/undated/archive-046-chicago-river-864w.webp",
+    "width": 864,
+    "height": 1280,
+    "alt": "View from a boat on the Chicago River toward a bridge and city buildings",
+    "variants": [
+      { "src": "/photography/undated/archive-046-chicago-river-640w.webp", "width": 640 },
+      { "src": "/photography/undated/archive-046-chicago-river-864w.webp", "width": 864 }
+    ],
+    "sourceHash": "6e68beba15fa0c6381fe5180ebd5e03a18f8ac602869d8aaa4d02cff4d88003f"
+  },
+  {
+    "id": "photo_e097cdde87f820ec",
+    "archiveNumber": 45,
+    "src": "/photography/undated/archive-045-chicago-riverfront-1280w.webp",
+    "width": 1280,
+    "height": 864,
+    "alt": "People along the Chicago River with the downtown skyline beyond",
+    "variants": [
+      { "src": "/photography/undated/archive-045-chicago-riverfront-960w.webp", "width": 960 },
+      { "src": "/photography/undated/archive-045-chicago-riverfront-1280w.webp", "width": 1280 }
+    ],
+    "sourceHash": "e097cdde87f820ecb043adcdb1b92cc5bbc042baf87f216a462044c789aa4885"
+  },
+  {
+    "id": "photo_c97144d6f2715557",
+    "archiveNumber": 44,
+    "src": "/photography/undated/archive-044-city-street-864w.webp",
+    "width": 864,
+    "height": 1280,
+    "alt": "Downtown street framed by tall buildings under a blue sky",
+    "variants": [
+      { "src": "/photography/undated/archive-044-city-street-640w.webp", "width": 640 },
+      { "src": "/photography/undated/archive-044-city-street-864w.webp", "width": 864 }
+    ],
+    "sourceHash": "c97144d6f27155575b1652d120819b846be7167a0435dc85f00ca3080cc0afb2"
+  },
+  {
+    "id": "photo_a8ae0de82aadff18",
+    "archiveNumber": 43,
+    "src": "/photography/undated/archive-043-sandwich-window-1280w.webp",
+    "width": 1280,
+    "height": 864,
+    "alt": "Sandwich held beside a cafe window",
+    "variants": [
+      { "src": "/photography/undated/archive-043-sandwich-window-960w.webp", "width": 960 },
+      { "src": "/photography/undated/archive-043-sandwich-window-1280w.webp", "width": 1280 }
+    ],
+    "sourceHash": "a8ae0de82aadff18597ec865e5eb59e14d738d89a3dc21d2f0218335d7230b7c"
+  },
+  {
+    "id": "photo_e516b2e693598f72",
+    "archiveNumber": 42,
+    "src": "/photography/undated/archive-042-rounded-building-1280w.webp",
+    "width": 1280,
+    "height": 864,
+    "alt": "Rounded apartment building beneath a blue sky",
+    "variants": [
+      { "src": "/photography/undated/archive-042-rounded-building-960w.webp", "width": 960 },
+      { "src": "/photography/undated/archive-042-rounded-building-1280w.webp", "width": 1280 }
+    ],
+    "sourceHash": "e516b2e693598f727e997acee3ff040669d649a25a34485cc28e7f7c64e639b2"
+  },
+  {
+    "id": "photo_3b5e14f6a8f90387",
+    "archiveNumber": 41,
+    "src": "/photography/undated/archive-041-football-sunset-1280w.webp",
+    "width": 1280,
+    "height": 960,
+    "alt": "Football game playing on a large screen at sunset",
+    "variants": [
+      { "src": "/photography/undated/archive-041-football-sunset-960w.webp", "width": 960 },
+      { "src": "/photography/undated/archive-041-football-sunset-1280w.webp", "width": 1280 }
+    ],
+    "sourceHash": "3b5e14f6a8f903875ebb9ffc4da5344fea76f9ee31641d28872f35264e437569"
+  },
+  {
+    "id": "photo_c86729371aab382f",
+    "archiveNumber": 40,
+    "src": "/photography/undated/archive-040-kitten-hiding-1280w.webp",
+    "width": 1280,
+    "height": 960,
+    "alt": "Black and white kitten peeking out from under furniture",
+    "variants": [
+      { "src": "/photography/undated/archive-040-kitten-hiding-960w.webp", "width": 960 },
+      { "src": "/photography/undated/archive-040-kitten-hiding-1280w.webp", "width": 1280 }
+    ],
+    "sourceHash": "c86729371aab382f8b639e3c16d249fc257623b112e613de0e867c0eec16debd"
+  },
+  {
+    "id": "photo_7d451df8c7f7236e",
+    "archiveNumber": 39,
+    "src": "/photography/undated/archive-039-golf-putt-1600w.webp",
+    "width": 1600,
+    "height": 2133,
+    "alt": "Golfer putting on a green beneath a clear blue sky",
+    "variants": [
+      { "src": "/photography/undated/archive-039-golf-putt-960w.webp", "width": 960 },
+      { "src": "/photography/undated/archive-039-golf-putt-1600w.webp", "width": 1600 }
+    ],
+    "sourceHash": "7d451df8c7f7236ea2fdb731d199c0a81bcad70755220a194f26e9987cf90053"
+  },
+  {
+    "id": "photo_b6cabc3f6f9bcc8f",
+    "archiveNumber": 38,
+    "src": "/photography/undated/archive-038-two-cats-1600w.webp",
+    "width": 1600,
+    "height": 2133,
+    "alt": "One cat sleeping in the foreground while another yawns behind it",
+    "variants": [
+      { "src": "/photography/undated/archive-038-two-cats-960w.webp", "width": 960 },
+      { "src": "/photography/undated/archive-038-two-cats-1600w.webp", "width": 1600 }
+    ],
+    "sourceHash": "b6cabc3f6f9bcc8fe19da8e8d155fd308d71366e6573097b7a4eb653af3c5122"
+  },
+  {
+    "id": "photo_652ffeedaf4b7042",
+    "archiveNumber": 37,
+    "src": "/photography/undated/archive-037-garage-truck-1600w.webp",
+    "width": 1600,
+    "height": 2133,
+    "alt": "Rear of a pickup truck parked close to a concrete garage wall",
+    "variants": [
+      { "src": "/photography/undated/archive-037-garage-truck-960w.webp", "width": 960 },
+      { "src": "/photography/undated/archive-037-garage-truck-1600w.webp", "width": 1600 }
+    ],
+    "sourceHash": "652ffeedaf4b7042e7e325b4a147dfbced93e671ecad0803ac0a32918c28e431"
+  },
+  {
     "id": "video_a2335b69e02f4933",
     "archiveNumber": 36,
     "src": "/photography/2026/2026-11-19-river-bridge-001-poster-720w.webp",
