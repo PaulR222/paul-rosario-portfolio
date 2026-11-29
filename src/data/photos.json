@@ -1,5 +1,44 @@
 [
   {
+    "id": "photo_a292c9787d203a57",
+    "archiveNumber": 49,
+    "src": "/photography/undated/archive-49-glass-building-reflections-1280w.webp",
+    "width": 1280,
+    "height": 864,
+    "alt": "Reflections of nearby buildings in a curved glass facade",
+    "variants": [
+      { "src": "/photography/undated/archive-49-glass-building-reflections-960w.webp", "width": 960 },
+      { "src": "/photography/undated/archive-49-glass-building-reflections-1280w.webp", "width": 1280 }
+    ],
+    "sourceHash": "a292c9787d203a570c02d2420359cd9a8326f040ab8ef94c96c9d509aa05e5dd"
+  },
+  {
+    "id": "photo_f854c6355c4c8651",
+    "archiveNumber": 48,
+    "src": "/photography/undated/archive-48-civic-opera-building-1280w.webp",
+    "width": 1280,
+    "height": 864,
+    "alt": "Facade of the Civic Opera Building seen from below",
+    "variants": [
+      { "src": "/photography/undated/archive-48-civic-opera-building-960w.webp", "width": 960 },
+      { "src": "/photography/undated/archive-48-civic-opera-building-1280w.webp", "width": 1280 }
+    ],
+    "sourceHash": "f854c6355c4c86519cf24d1fa9cd6fefd016f4553ef521ec7111458e91101040"
+  },
+  {
+    "id": "photo_7974343c4cd2dc45",
+    "archiveNumber": 47,
+    "src": "/photography/undated/archive-47-chicago-street-lamps-864w.webp",
+    "width": 864,
+    "height": 1280,
+    "alt": "Downtown street with a globe streetlamp between tall buildings",
+    "variants": [
+      { "src": "/photography/undated/archive-47-chicago-street-lamps-640w.webp", "width": 640 },
+      { "src": "/photography/undated/archive-47-chicago-street-lamps-864w.webp", "width": 864 }
+    ],
+    "sourceHash": "7974343c4cd2dc456819fb926d87044f33347a6e570b45df91fb64ef80bba182"
+  },
+  {
     "id": "photo_6e68beba15fa0c63",
     "archiveNumber": 46,
     "src": "/photography/undated/archive-046-chicago-river-864w.webp",
