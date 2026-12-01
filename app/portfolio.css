@@ -75,8 +75,8 @@
   max-width: 900px;
   margin: 0;
   color: var(--portfolio-ink);
-  font: 600 clamp(48px, 5.7vw, 88px)/1.06 var(--font-source-serif), Georgia, serif;
-  letter-spacing: -.045em;
+  font: 600 26px/1.2 var(--font-source-serif), Georgia, serif;
+  letter-spacing: 0;
   text-shadow: none;
 }
 
@@ -108,12 +108,12 @@
 .portfolio-intro-body p {
   max-width: 690px;
   margin: 0;
-  font-size: clamp(17px, 1.3vw, 20px);
-  line-height: 1.55;
-  letter-spacing: -.025em;
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: 0;
 }
 
-.portfolio-intro-body p + p { margin-top: 1.25em; }
+.portfolio-intro-body p + p { margin-top: 12px; }
 
 .portfolio-footer { display: flex; align-items: end; justify-content: space-between; gap: clamp(24px, 5vw, 80px); }
 .portfolio-illustration { flex: 0 1 390px; min-width: 0; }
@@ -132,6 +132,15 @@
 .portfolio .spend-label i { width: 9px; height: 9px; margin-right: 9px; background: #e02327; box-shadow: 0 0 8px #e0232780; animation: portfolio-recording 1.15s steps(1, end) infinite; }
 @keyframes portfolio-recording { 50% { opacity: .15; box-shadow: none; } }
 
+@media (max-width: 1439px) and (min-width: 810px) {
+  .portfolio-intro h1 { font-size: 22px; }
+  .portfolio-intro-body p { font-size: 15px; }
+}
+
+@media (max-width: 809px) {
+  .portfolio-intro h1 { font-size: 18px; }
+}
+
 @media (max-width: 800px) {
   .portfolio-intro { grid-template-columns: 1fr; grid-template-areas: "lead" "portrait" "body"; gap: 30px; }
   .portfolio-intro h1 { max-width: 680px; }
@@ -143,9 +152,7 @@
 @media (max-width: 520px) {
   .portfolio { padding-bottom: 46px; }
   .portfolio-intro { gap: 26px; padding-bottom: 72px; }
-  .portfolio-intro h1 { font-size: clamp(42px, 11vw, 58px); }
   .portfolio-intro-body { padding-top: 22px; }
-  .portfolio-intro-body p { font-size: 17px; }
   .portfolio-footer { align-items: end; gap: 12px; }
   .portfolio-illustration { flex: 0 0 28%; }
   .portfolio .spend-counter { margin-bottom: 12px; }
