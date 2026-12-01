@@ -55,73 +55,42 @@ function SpendCounter() {
   );
 }
 
-function AtmosphericBackground() {
-  return <div className="atmosphere" aria-hidden="true" />;
-}
-
 export function HeroSection() {
   return (
-    <main className="hero">
-      <AtmosphericBackground />
-      <header className="hero-heading">
-        <div className="heading-line">
-          <a className="email-link" href="mailto:PaulJRosario22@gmail.com">
-            <span>PaulJRosario22@gmail.com</span>
-          </a>
-          <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}>Paul Rosario</motion.h1>
-          <a className="resume-link" href="/paul-rosario-resume.pdf" target="_blank" rel="noreferrer">
-            <span>Résumé</span>
-            <small>Updated August 2026</small>
-          </a>
-        </div>
-        <motion.p className="role" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.12, duration: 0.7 }}>Expert Performance Marketer</motion.p>
-      </header>
-
-      <section className="intro-grid" aria-label="About Paul Rosario">
-        <div className="intro-copy">
-          <div className="intro-statement">
-            <p>Hey! I&apos;m Paul. I love marketing.</p>
-            <p>
-              I have over 6 years of marketing experience with 3 of those years
-              being in paid media.
-            </p>
-            <p>
-              I am deeply experienced in analytics, reporting, client
-              communication, campaign &amp; project management, strategy,
-              automation, and AI systems. I use all of those for our partners
-              everyday.
-            </p>
-            <p>
-              I&apos;m very much a growth oriented individual who is hungry for
-              meaningful responsibilities.
-            </p>
-          </div>
-        </div>
-        <div className="intro-portrait">
+    <main className="portfolio">
+      <section className="portfolio-intro" aria-label="About Paul Rosario">
+        <h1>Hey! I&apos;m Paul. I love marketing.</h1>
+        <figure className="portfolio-portrait">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/paul-headshot.jpg" alt="Paul Rosario" />
+          <img src="/paul-headshot.jpg" alt="Paul Rosario" width="1169" height="1169" />
+        </figure>
+        <div className="portfolio-intro-body">
+          <p>I have over 6 years of marketing experience with 3 of those years being in paid media.</p>
+          <p>
+            I am deeply experienced in analytics, reporting, client communication,
+            campaign &amp; project management, strategy, automation, and AI systems.
+            I use all of those for our partners everyday.
+          </p>
+          <p>I&apos;m very much a growth oriented individual who is hungry for meaningful responsibilities.</p>
         </div>
       </section>
 
-      <SpendCounter />
-      <section className="professional-grid" aria-label="Performance marketing capabilities">
-        <div className="capabilities-panel">
-          <div className="capability-copy">
-            <p className="panel-kicker">Core capabilities</p>
-            <ul className="professional-list">
-              {capabilities.map((capability, index) => (
-                <motion.li key={capability.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + index * 0.08, duration: 0.6 }}>
-                  {capability.label}
-                </motion.li>
-              ))}
-            </ul>
-          </div>
-          <div className="illustration-wrap">
+      <section className="portfolio-details" aria-label="Performance marketing capabilities">
+        <div className="portfolio-details-heading">
+          <span className="portfolio-kicker">What I do</span>
+          <h2>Strategy, analysis, and systems for smarter growth.</h2>
+        </div>
+        <div className="portfolio-details-body">
+          <ul className="portfolio-capabilities">
+            {capabilities.map((capability) => <li key={capability.id}>{capability.label}</li>)}
+          </ul>
+          <div className="portfolio-illustration">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/paul-illustration.png" alt="Illustration of Paul Rosario" className="professional-illustration" />
+            <img src="/paul-illustration.png" alt="Illustration of Paul Rosario" />
           </div>
         </div>
       </section>
+      <SpendCounter />
     </main>
   );
 }
