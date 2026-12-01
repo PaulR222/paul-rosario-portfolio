@@ -94,7 +94,7 @@ for (const file of files) {
     const make = exif?.Make?.trim();
     const model = exif?.Model?.trim();
     const camera = [make, model].filter(Boolean).filter((part, index, list) => index === 0 || part.toLowerCase() !== list[0].toLowerCase()).join(" ") || undefined;
-    const frame = await suggestPhotoFrame(source);
+    const frame = await suggestPhotoFrame(source, sourceHash);
 
     photos.push({
       id: `photo_${randomUUID()}`,

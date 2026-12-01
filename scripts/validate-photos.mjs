@@ -14,8 +14,10 @@ const ids = new Set();
 const hashes = new Set();
 const archiveNumbers = new Set();
 const checkedImages = new Set();
-const frameStyles = new Set(["gallery", "color", "metal", "deco", "walnut", "stone"]);
+const frameStyles = new Set(["ebony", "brass", "pewter", "walnut", "limestone", "copper", "bone", "sage", "oxblood", "driftwood", "graphite", "mahogany", "champagne", "slate", "terracotta", "aluminum"]);
 const frameMats = new Set(["none", "ivory", "slate", "linen", "charcoal"]);
+const frameTrims = new Set(["none", "hairline", "double", "bead", "inlay"]);
+const frameCorners = new Set(["square", "soft", "cut"]);
 
 async function validateLocalImage(file, label) {
   if (checkedImages.has(file)) return;
@@ -40,7 +42,14 @@ for (const [index, photo] of (Array.isArray(photos) ? photos : []).entries()) {
     if (hashes.has(photo.sourceHash)) errors.push(`${label} duplicates an existing sourceHash.`);
     hashes.add(photo.sourceHash);
   }
-  if (photo.frame && (!frameStyles.has(photo.frame.style) || !frameMats.has(photo.frame.mat) || !/^#[0-9a-f]{6}$/i.test(photo.frame.accent))) {
+  if (photo.frame && (
+    !frameStyles.has(photo.frame.style) || !frameMats.has(photo.frame.mat) || !/^#[0-9a-f]{6}$/i.test(photo.frame.accent) ||
+    !Number.isInteger(photo.frame.width) || photo.frame.width < 4 || photo.frame.width > 32 ||
+    !Number.isInteger(photo.frame.matWidth) || photo.frame.matWidth < 0 || photo.frame.matWidth > 52 ||
+    (photo.frame.mat === "none") !== (photo.frame.matWidth === 0) ||
+    !frameTrims.has(photo.frame.trim) || !frameCorners.has(photo.frame.corner) ||
+    !Number.isInteger(photo.frame.angle) || photo.frame.angle < 0 || photo.frame.angle > 180
+  )) {
     errors.push(`${label} has an invalid frame treatment.`);
   }
   if (!photo.src || typeof photo.src !== "string") errors.push(`${label} has no valid src.`);

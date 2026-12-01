@@ -30,8 +30,11 @@ test("server-renders the photography archive", async () => {
   assert.deepEqual(photoPositions, photoPositions.toSorted((a, b) => a - b));
   assert.doesNotMatch(html, /photo-number|data-archive-number/);
   assert.match(html, /photo-frame--walnut/);
-  assert.match(html, /photo-frame--deco/);
+  assert.match(html, /photo-frame--limestone/);
+  assert.match(html, /photo-frame--graphite/);
   assert.match(html, /photo-frame--mat-ivory/);
+  assert.equal(new Set(photos.map((photo) => [photo.frame.style, photo.frame.mat, photo.frame.width, photo.frame.matWidth, photo.frame.trim, photo.frame.corner].join("|"))).size, photos.length);
+  assert.equal(new Set(photos.map((photo) => photo.frame.style)).size, 16);
   assert.match(html, /Sunlit hand wearing a silver watch on a steering wheel/i);
   assert.match(html, /photo-image/);
   assert.match(html, /2026-11-15-chicago-skyline-001\.mp4/);

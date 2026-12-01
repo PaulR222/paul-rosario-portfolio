@@ -44,12 +44,20 @@ export default function PhotographyPage() {
             const srcSet = variants?.map((variant) => `${variant.src} ${variant.width}w`).join(", ");
             const primaryMetadata = [location, humanDate(photo.dateTaken)].filter(Boolean).join(" · ");
             const cameraLine = [photo.camera, photo.lens].filter(Boolean).join(" · ");
-            const frame = photo.frame ?? { style: "gallery", mat: "none", accent: "#777777" };
+            const frame = photo.frame ?? { style: "ebony", mat: "none", accent: "#777777", width: 9, matWidth: 0, trim: "hairline", corner: "square", angle: 135 };
 
             return (
               <article className="photo-entry" key={photo.id}>
                 <figure className="photo-figure">
-                  <div className={`photo-frame photo-frame--${frame.style} photo-frame--mat-${frame.mat}`} style={{ "--frame-accent": frame.accent } as CSSProperties}>
+                  <div
+                    className={`photo-frame photo-frame--${frame.style} photo-frame--mat-${frame.mat} photo-frame--trim-${frame.trim} photo-frame--corner-${frame.corner}`}
+                    style={{
+                      "--frame-accent": frame.accent,
+                      "--frame-width": `${frame.width}px`,
+                      "--mat-width": `${frame.matWidth}px`,
+                      "--frame-angle": `${frame.angle}deg`,
+                    } as CSSProperties}
+                  >
                     <span className="photo-frame-corner photo-frame-corner--tl" aria-hidden="true" />
                     <span className="photo-frame-corner photo-frame-corner--tr" aria-hidden="true" />
                     <span className="photo-frame-corner photo-frame-corner--bl" aria-hidden="true" />

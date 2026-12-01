@@ -4,9 +4,14 @@ export type PhotoVariant = {
 };
 
 export type PhotoFrame = {
-  style: "gallery" | "color" | "metal" | "deco" | "walnut" | "stone";
+  style: "ebony" | "brass" | "pewter" | "walnut" | "limestone" | "copper" | "bone" | "sage" | "oxblood" | "driftwood" | "graphite" | "mahogany" | "champagne" | "slate" | "terracotta" | "aluminum";
   mat: "none" | "ivory" | "slate" | "linen" | "charcoal";
   accent: string;
+  width: number;
+  matWidth: number;
+  trim: "none" | "hairline" | "double" | "bead" | "inlay";
+  corner: "square" | "soft" | "cut";
+  angle: number;
 };
 
 export type Photo = {
