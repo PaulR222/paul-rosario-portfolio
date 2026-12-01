@@ -25,10 +25,21 @@ test("server-renders the photography archive", async () => {
   const html = await response.text();
   assert.doesNotMatch(html, /Paul R Photography/i);
   assert.doesNotMatch(html, /\d+ photographs/i);
-  const photoPositions = photos.toSorted((a, b) => b.archiveNumber - a.archiveNumber).map((photo) => html.indexOf(photo.videoSrc ? `poster="${photo.src}"` : `src="${photo.src}"`));
+  const orderedPhotos = photos.toSorted((a, b) => b.archiveNumber - a.archiveNumber);
+  const photoPositions = orderedPhotos.map((photo) => html.indexOf(photo.videoSrc ? `poster="${photo.src}"` : `src="${photo.src}"`));
   assert.ok(photoPositions.every((position) => position >= 0));
   assert.deepEqual(photoPositions, photoPositions.toSorted((a, b) => a - b));
+  assert.doesNotMatch(html, /<figcaption|photo-caption|photo-primary-meta|photo-secondary-meta/);
   assert.doesNotMatch(html, /photo-number|data-archive-number/);
+  const entries = [...html.matchAll(/<article class="photo-entry">.*?<\/article>/gs)];
+  assert.equal(entries.length, orderedPhotos.length);
+  for (const [index, photo] of orderedPhotos.entries()) {
+    const entry = entries[index][0];
+    const landscape = !photo.videoSrc && (photo.rotateClockwise ? photo.height > photo.width : photo.width > photo.height);
+    assert.match(entry, new RegExp(`photo-frame--mat-${landscape ? "none" : photo.frame.mat}\\b`));
+    if (landscape) assert.match(entry, /--mat-width:0px/);
+    if (photo.src.includes("glass-building-reflections")) assert.match(entry, /class="photo-image-rotation"/);
+  }
   assert.match(html, /photo-frame--walnut/);
   assert.match(html, /photo-frame--limestone/);
   assert.match(html, /photo-frame--graphite/);

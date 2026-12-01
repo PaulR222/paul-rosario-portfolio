@@ -22,6 +22,7 @@ export type Photo = {
   videoPortrait?: boolean;
   width?: number;
   height?: number;
+  rotateClockwise?: boolean;
   dateTaken?: string;
   location?: string;
   camera?: string;

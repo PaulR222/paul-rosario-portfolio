@@ -6,6 +6,7 @@
     "src": "/photography/undated/archive-49-glass-building-reflections-1280w.webp",
     "width": 1280,
     "height": 864,
+    "rotateClockwise": true,
     "alt": "Reflections of nearby buildings in a curved glass facade",
     "variants": [
       { "src": "/photography/undated/archive-49-glass-building-reflections-960w.webp", "width": 960 },
