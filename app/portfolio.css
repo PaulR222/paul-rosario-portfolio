@@ -9,6 +9,52 @@
   font-family: var(--font-inter), Arial, sans-serif;
 }
 
+.access-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(24px, 5vw, 84px);
+  background: #f5f5f5;
+  color: #333;
+  font-family: var(--font-inter), Arial, sans-serif;
+}
+
+.access-card {
+  width: min(100%, 800px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+}
+
+.access-card h1 {
+  margin: 0 0 clamp(40px, 6vw, 78px);
+  color: #333;
+  font: 600 clamp(54px, 9vw, 116px)/1.04 var(--font-source-serif), Georgia, serif;
+  letter-spacing: -.045em;
+  text-shadow: none;
+}
+
+.access-card form { max-width: 500px; }
+
+.access-card input {
+  min-height: 60px;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid #858c91;
+  border-radius: 0;
+  background: transparent;
+  color: #333;
+  font: 400 20px/1.4 var(--font-inter), Arial, sans-serif;
+}
+
+.access-card input:focus-visible {
+  outline: 0;
+  border-bottom: 2px solid #0c52bb;
+}
+
 .portfolio-intro,
 .portfolio-details,
 .portfolio .spend-counter {

@@ -39,8 +39,7 @@ export default async function Home({
   return (
     <main className="access-page">
       <div className="access-card">
-        <h1>Sneaky, sneaky...</h1>
-        <p>If you can guess the password, you can get in.</p>
+        <h1>Sneaky, Sneaky</h1>
         <form action={unlock}>
           <input
             id="site-password"
@@ -54,7 +53,6 @@ export default async function Home({
           />
           {invalidPassword && <span className="access-screen-reader-only" role="alert">Incorrect password</span>}
         </form>
-        <a href="/photography">Photography</a>
       </div>
     </main>
   );
