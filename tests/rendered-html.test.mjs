@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
+
+const photos = JSON.parse(readFileSync(new URL("../src/data/photos.json", import.meta.url), "utf8"));
 
 async function render(pathname) {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -22,10 +25,13 @@ test("server-renders the photography archive", async () => {
   const html = await response.text();
   assert.doesNotMatch(html, /Paul R Photography/i);
   assert.doesNotMatch(html, /\d+ photographs/i);
-  for (const archiveNumber of ["001", "002", "003", "004", "005", "026", "027", "028", "029", "033"]) assert.match(html, new RegExp(`data-archive-number="${archiveNumber}"`));
-  const archivePositions = Array.from({ length: 33 }, (_, index) => String(33 - index).padStart(3, "0")).map((archiveNumber) => html.indexOf(`data-archive-number="${archiveNumber}"`));
-  assert.ok(archivePositions.every((position) => position >= 0));
-  assert.deepEqual(archivePositions, archivePositions.toSorted((a, b) => a - b));
+  const photoPositions = photos.toSorted((a, b) => b.archiveNumber - a.archiveNumber).map((photo) => html.indexOf(photo.videoSrc ? `poster="${photo.src}"` : `src="${photo.src}"`));
+  assert.ok(photoPositions.every((position) => position >= 0));
+  assert.deepEqual(photoPositions, photoPositions.toSorted((a, b) => a - b));
+  assert.doesNotMatch(html, /photo-number|data-archive-number/);
+  assert.match(html, /photo-frame--walnut/);
+  assert.match(html, /photo-frame--deco/);
+  assert.match(html, /photo-frame--mat-ivory/);
   assert.match(html, /Sunlit hand wearing a silver watch on a steering wheel/i);
   assert.match(html, /photo-image/);
   assert.match(html, /2026-11-15-chicago-skyline-001\.mp4/);

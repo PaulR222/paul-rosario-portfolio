@@ -3,23 +3,6 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 
-type IllustrationType = "strategy" | "analysis" | "reporting" | "communication" | "account" | "ai" | "automation";
-
-type Capability = {
-  id: IllustrationType;
-  label: string;
-};
-
-const capabilities: Capability[] = [
-  { id: "strategy", label: "Full Funnel Strategy" },
-  { id: "analysis", label: "In-Depth Analysis" },
-  { id: "reporting", label: "Actionable Reporting" },
-  { id: "communication", label: "Client Communication" },
-  { id: "account", label: "Campaign Management" },
-  { id: "ai", label: "Effective AI Utilization" },
-  { id: "automation", label: "Process Automation" },
-];
-
 // Replace these three values when real managed-spend figures are available.
 export const spendConfig = {
   historicalManagedSpend: 26000000,
@@ -75,22 +58,13 @@ export function HeroSection() {
         </div>
       </section>
 
-      <section className="portfolio-details" aria-label="Performance marketing capabilities">
-        <div className="portfolio-details-heading">
-          <span className="portfolio-kicker">What I do</span>
-          <h2>Strategy, analysis, and systems for smarter growth.</h2>
+      <footer className="portfolio-footer">
+        <div className="portfolio-illustration">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/paul-illustration.png" alt="Illustration of Paul Rosario as a wizard" />
         </div>
-        <div className="portfolio-details-body">
-          <ul className="portfolio-capabilities">
-            {capabilities.map((capability) => <li key={capability.id}>{capability.label}</li>)}
-          </ul>
-          <div className="portfolio-illustration">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/paul-illustration.png" alt="Illustration of Paul Rosario" />
-          </div>
-        </div>
-      </section>
-      <SpendCounter />
+        <SpendCounter />
+      </footer>
     </main>
   );
 }

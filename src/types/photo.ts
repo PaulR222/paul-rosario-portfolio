@@ -3,6 +3,12 @@ export type PhotoVariant = {
   width: number;
 };
 
+export type PhotoFrame = {
+  style: "gallery" | "color" | "metal" | "deco" | "walnut" | "stone";
+  mat: "none" | "ivory" | "slate" | "linen" | "charcoal";
+  accent: string;
+};
+
 export type Photo = {
   id: string;
   archiveNumber: number;
@@ -21,4 +27,5 @@ export type Photo = {
   featured?: boolean;
   variants?: PhotoVariant[];
   sourceHash?: string;
+  frame?: PhotoFrame;
 };

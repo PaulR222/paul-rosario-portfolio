@@ -14,6 +14,8 @@ const ids = new Set();
 const hashes = new Set();
 const archiveNumbers = new Set();
 const checkedImages = new Set();
+const frameStyles = new Set(["gallery", "color", "metal", "deco", "walnut", "stone"]);
+const frameMats = new Set(["none", "ivory", "slate", "linen", "charcoal"]);
 
 async function validateLocalImage(file, label) {
   if (checkedImages.has(file)) return;
@@ -37,6 +39,9 @@ for (const [index, photo] of (Array.isArray(photos) ? photos : []).entries()) {
   if (photo.sourceHash) {
     if (hashes.has(photo.sourceHash)) errors.push(`${label} duplicates an existing sourceHash.`);
     hashes.add(photo.sourceHash);
+  }
+  if (photo.frame && (!frameStyles.has(photo.frame.style) || !frameMats.has(photo.frame.mat) || !/^#[0-9a-f]{6}$/i.test(photo.frame.accent))) {
+    errors.push(`${label} has an invalid frame treatment.`);
   }
   if (!photo.src || typeof photo.src !== "string") errors.push(`${label} has no valid src.`);
   else if (/^https?:\/\//.test(photo.src)) {

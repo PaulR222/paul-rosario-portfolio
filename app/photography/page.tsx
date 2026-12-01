@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import photosData from "../../src/data/photos.json";
 import type { Photo } from "../../src/types/photo";
 
@@ -43,14 +44,17 @@ export default function PhotographyPage() {
             const srcSet = variants?.map((variant) => `${variant.src} ${variant.width}w`).join(", ");
             const primaryMetadata = [location, humanDate(photo.dateTaken)].filter(Boolean).join(" · ");
             const cameraLine = [photo.camera, photo.lens].filter(Boolean).join(" · ");
+            const frame = photo.frame ?? { style: "gallery", mat: "none", accent: "#777777" };
 
             return (
-              <article className={`photo-entry photo-entry--layer-${(index % 3) + 1}`} key={photo.id}>
+              <article className="photo-entry" key={photo.id}>
                 <figure className="photo-figure">
-                  <span className="photo-number" data-archive-number={String(photo.archiveNumber).padStart(3, "0")}>
-                    #{String(photo.archiveNumber).padStart(3, "0")}
-                  </span>
-                  <div className="photo-frame">
+                  <div className={`photo-frame photo-frame--${frame.style} photo-frame--mat-${frame.mat}`} style={{ "--frame-accent": frame.accent } as CSSProperties}>
+                    <span className="photo-frame-corner photo-frame-corner--tl" aria-hidden="true" />
+                    <span className="photo-frame-corner photo-frame-corner--tr" aria-hidden="true" />
+                    <span className="photo-frame-corner photo-frame-corner--bl" aria-hidden="true" />
+                    <span className="photo-frame-corner photo-frame-corner--br" aria-hidden="true" />
+                    <div className="photo-art">
                     {photo.videoSrc ? (
                       <div className={`photo-video-frame${photo.videoPortrait ? " photo-video-frame--portrait" : ""}`}>
                         <video
@@ -80,6 +84,7 @@ export default function PhotographyPage() {
                         decoding="async"
                       />
                     )}
+                    </div>
                   </div>
                   <figcaption>
                     {photo.caption && <p className="photo-caption">{photo.caption}</p>}

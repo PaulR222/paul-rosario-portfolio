@@ -2,6 +2,7 @@
   {
     "id": "photo_a292c9787d203a57",
     "archiveNumber": 49,
+    "frame": { "style": "deco", "mat": "none", "accent": "#56818e" },
     "src": "/photography/undated/archive-49-glass-building-reflections-1280w.webp",
     "width": 1280,
     "height": 864,
@@ -15,6 +16,7 @@
   {
     "id": "photo_f854c6355c4c8651",
     "archiveNumber": 48,
+    "frame": { "style": "stone", "mat": "slate", "accent": "#707774" },
     "src": "/photography/undated/archive-48-civic-opera-building-1280w.webp",
     "width": 1280,
     "height": 864,
@@ -28,6 +30,7 @@
   {
     "id": "photo_7974343c4cd2dc45",
     "archiveNumber": 47,
+    "frame": { "style": "metal", "mat": "none", "accent": "#3c5055" },
     "src": "/photography/undated/archive-47-chicago-street-lamps-864w.webp",
     "width": 864,
     "height": 1280,
@@ -41,6 +44,7 @@
   {
     "id": "photo_6e68beba15fa0c63",
     "archiveNumber": 46,
+    "frame": { "style": "deco", "mat": "none", "accent": "#707769" },
     "src": "/photography/undated/archive-046-chicago-river-864w.webp",
     "width": 864,
     "height": 1280,
@@ -54,6 +58,7 @@
   {
     "id": "photo_e097cdde87f820ec",
     "archiveNumber": 45,
+    "frame": { "style": "gallery", "mat": "ivory", "accent": "#717365" },
     "src": "/photography/undated/archive-045-chicago-riverfront-1280w.webp",
     "width": 1280,
     "height": 864,
@@ -67,6 +72,7 @@
   {
     "id": "photo_c97144d6f2715557",
     "archiveNumber": 44,
+    "frame": { "style": "metal", "mat": "none", "accent": "#3c5558" },
     "src": "/photography/undated/archive-044-city-street-864w.webp",
     "width": 864,
     "height": 1280,
@@ -80,6 +86,7 @@
   {
     "id": "photo_a8ae0de82aadff18",
     "archiveNumber": 43,
+    "frame": { "style": "walnut", "mat": "linen", "accent": "#4c4c3e" },
     "src": "/photography/undated/archive-043-sandwich-window-1280w.webp",
     "width": 1280,
     "height": 864,
@@ -93,6 +100,7 @@
   {
     "id": "photo_e516b2e693598f72",
     "archiveNumber": 42,
+    "frame": { "style": "deco", "mat": "none", "accent": "#6e8a91" },
     "src": "/photography/undated/archive-042-rounded-building-1280w.webp",
     "width": 1280,
     "height": 864,
@@ -106,6 +114,7 @@
   {
     "id": "photo_3b5e14f6a8f90387",
     "archiveNumber": 41,
+    "frame": { "style": "color", "mat": "none", "accent": "#402e38" },
     "src": "/photography/undated/archive-041-football-sunset-1280w.webp",
     "width": 1280,
     "height": 960,
@@ -119,6 +128,7 @@
   {
     "id": "photo_c86729371aab382f",
     "archiveNumber": 40,
+    "frame": { "style": "walnut", "mat": "ivory", "accent": "#775f4c" },
     "src": "/photography/undated/archive-040-kitten-hiding-1280w.webp",
     "width": 1280,
     "height": 960,
@@ -132,6 +142,7 @@
   {
     "id": "photo_7d451df8c7f7236e",
     "archiveNumber": 39,
+    "frame": { "style": "gallery", "mat": "linen", "accent": "#828c5b" },
     "src": "/photography/undated/archive-039-golf-putt-1600w.webp",
     "width": 1600,
     "height": 2133,
@@ -145,6 +156,7 @@
   {
     "id": "photo_b6cabc3f6f9bcc8f",
     "archiveNumber": 38,
+    "frame": { "style": "walnut", "mat": "ivory", "accent": "#675b5f" },
     "src": "/photography/undated/archive-038-two-cats-1600w.webp",
     "width": 1600,
     "height": 2133,
@@ -158,6 +170,7 @@
   {
     "id": "photo_652ffeedaf4b7042",
     "archiveNumber": 37,
+    "frame": { "style": "metal", "mat": "none", "accent": "#666359" },
     "src": "/photography/undated/archive-037-garage-truck-1600w.webp",
     "width": 1600,
     "height": 2133,
@@ -171,6 +184,7 @@
   {
     "id": "video_a2335b69e02f4933",
     "archiveNumber": 36,
+    "frame": { "style": "deco", "mat": "none", "accent": "#686659" },
     "src": "/photography/2026/2026-11-19-river-bridge-001-poster-720w.webp",
     "videoSrc": "/photography/2026/2026-11-19-river-bridge-001.mp4",
     "videoPortrait": true,
@@ -184,6 +198,7 @@
   {
     "id": "photo_ebbfdfc38b796dfa",
     "archiveNumber": 35,
+    "frame": { "style": "color", "mat": "charcoal", "accent": "#a09b8f" },
     "src": "/photography/undated/2026-11-21-rice-bowl-001-2400w.webp",
     "width": 2400,
     "height": 1800,
@@ -198,6 +213,7 @@
   {
     "id": "photo_61849e545f3de974",
     "archiveNumber": 34,
+    "frame": { "style": "gallery", "mat": "charcoal", "accent": "#93979a" },
     "src": "/photography/undated/2026-11-21-hamburgers-roadside-001-1280w.webp",
     "width": 1280,
     "height": 960,
@@ -211,6 +227,7 @@
   {
     "id": "video_0d0cd45fc766949a",
     "archiveNumber": 28,
+    "frame": { "style": "metal", "mat": "none", "accent": "#332c1c" },
     "src": "/photography/2026/2026-11-15-chicago-skyline-001-poster.webp",
     "videoSrc": "/photography/2026/2026-11-15-chicago-skyline-001.mp4",
     "width": 1280,
@@ -222,6 +239,7 @@
   {
     "id": "photo_415d1f01-78fc-4ab4-9188-4159ec37429b",
     "archiveNumber": 5,
+    "frame": { "style": "gallery", "mat": "ivory", "accent": "#7f7969" },
     "src": "/photography/undated/2026-08-10-unknown-location-002-2250w.webp",
     "width": 2250,
     "height": 3000,
@@ -247,6 +265,7 @@
   {
     "id": "photo_c2ac37ec-6082-47f6-b018-c712e323da6c",
     "archiveNumber": 1,
+    "frame": { "style": "metal", "mat": "none", "accent": "#8d8983" },
     "src": "/photography/2026/2026-04-16-unknown-location-001-1535w.webp",
     "width": 1535,
     "height": 2196,
@@ -268,6 +287,7 @@
   {
     "id": "photo_68206542-5877-4fd6-acee-915a9844bd26",
     "archiveNumber": 2,
+    "frame": { "style": "walnut", "mat": "ivory", "accent": "#888077" },
     "src": "/photography/2026/2026-04-10-unknown-location-001-1536w.webp",
     "width": 1536,
     "height": 2048,
@@ -290,6 +310,7 @@
   {
     "id": "photo_30a96d64-6d44-444e-b462-f81105dfba97",
     "archiveNumber": 30,
+    "frame": { "style": "stone", "mat": "slate", "accent": "#7b7d88" },
     "src": "/photography/undated/2026-11-19-unknown-location-004-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -317,6 +338,7 @@
   {
     "id": "photo_413c14bd-a01f-4c28-9647-3365739cd493",
     "archiveNumber": 31,
+    "frame": { "style": "walnut", "mat": "ivory", "accent": "#9f8e76" },
     "src": "/photography/undated/2026-11-19-unknown-location-005-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -344,6 +366,7 @@
   {
     "id": "photo_48855638-9dc1-45aa-8ebd-76f617bc7021",
     "archiveNumber": 19,
+    "frame": { "style": "metal", "mat": "none", "accent": "#94938f" },
     "src": "/photography/undated/2026-10-18-unknown-location-005-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -371,6 +394,7 @@
   {
     "id": "photo_550bd94a-8fca-426d-9a21-cc1003fafdd9",
     "archiveNumber": 4,
+    "frame": { "style": "gallery", "mat": "linen", "accent": "#6c6459" },
     "src": "/photography/undated/2026-08-10-unknown-location-001-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -398,6 +422,7 @@
   {
     "id": "photo_5bce1196-6a2f-40bd-b5eb-8b379cf913a0",
     "archiveNumber": 26,
+    "frame": { "style": "gallery", "mat": "ivory", "accent": "#909288" },
     "src": "/photography/undated/2026-11-19-unknown-location-001-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -425,6 +450,7 @@
   {
     "id": "photo_6938193f-62d5-4fe1-b0fb-ac22cf5ee94a",
     "archiveNumber": 17,
+    "frame": { "style": "stone", "mat": "slate", "accent": "#857c6c" },
     "src": "/photography/undated/2026-10-18-unknown-location-003-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -452,6 +478,7 @@
   {
     "id": "photo_846c07d4-1e1f-474f-b459-aa42a4ae5b85",
     "archiveNumber": 6,
+    "frame": { "style": "color", "mat": "none", "accent": "#7e7871" },
     "src": "/photography/undated/2026-08-17-unknown-location-001-3072w.webp",
     "width": 3072,
     "height": 4096,
@@ -479,6 +506,7 @@
   {
     "id": "photo_85b1727d-715d-4b03-8351-90e58ee86614",
     "archiveNumber": 16,
+    "frame": { "style": "color", "mat": "none", "accent": "#797262" },
     "src": "/photography/undated/2026-10-18-unknown-location-002-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -506,6 +534,7 @@
   {
     "id": "photo_8a754a87-607a-4f04-b27a-901775877676",
     "archiveNumber": 3,
+    "frame": { "style": "metal", "mat": "none", "accent": "#655c58" },
     "src": "/photography/undated/2026-08-05-unknown-location-001-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -533,6 +562,7 @@
   {
     "id": "photo_9cf6cb7c-8442-455a-9c51-6494593495ef",
     "archiveNumber": 15,
+    "frame": { "style": "metal", "mat": "none", "accent": "#7d7c73" },
     "src": "/photography/undated/2026-10-18-unknown-location-001-1280w.webp",
     "width": 1280,
     "height": 960,
@@ -552,6 +582,7 @@
   {
     "id": "photo_9d955f1c-d773-4fe7-97ec-d40367ce6179",
     "archiveNumber": 33,
+    "frame": { "style": "metal", "mat": "none", "accent": "#4f6a88" },
     "src": "/photography/undated/2026-11-19-unknown-location-007-1280w.webp",
     "width": 1280,
     "height": 960,
@@ -571,6 +602,7 @@
   {
     "id": "photo_a05fa12a-6f22-44d3-818e-8cab338b0679",
     "archiveNumber": 7,
+    "frame": { "style": "gallery", "mat": "charcoal", "accent": "#c7bebc" },
     "src": "/photography/undated/2026-08-24-unknown-location-001-1280w.webp",
     "width": 1280,
     "height": 864,
@@ -590,6 +622,7 @@
   {
     "id": "photo_a69eef1d-5aa9-46eb-b011-2b78998037c1",
     "archiveNumber": 18,
+    "frame": { "style": "walnut", "mat": "linen", "accent": "#807e6a" },
     "src": "/photography/undated/2026-10-18-unknown-location-004-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -617,6 +650,7 @@
   {
     "id": "photo_a71ef31b-abaf-4cda-800a-afe85296160d",
     "archiveNumber": 22,
+    "frame": { "style": "gallery", "mat": "ivory", "accent": "#5e5e5e" },
     "src": "/photography/undated/2026-10-18-unknown-location-008-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -644,6 +678,7 @@
   {
     "id": "photo_aad32d3f-ed05-45ea-81b3-d5bbed22bf01",
     "archiveNumber": 32,
+    "frame": { "style": "deco", "mat": "none", "accent": "#6f6960" },
     "src": "/photography/undated/2026-11-19-unknown-location-006-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -671,6 +706,7 @@
   {
     "id": "photo_ab79a4bd-ac75-4ba4-ab2c-87f740931617",
     "archiveNumber": 20,
+    "frame": { "style": "walnut", "mat": "ivory", "accent": "#46585b" },
     "src": "/photography/undated/2026-10-18-unknown-location-006-1280w.webp",
     "width": 1280,
     "height": 960,
@@ -690,6 +726,7 @@
   {
     "id": "photo_b2197529-5309-4f69-abd4-2fabd5514f13",
     "archiveNumber": 11,
+    "frame": { "style": "gallery", "mat": "ivory", "accent": "#6d6459" },
     "src": "/photography/undated/2026-09-05-unknown-location-002-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -717,6 +754,7 @@
   {
     "id": "photo_b38db614-e199-4ad6-8216-a3ec8a93f476",
     "archiveNumber": 13,
+    "frame": { "style": "walnut", "mat": "ivory", "accent": "#433b34" },
     "src": "/photography/undated/2026-10-02-unknown-location-001-1280w.webp",
     "width": 1280,
     "height": 960,
@@ -736,6 +774,7 @@
   {
     "id": "photo_bb13f3d9-b451-49dc-bd1e-d2c52188383b",
     "archiveNumber": 24,
+    "frame": { "style": "color", "mat": "charcoal", "accent": "#7a818a" },
     "src": "/photography/undated/2026-10-21-unknown-location-001-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -763,6 +802,7 @@
   {
     "id": "photo_bef28781-0c8f-4d25-91de-c636429b472e",
     "archiveNumber": 12,
+    "frame": { "style": "gallery", "mat": "charcoal", "accent": "#514e46" },
     "src": "/photography/undated/2026-09-15-unknown-location-001-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -790,6 +830,7 @@
   {
     "id": "photo_c866c0fc-6768-4759-9337-d5796d310d0c",
     "archiveNumber": 14,
+    "frame": { "style": "walnut", "mat": "ivory", "accent": "#786d5c" },
     "src": "/photography/undated/2026-10-02-unknown-location-002-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -817,6 +858,7 @@
   {
     "id": "photo_d8221ec6-427d-4129-8805-8a476b3d799a",
     "archiveNumber": 9,
+    "frame": { "style": "walnut", "mat": "ivory", "accent": "#a0a09d" },
     "src": "/photography/undated/2026-08-24-unknown-location-002-1818w.webp",
     "width": 1818,
     "height": 1228,
@@ -840,6 +882,7 @@
   {
     "id": "photo_de51fcbf-711f-4dde-87bf-d0cd6055b901",
     "archiveNumber": 29,
+    "frame": { "style": "walnut", "mat": "ivory", "accent": "#726454" },
     "src": "/photography/undated/2026-11-19-unknown-location-003-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -867,6 +910,7 @@
   {
     "id": "photo_e516b8c6-212b-45e5-ae6a-1bdc34a82689",
     "archiveNumber": 10,
+    "frame": { "style": "walnut", "mat": "linen", "accent": "#888377" },
     "src": "/photography/undated/2026-09-05-unknown-location-001-1280w.webp",
     "width": 1280,
     "height": 960,
@@ -886,6 +930,7 @@
   {
     "id": "photo_e770542e-28db-48c3-8ffb-6c43bf5cdc0a",
     "archiveNumber": 21,
+    "frame": { "style": "deco", "mat": "none", "accent": "#756e5e" },
     "src": "/photography/undated/2026-10-18-unknown-location-007-1280w.webp",
     "width": 1280,
     "height": 960,
@@ -905,6 +950,7 @@
   {
     "id": "photo_f1308685-2197-446f-8216-e892b84de0d3",
     "archiveNumber": 8,
+    "frame": { "style": "metal", "mat": "none", "accent": "#324648" },
     "src": "/photography/undated/2026-08-24-unknown-location-003-1818w.webp",
     "width": 1818,
     "height": 1228,
@@ -928,6 +974,7 @@
   {
     "id": "photo_f47c55c2-e3b8-457e-8f5b-912852ec7ae6",
     "archiveNumber": 27,
+    "frame": { "style": "deco", "mat": "none", "accent": "#6e6558" },
     "src": "/photography/undated/2026-11-19-unknown-location-002-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -955,6 +1002,7 @@
   {
     "id": "photo_fb2cb6f0-45a8-44b6-a98e-65fd6be1bf6e",
     "archiveNumber": 25,
+    "frame": { "style": "walnut", "mat": "linen", "accent": "#998d78" },
     "src": "/photography/undated/2026-10-21-unknown-location-002-2880w.webp",
     "width": 2880,
     "height": 3840,
@@ -982,6 +1030,7 @@
   {
     "id": "photo_fec598ff-4035-49cd-8053-c23e20255516",
     "archiveNumber": 23,
+    "frame": { "style": "metal", "mat": "none", "accent": "#62615b" },
     "src": "/photography/undated/2026-10-18-unknown-location-009-2880w.webp",
     "width": 2880,
     "height": 3840,

@@ -5,6 +5,7 @@ import process from "node:process";
 import exifr from "exifr";
 import sharp from "sharp";
 import { dataPath, projectRoot, readPhotos, sortPhotos, supportedExtensions } from "./photo-utils.mjs";
+import { suggestPhotoFrame } from "./photo-frame.mjs";
 
 const input = process.argv.slice(2).find((argument) => argument !== "--");
 if (!input) {
@@ -93,6 +94,7 @@ for (const file of files) {
     const make = exif?.Make?.trim();
     const model = exif?.Model?.trim();
     const camera = [make, model].filter(Boolean).filter((part, index, list) => index === 0 || part.toLowerCase() !== list[0].toLowerCase()).join(" ") || undefined;
+    const frame = await suggestPhotoFrame(source);
 
     photos.push({
       id: `photo_${randomUUID()}`,
@@ -107,6 +109,7 @@ for (const file of files) {
       alt: location ? `Photograph taken in ${location}` : "Photograph from Paul Rosario's archive",
       variants,
       sourceHash,
+      frame,
     });
     knownHashes.add(sourceHash);
     imported += 1;
