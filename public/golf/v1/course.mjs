@@ -1,0 +1,290 @@
+export const yardsPerUnit = 14;
+export const metresPerUnit = yardsPerUnit*.9144;
+
+async function terrainFile(name) {
+  const response=await fetch(new URL('./terrain/'+name,import.meta.url));
+  if(!response.ok)throw new Error('Could not load '+name);
+  return response;
+}
+
+const [layout,heightFile,lieFile]=await Promise.all([
+  terrainFile('pampas-layout.json'),terrainFile('pampas-heights.bin'),terrainFile('pampas-lies.bin'),
+]);
+const [data,heights,lies]=await Promise.all([
+  layout.json(),heightFile.arrayBuffer().then(bytes=>new Float32Array(bytes)),
+  lieFile.arrayBuffer().then(bytes=>new Uint8Array(bytes)),
+]);
+const surfaces=['tee','fairway','firstCut','rough','tallRough','green','sand'];
+const greenCode=surfaces.indexOf('green');
+const greenCellWidth=data.width/data.maskWidth;
+const greenCellDepth=data.length/data.maskHeight;
+const greenBoundary=[];
+const greenCells=[];
+for(let row=1;row<data.maskHeight-1;row++){
+  for(let col=1;col<data.maskWidth-1;col++){
+    const index=row*data.maskWidth+col;
+    if(lies[index]!==greenCode)continue;
+    const point=[(col+.5)*greenCellWidth-data.width/2,(row+.5)*greenCellDepth-data.length/2];
+    greenCells.push(point);
+    if(lies[index-1]===greenCode&&lies[index+1]===greenCode&&
+      lies[index-data.maskWidth]===greenCode&&lies[index+data.maskWidth]===greenCode)continue;
+    greenBoundary.push(point);
+  }
+}
+
+export const hole={
+  ...data,number:7,name:'Pampas',par:4,yards:450,wind:[1.6,-1.2],
+  distance:Math.hypot(data.tee[0]-data.cup[0],data.tee[1]-data.cup[1]),
+};
+
+// Club name, abbreviation, full carry (yards), flight time, apex, and rollout speed.
+const clubGroups = [
+  ['Driver and woods', [
+    ['Driver','DR',260,2.00,4.00,5.80],
+    ['3 Wood','3W',225,1.90,4.30,4.60],
+    ['5 Wood','5W',210,1.87,4.40,4.25],
+    ['7 Wood','7W',195,1.84,4.52,3.89],
+    ['9 Wood','9W',180,1.79,4.57,3.43],
+  ]],
+  ['Hybrids', [
+    ['3 Hybrid','3H',205,1.85,4.14,4.13],
+    ['4 Hybrid','4H',194,1.80,4.22,3.86],
+    ['5 Hybrid','5H',183,1.76,4.31,3.56],
+  ]],
+  ['Irons', [
+    ['1 Iron','1I',218,1.91,3.66,4.90],
+    ['2 Iron','2I',209,1.87,3.91,4.60],
+    ['3 Iron','3I',200,1.83,4.16,4.25],
+    ['4 Iron','4I',191,1.79,4.27,3.90],
+    ['5 Iron','5I',182,1.76,4.35,3.60],
+    ['6 Iron','6I',170,1.72,4.30,3.31],
+    ['7 Iron','7I',157,1.69,4.22,3.05],
+    ['8 Iron','8I',145,1.65,4.10,2.80],
+    ['9 Iron','9I',130,1.56,3.88,2.45],
+  ]],
+  ['Wedges', [
+    ['Pitching Wedge','PW',102,1.45,3.35,1.95],
+    ['Gap Wedge','GW',87,1.33,3.15,1.70],
+    ['Sand Wedge','SW',67,1.20,2.75,1.45],
+    ['Lob Wedge','LW',54,1.12,2.66,1.12],
+  ]],
+  ['Putter', [
+    ['Putter','PT',0,0,0,3.25],
+  ]],
+];
+
+export const clubs=clubGroups.flatMap(([group,options])=>
+  options.map(([name,label,carry,flight,height,roll])=>({group,name,label,carry,flight,height,roll})));
+
+export const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
+export const gap = (x,z,[px,pz]) => Math.hypot(x-px,z-pz);
+const blend = (a,b,t) => a+(b-a)*t;
+const measures={tee:1,fairway:1,firstCut:.94,rough:.84,tallRough:.67,green:1,sand:.56};
+const flightPace=2.43;
+const rollPace=.49;
+export const rollStopSpeed=.059*rollPace;
+export const bounceGravity=9.81/metresPerUnit;
+export const cupGravity=bounceGravity*rollPace**2;
+
+export function fairwayX(hole,z) {
+  const points=hole.aimPoints;
+  for(let i=1;i<points.length;i++){
+    const [x1,z1]=points[i-1], [x2,z2]=points[i];
+    if(z>=z2)return blend(x1,x2,clamp((z-z1)/(z2-z1),0,1));
+  }
+  return hole.cup[0];
+}
+
+export function surface(hole,x,z) {
+  const u=x/hole.width+.5,v=z/hole.length+.5;
+  if(u<0||u>=1||v<0||v>=1)return 'out';
+  return surfaces[lies[Math.floor(v*hole.maskHeight)*hole.maskWidth+Math.floor(u*hole.maskWidth)]];
+}
+
+export function greenCoverageAt(hole,x,z) {
+  const w=hole.maskWidth,h=hole.maskHeight;
+  const u=clamp((x/hole.width+.5)*w-.5,0,w-1.0001);
+  const v=clamp((z/hole.length+.5)*h-.5,0,h-1.0001);
+  const col=Math.floor(u),row=Math.floor(v),index=row*w+col;
+  const green=i=>Number(lies[i]===greenCode);
+  return blend(blend(green(index),green(index+1),u-col),
+    blend(green(index+w),green(index+w+1),u-col),v-row);
+}
+
+export function yardsToGreen(hole,x,z) {
+  if(surface(hole,x,z)==='green')return 0;
+  let nearestSquared=Infinity;
+  for(const [edgeX,edgeZ] of greenBoundary){
+    const dx=Math.max(0,Math.abs(x-edgeX)-greenCellWidth/2);
+    const dz=Math.max(0,Math.abs(z-edgeZ)-greenCellDepth/2);
+    nearestSquared=Math.min(nearestSquared,dx*dx+dz*dz);
+  }
+  return Math.sqrt(nearestSquared)*yardsPerUnit;
+}
+
+function sampleHeight(hole,x,z) {
+  const {elevationWidth:w,elevationHeight:h}=hole;
+  const u=clamp((x/hole.width+.5)*w-.5,0,w-1.0001);
+  const v=clamp((z/hole.length+.5)*h-.5,0,h-1.0001);
+  const ix=Math.floor(u), iz=Math.floor(v);
+  const a=blend(heights[iz*w+ix],heights[iz*w+ix+1],u-ix);
+  const b=blend(heights[(iz+1)*w+ix],heights[(iz+1)*w+ix+1],u-ix);
+  return blend(a,b,v-iz);
+}
+
+// Ground contact uses the same triangles as the rendered terrain.
+const terrainVertices=new Float32Array(heights.length);
+for(let row=0;row<hole.elevationHeight;row++){
+  for(let col=0;col<hole.elevationWidth;col++){
+    const x=(col/(hole.elevationWidth-1)-.5)*hole.width;
+    const z=(row/(hole.elevationHeight-1)-.5)*hole.length;
+    terrainVertices[row*hole.elevationWidth+col]=sampleHeight(hole,x,z);
+  }
+}
+
+export function ground(hole,x,z) {
+  const {elevationWidth:w,elevationHeight:h}=hole;
+  const u=clamp((x/hole.width+.5)*(w-1),0,w-1);
+  const v=clamp((z/hole.length+.5)*(h-1),0,h-1);
+  const ix=Math.min(w-2,Math.floor(u)),iz=Math.min(h-2,Math.floor(v));
+  const fx=u-ix,fz=v-iz;
+  const index=iz*w+ix;
+  const a=terrainVertices[index],b=terrainVertices[index+1];
+  const c=terrainVertices[index+w],d=terrainVertices[index+w+1];
+  return fx+fz<=1?a+fx*(b-a)+fz*(c-a):d+(1-fx)*(c-d)+(1-fz)*(b-d);
+}
+
+export function greenProfile(hole) {
+  let low=Infinity,high=-Infinity,left=Infinity,right=-Infinity,north=Infinity,south=-Infinity;
+  for(const [x,z] of greenCells){
+    const y=ground(hole,x,z);
+    low=Math.min(low,y);
+    high=Math.max(high,y);
+    left=Math.min(left,x-greenCellWidth/2);
+    right=Math.max(right,x+greenCellWidth/2);
+    north=Math.min(north,z-greenCellDepth/2);
+    south=Math.max(south,z+greenCellDepth/2);
+  }
+  return {low,high,left,right,north,south};
+}
+
+export function lieStrength(lie,club) {
+  return lie==='sand'&&club.label==='SW'?.81:measures[lie]??1;
+}
+
+export function suggestedClub(hole,x,z) {
+  const lie=surface(hole,x,z);
+  const range=gap(x,z,hole.cup)*yardsPerUnit;
+  if(lie==='sand') return clubs.findIndex(club=>club.label==='SW');
+  if(lie==='green' || range<19) return clubs.findIndex(club=>club.label==='PT');
+  let best=0;
+  for(const [index,club] of clubs.entries()){
+    if(club.carry<clubs[best].carry && club.carry*lieStrength(lie,club)>=range*.91) best=index;
+  }
+  return best;
+}
+
+export function makeShot(hole,club,start,heading,power) {
+  const lie=surface(hole,start.x,start.z);
+  const lieFactor=lieStrength(lie,club);
+  const direction={x:Math.cos(heading),z:Math.sin(heading)};
+  const carry=club.carry/yardsPerUnit*power**1.15*lieFactor;
+  const flightTime=club.flight*(.52+.48*power);
+  const duration=flightTime*flightPace;
+  const windFactor=flightTime*power*.43;
+  const driftX=hole.wind[0]*windFactor, driftZ=hole.wind[1]*windFactor;
+  const endX=start.x+direction.x*carry+driftX;
+  const endZ=start.z+direction.z*carry+driftZ;
+  return {
+    x:start.x,z:start.z,endX,endZ,
+    startY:ground(hole,start.x,start.z),
+    endY:ground(hole,endX,endZ),
+    driftX,driftZ,
+    duration,arc:club.height*power**.78,
+    landingSpin:club.group==='Wedges'?.58:club.group==='Irons'?.83:1,
+    vx:direction.x*club.roll*power**1.17*lieFactor*rollPace,
+    vz:direction.z*club.roll*power**1.17*lieFactor*rollPace,
+  };
+}
+
+export function flightPoint(shot,t) {
+  const progress=clamp(t/shot.duration,0,1);
+  const windProgress=progress*progress;
+  const carryProgress=progress+.22*progress*(1-progress);
+  const x=blend(shot.x,shot.endX-shot.driftX,carryProgress)+shot.driftX*windProgress;
+  const z=blend(shot.z,shot.endZ-shot.driftZ,carryProgress)+shot.driftZ*windProgress;
+  const y=blend(shot.startY,shot.endY,progress)+4*shot.arc*progress*(1-progress);
+  return {x,y,z};
+}
+
+export function flightVelocity(shot,t) {
+  const progress=clamp(t/shot.duration,0,1);
+  const carryRate=1.22-.44*progress;
+  return {
+    vx:((shot.endX-shot.x-shot.driftX)*carryRate+2*shot.driftX*progress)/shot.duration,
+    vy:(shot.endY-shot.startY+4*shot.arc*(1-2*progress))/shot.duration,
+    vz:((shot.endZ-shot.z-shot.driftZ)*carryRate+2*shot.driftZ*progress)/shot.duration,
+  };
+}
+
+export function slopeAt(hole,x,z) {
+  return {
+    x:(ground(hole,x+.035,z)-ground(hole,x-.035,z))/.07,
+    z:(ground(hole,x,z+.035)-ground(hole,x,z-.035))/.07,
+  };
+}
+
+const impactTurf={
+  green:[.12,.77],tee:[.13,.70],fairway:[.14,.69],firstCut:[.087,.53],
+  rough:[.054,.39],tallRough:[.028,.28],sand:[0,.13],
+};
+
+export function landingResponse(hole,x,z,incoming,shot,firstContact) {
+  const lie=surface(hole,x,z);
+  const [restitution,traction]=impactTurf[lie]??[0,0];
+  const slope=slopeAt(hole,x,z);
+  const length=Math.hypot(slope.x,1,slope.z);
+  const nx=-slope.x/length,ny=1/length,nz=-slope.z/length;
+  const inward=Math.min(0,incoming.vx*nx+incoming.vy*ny+incoming.vz*nz);
+  const terminal=firstContact?flightVelocity(shot,shot.duration):null;
+  // Limit first-contact speed to the club's rollout profile without changing the incoming bearing.
+  const clubFactor=terminal?Math.min(1,Math.hypot(shot.vx,shot.vz)/Math.max(.001,Math.hypot(terminal.vx,terminal.vz))):1;
+  const grip=traction*clubFactor;
+  const hop=Math.min(.32,-inward*restitution*shot.landingSpin);
+  return {
+    vx:(incoming.vx-inward*nx)*grip+hop*nx,
+    vy:(incoming.vy-inward*ny)*grip+hop*ny,
+    vz:(incoming.vz-inward*nz)*grip+hop*nz,
+    hop,
+  };
+}
+
+const resistance={green:2.6,tee:3.2,fairway:3.3,firstCut:4.6,rough:6.8,tallRough:9.2,sand:10.4,water:10.4,out:10.4};
+
+export function rollingResistance(lie) {
+  return resistance[lie]*rollPace**2;
+}
+
+export function roll(hole,ball,dt) {
+  const lie=surface(hole,ball.x,ball.z);
+  const slope=slopeAt(hole,ball.x,ball.z);
+  const speed=Math.hypot(ball.vx,ball.vz);
+  const pacedDt=dt*rollPace**2;
+  const factor=speed>0 ? Math.max(0,1-rollingResistance(lie)*dt/speed) : 0;
+  ball.vx=ball.vx*factor-slope.x*1.3*pacedDt;
+  ball.vz=ball.vz*factor-slope.z*1.3*pacedDt;
+  ball.x+=ball.vx*dt;
+  ball.z+=ball.vz*dt;
+}
+
+export function estimatedYards(hole,shot) {
+  const {x,z,endX,endZ,duration,vx,vz}=shot;
+  if(duration>0)return gap(x,z,[endX,endZ])*yardsPerUnit;
+  const ball={x,z,vx,vz};
+  for(let i=0;i<480;i++){
+    roll(hole,ball,1/120);
+    const lie=surface(hole,ball.x,ball.z);
+    if(Math.hypot(ball.vx,ball.vz)<rollStopSpeed||lie==='out'||lie==='water')break;
+  }
+  return gap(x,z,[ball.x,ball.z])*yardsPerUnit;
+}
