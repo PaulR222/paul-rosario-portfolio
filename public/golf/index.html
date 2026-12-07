@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172d28">
+<title>The Landing Spot · Golf v1</title>
+<meta name="description" content="Play The Landing Spot, a browser golf game on Augusta National’s seventh hole.">
+<link rel="canonical" href="https://www.paulrosario.com/golf">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{font-family:system-ui,sans-serif;color:#f4edda;background:#152924;color-scheme:dark;--lime:#d9efac;--muted:#b6c8b8;--line:#446356}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 22% 0%,#365647,transparent 72%)}
+main{width:min(1140px,calc(100% - 36px));margin:auto;padding:24px 0 18px}
+header,.info-top,.power-label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1,h2{font-family:Georgia,serif;font-weight:500;letter-spacing:-.045em;margin:0}
+h1{font-size:clamp(2rem,5vw,3.7rem);line-height:1}
+header{margin-bottom:16px}
+button{font:inherit;cursor:pointer;touch-action:manipulation;border:1px solid var(--line);background:#213d32;color:#f4edda;border-radius:7px;padding:8px 12px;font-size:.82rem;font-weight:650}
+button:hover{border-color:var(--lime)}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--lime);outline-offset:-4px}
+button:disabled{opacity:.55;cursor:default}
+button.primary{background:var(--lime);color:#1d392b;border-color:var(--lime)}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 278px;gap:14px}
+.stage{position:relative;overflow:hidden;border:1px solid #507769;border-radius:12px;background:#284c44}
+canvas#course{display:block;width:100%;height:clamp(410px,70dvh,680px);touch-action:none;cursor:grab}
+canvas[data-aiming],canvas[data-orbiting],canvas[data-moving-marker]{cursor:grabbing}
+#pin-indicator{position:absolute;pointer-events:none;transform:translate(-50%,calc(-100% - 6px));white-space:nowrap;background:#183129ed;border:1px solid #8caa91;border-radius:5px;padding:3px 6px;color:#fff3cc;font-size:.72rem;font-weight:700;line-height:1.15}
+#pin-indicator::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:4px solid transparent;border-top-color:#8caa91}
+.contour-controls{position:absolute;bottom:9px;left:9px;display:grid;gap:4px;justify-items:start}
+#green-contours{background:#183129ed;min-height:36px}
+#green-contours[aria-pressed="true"]{border-color:#9edcc6;background:#2a5444;color:#dcf9ec}
+#contour-key{pointer-events:none;background:#183129ed;color:#def5e9;border-radius:6px;padding:6px 8px;font-size:.66rem}
+.contour-legend{display:flex;align-items:center;gap:5px;margin-bottom:3px}
+#contour-colors{display:block;width:83px;height:6px;border-radius:3px}
+#map-panel{position:absolute;bottom:9px;right:9px;width:117px;display:grid;gap:4px}
+#map-panel[data-state="expanded"]{width:min(48%,234px,calc((max(410px,70dvh) - 124px)*.72))}
+#map-panel[data-state="hidden"]{width:auto}
+.map-actions{display:flex;justify-content:flex-end;gap:4px}
+.map-actions button{padding:5px 7px;font-size:.69rem;background:#183129f5}
+#map-control{width:100%;display:grid;gap:0;padding:0;overflow:hidden;border-color:#7a9a80;background:#173b2e;color:#fff4d6;text-align:center;cursor:crosshair}
+#map{display:block;width:100%;height:auto;aspect-ratio:260/360}
+#map-yardage{display:block;border-top:1px solid #72917a;padding:5px 2px;font-size:.72rem;font-variant-numeric:tabular-nums}
+.club-control{display:grid;gap:5px;margin:10px 0}
+.lie-penalty{color:#d9efac;font-variant-numeric:tabular-nums}
+.attribution{margin-top:16px;color:var(--muted);font-size:.68rem}
+.attribution a{color:inherit}
+select{min-width:0;width:100%;background:#162e24;color:#f4edda;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:.86rem;padding:7px 9px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 0}
+.stats div{min-width:0}
+dt{font-size:.69rem;color:var(--muted)}
+dd{margin:3px 0 0;font-size:.79rem;font-weight:700}
+
+@media(max-width:720px){#map-panel{width:87px;bottom:6px;right:6px}#map-panel[data-state="expanded"]{width:min(51%,196px,calc((max(270px,100dvh - 273px) - 111px)*.72))}.map-actions button{padding:4px;font-size:.64rem}#map-yardage{font-size:.62rem}.stats{margin-top:5px}.club-control{margin:6px 0}}
+.stage-controls{position:absolute;top:10px;right:10px;display:flex;align-items:stretch;gap:5px}
+.stage-controls button,.stage-controls select{background:#183129ed;white-space:nowrap}.stage-controls select{width:auto;font-size:.8rem}
+.course-wind{position:absolute;top:10px;left:10px;pointer-events:none;background:#183129ed;border:1px solid #557769;border-radius:6px;padding:5px 8px;display:flex;gap:7px;align-items:center;color:#e9f6e9;font-size:.72rem;line-height:1.24}
+.course-wind strong{display:block;font-weight:700}
+.course-wind-label{display:block;font-size:.55rem;letter-spacing:.10em;text-transform:uppercase;color:#c1d6c7}
+.wind-arrow{width:24px;height:17px;display:block;position:relative;transform-origin:center}
+.wind-arrow::before{content:"";position:absolute;right:1px;top:5px;width:6px;height:6px;border-right:2px solid #b1ead9;border-top:2px solid #b1ead9;transform:rotate(45deg)}
+.wind-arrow::after{content:"";position:absolute;left:1px;right:2px;top:8px;height:2px;background:repeating-linear-gradient(90deg,#b1ead9 0 4px,transparent 4px 7px);animation:wind-flow .5s linear infinite}
+@keyframes wind-flow{to{background-position:14px 0}}
+@media(max-width:480px){.stage-controls{gap:4px;right:6px}.stage-controls button,.stage-controls select{padding:6px;min-height:33px;font-size:.66rem}.course-wind{left:6px;padding:4px 5px;gap:3px;font-size:.64rem}.wind-arrow{width:17px}.contour-controls{bottom:6px;left:6px}#green-contours{min-height:40px;padding:6px 8px;font-size:.69rem}}
+@media(prefers-reduced-motion:reduce){.wind-arrow::after{animation:none}}
+#graphics-error{position:absolute;inset:0;display:grid;place-items:center;padding:25px;text-align:center;background:#243e36}
+.panel{background:#203a30;border:1px solid var(--line);padding:15px;border-radius:12px;align-self:start}
+.info-top{align-items:flex-start}
+.label{font-size:.68rem;font-weight:750;color:var(--lime);letter-spacing:.12em;text-transform:uppercase}
+h2{font-size:1.8rem;line-height:1.03;margin-top:4px}
+#strokes{font-size:.83rem;white-space:nowrap;color:var(--muted)}
+.power-label{margin-bottom:5px}
+#strength{font-size:.74rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.track{height:8px;border-radius:4px;background:#112920;overflow:hidden}
+#fill{height:100%;width:0;background:linear-gradient(90deg,#95bf83,#e7eda1)}
+#message{margin:10px 0;color:#e2ebdc;font-size:.82rem;min-height:2.5em;line-height:1.45}
+#next{width:100%}
+details{margin-top:11px;padding-top:8px;border-top:1px solid var(--line);font-size:.76rem;color:var(--muted)}
+details p{line-height:1.5;margin:6px 0 0}
+summary{cursor:pointer;color:#dce9cb}
+#terrain-key{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px;list-style:none;padding:0;margin:8px 0 0}
+#terrain-key li{display:flex;align-items:center;gap:6px}
+#terrain-key span{display:inline-block;width:12px;height:12px;border:1px solid #abc4a0;border-radius:3px;flex:none}
+dialog{width:min(380px,calc(100% - 30px));max-height:85dvh;background:#203a30;border:1px solid #769785;border-radius:12px;padding:20px;color:#f4edda}
+dialog::backdrop{background:#10231ada}
+dialog p{color:var(--muted)}
+.result-row{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}
+dialog button{width:100%}
+[hidden]{display:none!important}
+@media(max-width:720px){
+ main{width:calc(100% - 18px);padding-top:12px}
+ header{margin-bottom:9px}
+ h1{font-size:clamp(1.7rem,8vw,2.6rem)}
+ .game{grid-template-columns:1fr;gap:8px}
+ canvas#course{height:clamp(270px,calc(100dvh - 273px),580px)}
+ .panel{padding:9px 12px}
+ .info-top h2{font-size:1.44rem}
+ #message{min-height:0;margin:6px 0}
+ details{margin-top:6px;padding-top:5px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>The Landing Spot</h1><button id="restart" type="button">Restart hole</button></header>
+  <div class="game">
+    <div class="stage">
+      <canvas id="course" tabindex="0" aria-label="3D golf course. Click the ground to place a marker. Left-drag the ball to hit. Right-drag to orbit sideways. Scroll to zoom in or out."></canvas>
+      <span id="pin-indicator" hidden aria-hidden="true"></span>
+      <div class="course-wind" aria-label="Course wind">
+        <span class="wind-arrow" id="course-wind-direction" aria-hidden="true"></span>
+        <span><span class="course-wind-label">Wind</span><strong id="course-wind-value"></strong></span>
+      </div>
+      <div class="stage-controls"><select id="camera" aria-label="Camera view">
+          <option value="follow">Behind ball</option>
+          <option value="angle">Angled view</option>
+          <option value="overhead">Overhead</option>
+          <option value="green-overhead">Green overhead</option>
+        </select><button id="center-camera" type="button" title="Center the view behind the shot line">Center</button><button id="sound" type="button" aria-pressed="true">Sound on</button>
+      </div>
+      <div class="contour-controls">
+        <div id="contour-key" hidden>
+          <div class="contour-legend"><span>Low</span><span id="contour-colors" aria-hidden="true"></span><span>High</span></div>
+          <span>Arrows point downhill</span>
+        </div>
+        <button id="green-contours" type="button" aria-pressed="false" aria-describedby="contour-key">Green contours</button>
+      </div>
+      <div id="map-panel" data-state="compact" role="group" aria-label="Minimap">
+        <div class="map-actions">
+          <button id="map-region" type="button" aria-label="Zoom to green" aria-controls="map-control" hidden>Green</button>
+          <button id="map-size" type="button" aria-expanded="false" aria-controls="map-control">Expand</button>
+          <button id="map-visibility" type="button" aria-expanded="true" aria-controls="map-control">Hide</button>
+        </div>
+        <button id="map-control" type="button" aria-label="Minimap. Tap a spot to measure yardage from the ball." title="Tap a spot to mark and measure from the ball. Tap again to clear.">
+          <canvas id="map" width="260" height="360" aria-hidden="true"></canvas><span id="map-yardage">450 yd to pin</span>
+        </button>
+      </div>
+      <div id="graphics-error" hidden>This browser couldn’t start the 3D course. Try a browser with WebGL 2 enabled.</div>
+    </div>
+    <section class="panel" aria-label="Hole and score">
+      <div class="info-top"><div><span class="label" id="hole-label"></span><h2 id="hole-name"></h2></div><span id="strokes"></span></div>
+      <dl class="stats">
+        <div><dt>To pin</dt><dd id="distance"></dd></div>
+        <div><dt>Lie</dt><dd id="lie"></dd></div>
+        <div><dt>Lie penalty</dt><dd id="lie-strength" class="lie-penalty" title="Percentage taken off the selected club’s shot because of the lie."></dd></div>
+        <div><dt>Wind</dt><dd id="wind"></dd></div>
+      </dl>
+      <label class="club-control"><span class="label">Club</span><select id="club"></select></label>
+      <div class="power-label"><span class="label" id="shot-distance-label">Est. carry</span><span id="strength">0 yd</span></div>
+      <div class="track" aria-hidden="true"><div id="fill"></div></div>
+      <p id="message" role="status">Pull back from the ball and release.</p>
+      <button id="next" class="primary" type="button" hidden>Next hole</button>
+      <details><summary>Controls</summary><p>Pull back from the ball to aim and set distance, then release to swing. Right-drag to orbit, scroll back to zoom out, and choose Center to return behind the shot line. On the expanded minimap, tap the green for a close-up. Click or tap the course or map to place the blue marker. Drag the marker on the course to move it. On the keyboard, use arrows to aim, +/− to zoom, and hold and release Space to hit.</p></details>
+      <details><summary>Terrain key</summary><ul id="terrain-key"></ul></details>
+    </section>
+  </div>
+<footer class="attribution">v1.0 · Aerial imagery and elevation by <a href="https://www.usgs.gov/the-national-map-data-delivery/gis-data-download">USDA/USGS</a>. Course outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Golf recordings by <a href="https://freesound.org/people/laurent/sounds/59297/">laurent</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, trimmed), <a href="https://freesound.org/people/Mikes-MultiMedia/sounds/402994/">Mikes-MultiMedia</a> and <a href="https://freesound.org/people/170129/sounds/408260/">170129</a> (CC0).</footer>
+</main>
+<dialog id="results">
+  <h2>Hole complete</h2><p id="total"></p>
+  <p id="best"></p>
+  <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
+</dialog>
+<script type="module" src="/golf/v1/game.mjs"></script>
+</body>
+</html>
