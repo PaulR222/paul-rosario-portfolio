@@ -409,7 +409,7 @@ function sandCoverage(width,height) {
 }
 
 async function makeGroundMaterial() {
-  const aerial=await new THREE.TextureLoader().loadAsync('./terrain/pampas-aerial.webp');
+  const aerial=await new THREE.TextureLoader().loadAsync(new URL('./terrain/pampas-aerial.webp',import.meta.url).href);
   const turf=document.createElement('canvas');
   turf.width=520;
   turf.height=Math.round(turf.width*hole.length/hole.width);
