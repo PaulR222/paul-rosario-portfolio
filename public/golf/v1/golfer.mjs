@@ -89,8 +89,10 @@ export function makeGolfer(metresPerUnit) {
   const headScale=1.6/metresPerRigUnit;
   clubHead.scale.setScalar(headScale);
   const woods=oval(clubHead,graphite,0,0,0,.061,.030,.050);
-  const iron=mesh(clubHead,new THREE.BoxGeometry(.082,.043,.022),steel);
-  const face=mesh(clubHead,new THREE.BoxGeometry(.076,.035,.003),clubFace,0,.003,-.012);
+  const iron=new THREE.Group();
+  clubHead.add(iron);
+  mesh(iron,new THREE.BoxGeometry(.082,.043,.022),steel);
+  mesh(iron,new THREE.BoxGeometry(.076,.035,.003),clubFace,0,.003,-.012);
   const putter=mesh(clubHead,new THREE.BoxGeometry(.105,.026,.058),graphite);
   const putterLine=mesh(clubHead,new THREE.BoxGeometry(.004,.001,.043),cream,0,.0135,0);
   const shoulders=new THREE.Vector3();
@@ -110,13 +112,13 @@ export function makeGolfer(metresPerUnit) {
     const isWood=club.group==='Driver and woods'||club.group==='Hybrids';
     const isPutter=club.label==='PT';
     woods.visible=isWood;
-    iron.visible=face.visible=!isWood&&!isPutter;
+    iron.visible=!isWood&&!isPutter;
     putter.visible=putterLine.visible=isPutter;
     woods.scale.set(club.label==='DR'?.061:.049,club.label==='DR'?.030:.021,club.label==='DR'?.050:.036);
-    const loft=.09+Math.min(.43,(260-club.carry)/420);
-    iron.rotation.z=face.rotation.z=loft;
-    headHalfHeight=isWood?woods.scale.y:isPutter?.013:.022;
-    headHalfDepth=isWood?woods.scale.z:isPutter?.029:.0135;
+    const loft=club.loft*Math.PI/180;
+    iron.rotation.x=loft;
+    headHalfHeight=isWood?woods.scale.y:isPutter?.013:.0215*Math.cos(loft)+.012*Math.sin(loft);
+    headHalfDepth=isWood?woods.scale.z:isPutter?.029:.0215*Math.sin(loft)+.0135*Math.cos(loft);
     hoselOffset=isWood?.041:isPutter?.038:.031;
     shaftLength=(clubInches[club.label]*.0254-headHalfHeight*1.5)*1.12/metresPerRigUnit;
   }

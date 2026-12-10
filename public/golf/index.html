@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172d28">
-<title>The Landing Spot · Golf v1</title>
+<title>The Landing Spot · Golf v1.1</title>
 <meta name="description" content="Play The Landing Spot, a browser golf game on Augusta National’s seventh hole.">
 <link rel="canonical" href="https://www.paulrosario.com/golf">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -26,13 +26,14 @@ button.primary{background:var(--lime);color:#1d392b;border-color:var(--lime)}
 .stage{position:relative;overflow:hidden;border:1px solid #507769;border-radius:12px;background:#284c44}
 canvas#course{display:block;width:100%;height:clamp(410px,70dvh,680px);touch-action:none;cursor:grab}
 canvas[data-aiming],canvas[data-orbiting],canvas[data-moving-marker]{cursor:grabbing}
+#aim-distance{position:absolute;pointer-events:none;transform:translate(9px,-50%);white-space:nowrap;color:#fff;font-size:.8rem;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.2;text-shadow:0 1px 2px #10231a,0 0 4px #10231a}
 #pin-indicator{position:absolute;pointer-events:none;transform:translate(-50%,calc(-100% - 6px));white-space:nowrap;background:#183129ed;border:1px solid #8caa91;border-radius:5px;padding:3px 6px;color:#fff3cc;font-size:.72rem;font-weight:700;line-height:1.15}
 #pin-indicator::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:4px solid transparent;border-top-color:#8caa91}
 .contour-controls{position:absolute;bottom:9px;left:9px;display:grid;gap:4px;justify-items:start}
 #green-contours{background:#183129ed;min-height:36px}
 #green-contours[aria-pressed="true"]{border-color:#9edcc6;background:#2a5444;color:#dcf9ec}
 #contour-key{pointer-events:none;background:#183129ed;color:#def5e9;border-radius:6px;padding:6px 8px;font-size:.66rem}
-.contour-legend{display:flex;align-items:center;gap:5px;margin-bottom:3px}
+.contour-legend{display:flex;align-items:center;gap:5px}
 #contour-colors{display:block;width:83px;height:6px;border-radius:3px}
 #map-panel{position:absolute;bottom:9px;right:9px;width:117px;display:grid;gap:4px}
 #map-panel[data-state="expanded"]{width:min(48%,234px,calc((max(410px,70dvh) - 124px)*.72))}
@@ -108,6 +109,7 @@ dialog button{width:100%}
     <div class="stage">
       <canvas id="course" tabindex="0" aria-label="3D golf course. Click the ground to place a marker. Left-drag the ball to hit. Right-drag to orbit sideways. Scroll to zoom in or out."></canvas>
       <span id="pin-indicator" hidden aria-hidden="true"></span>
+      <span id="aim-distance" hidden aria-hidden="true"></span>
       <div class="course-wind" aria-label="Course wind">
         <span class="wind-arrow" id="course-wind-direction" aria-hidden="true"></span>
         <span><span class="course-wind-label">Wind</span><strong id="course-wind-value"></strong></span>
@@ -122,7 +124,6 @@ dialog button{width:100%}
       <div class="contour-controls">
         <div id="contour-key" hidden>
           <div class="contour-legend"><span>Low</span><span id="contour-colors" aria-hidden="true"></span><span>High</span></div>
-          <span>Arrows point downhill</span>
         </div>
         <button id="green-contours" type="button" aria-pressed="false" aria-describedby="contour-key">Green contours</button>
       </div>
@@ -155,7 +156,7 @@ dialog button{width:100%}
       <details><summary>Terrain key</summary><ul id="terrain-key"></ul></details>
     </section>
   </div>
-<footer class="attribution">v1.0 · Aerial imagery and elevation by <a href="https://www.usgs.gov/the-national-map-data-delivery/gis-data-download">USDA/USGS</a>. Course outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Golf recordings by <a href="https://freesound.org/people/laurent/sounds/59297/">laurent</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, trimmed), <a href="https://freesound.org/people/Mikes-MultiMedia/sounds/402994/">Mikes-MultiMedia</a> and <a href="https://freesound.org/people/170129/sounds/408260/">170129</a> (CC0).</footer>
+<footer class="attribution">v1.1 · Aerial imagery and elevation by <a href="https://www.usgs.gov/the-national-map-data-delivery/gis-data-download">USDA/USGS</a>. Course outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Golf recordings by <a href="https://freesound.org/people/laurent/sounds/59297/">laurent</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, trimmed), <a href="https://freesound.org/people/Mikes-MultiMedia/sounds/402994/">Mikes-MultiMedia</a> and <a href="https://freesound.org/people/170129/sounds/408260/">170129</a> (CC0).</footer>
 </main>
 <dialog id="results">
   <h2>Hole complete</h2><p id="total"></p>
