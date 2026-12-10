@@ -1,14 +1,21 @@
 import { Vector3 } from './vendor/three.module.min.js';
-import { ground, metresPerUnit, rollingResistance, slopeAt, surface, yardsPerUnit } from './course.mjs';
+import { ground, metresPerUnit, slopeAt, surface, yardsPerUnit } from './course.mjs';
 
 const gravity=9.81;
 const tick=1/120;
-// The old roll runs at an arcade pace. Scale its launch speed and drag together
-// so the same power still covers a similar distance on flat turf.
 const pace=.28;
 const speedScale=metresPerUnit*pace;
-const dragScale=metresPerUnit*pace**2;
 const restSpeed=.085;
+// Braking uses metres per second squared and increases with ground speed.
+const turf={
+  green:{bounce:.21,release:1,impactFriction:.19,braking:.63,speedBraking:.12},
+  tee:{bounce:.24,release:1,impactFriction:.23,braking:.97,speedBraking:.22},
+  fairway:{bounce:.24,release:1,impactFriction:.23,braking:1.05,speedBraking:.22},
+  firstCut:{bounce:.16,release:.72,impactFriction:.32,braking:1.48,speedBraking:.30},
+  rough:{bounce:.10,release:.57,impactFriction:.38,braking:2.20,speedBraking:.42},
+  tallRough:{bounce:.04,release:.44,impactFriction:.40,braking:3.0,speedBraking:.56},
+  sand:{bounce:0,release:.24,impactFriction:.45,braking:4.5,speedBraking:.85},
+};
 
 export async function loadRapier() {
   const {default:Rapier}=await import('./vendor/rapier-0.19.3.mjs');
@@ -17,7 +24,9 @@ export async function loadRapier() {
 }
 
 function dragFactor(lie,speed,dt) {
-  return speed>0?Math.max(0,1-rollingResistance(lie)*dragScale*dt/speed):0;
+  const {braking,speedBraking}=turf[lie]??turf.sand;
+  const deceleration=braking+speedBraking*Math.max(0,speed-1);
+  return speed>0?Math.max(0,1-deceleration*dt/speed):0;
 }
 
 export function estimatePuttYards(hole,shot) {
@@ -41,7 +50,7 @@ export function estimatePuttYards(hole,shot) {
   return Math.hypot(x-shot.x,z-shot.z)*yardsPerUnit;
 }
 
-export function makePuttingPhysics(Rapier,hole,terrain,liner,floor,opening,depth,radius,trees=[]) {
+export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,radius,trees=[]) {
   const [cx,cz]=hole.cup;
   const base=ground(hole,cx,cz);
   const mouth=opening*metresPerUnit;
@@ -102,25 +111,62 @@ export function makePuttingPhysics(Rapier,hole,terrain,liner,floor,opening,depth
   let trunkHit=false;
   let pose;
 
-  function start(shot) {
-    const vx=shot.vx*speedScale,vz=shot.vz*speedScale;
-    const y=ground(hole,shot.x,shot.z)+radius;
+  function startBall(x,z,{vx,vy,vz},spin,restitution) {
+    const y=ground(hole,x,z)+radius;
+    ball.setRestitution(restitution);
+    ball.setRestitutionCombineRule(restitution===0?Rapier.CoefficientCombineRule.Min:Rapier.CoefficientCombineRule.Average);
     body.setEnabled(true);
-    body.setTranslation({x:(shot.x-cx)*metresPerUnit,y:(y-base)*metresPerUnit+.0004,z:(shot.z-cz)*metresPerUnit},true);
+    body.setTranslation({x:(x-cx)*metresPerUnit,y:(y-base)*metresPerUnit+.0004,z:(z-cz)*metresPerUnit},true);
     body.setRotation({x:0,y:0,z:0,w:1},true);
-    body.setLinvel({x:vx,y:0,z:vz},true);
-    body.setAngvel({x:vz/ballRadius,y:0,z:-vx/ballRadius},true);
+    body.setLinvel({x:vx*speedScale,y:vy*speedScale,z:vz*speedScale},true);
+    body.setAngvel({x:vz*speedScale*spin/ballRadius,y:0,z:-vx*speedScale*spin/ballRadius},true);
     stillTime=0;
     rimHit=false;
     trunkHit=false;
-    pose={x:shot.x,y,z:shot.z,vx:shot.vx*pace,vz:shot.vz*pace};
+    pose={x,y,z,vx:vx*pace,vz:vz*pace};
+  }
+
+  function startPutt(shot) {
+    startBall(shot.x,shot.z,{vx:shot.vx,vy:0,vz:shot.vz},1,.12);
+  }
+
+  function startLanding(state,shot,impact) {
+    const {x,z}=state;
+    const {bounce,release,impactFriction}=turf[surface(hole,x,z)]??turf.sand;
+    const incomingY=Math.min(0,impact.vy)*1.5;
+    const spin=1-(1-shot.landingSpin)*6;
+    if(Math.hypot(x-cx,z-cz)*metresPerUnit<mouth-ballRadius){
+      startBall(x,z,{...impact,vy:incomingY},spin,bounce);
+      return;
+    }
+    // Flight already solved the first contact. Give Rapier the outgoing velocity
+    // along the ground and its normal so the handoff includes the first bounce.
+    const slope=slopeAt(hole,x,z);
+    const length=Math.hypot(slope.x,1,slope.z);
+    const nx=-slope.x/length,ny=1/length,nz=-slope.z/length;
+    const inward=Math.min(0,impact.vx*nx+incomingY*ny+impact.vz*nz);
+    const rebound=Math.min(2.6/speedScale,-inward*bounce*shot.landingSpin);
+    const tx=impact.vx-inward*nx,ty=incomingY-inward*ny,tz=impact.vz-inward*nz;
+    const tangentSpeed=Math.hypot(tx,ty,tz);
+    // The normal impulse sets how much speed friction can take from the tangent.
+    // A shallow drive therefore skips forward while a steep, spinning shot checks.
+    const spinGrip=1+1.3*(1-shot.landingSpin);
+    const speedLoss=impactFriction*spinGrip*(rebound-inward);
+    const retention=release*Math.max(0,1-speedLoss/Math.max(.001,tangentSpeed));
+    startBall(x,z,{
+      vx:tx*retention+nx*rebound,
+      vy:ty*retention+ny*rebound,
+      vz:tz*retention+nz*rebound,
+    },spin,bounce);
   }
 
   function advance(state) {
     const position=body.translation(),velocity=body.linvel();
     const speed=Math.hypot(velocity.x,velocity.z);
     const clearance=position.y-(ground(hole,pose.x,pose.z)-base)*metresPerUnit;
-    const onTurf=Math.hypot(position.x,position.z)>mouth&&clearance<ballRadius+.010&&clearance>ballRadius-.012&&Math.abs(velocity.y)<.26;
+    const nearTurf=Math.hypot(position.x,position.z)>mouth&&clearance<ballRadius+.010&&clearance>ballRadius-.012;
+    const slope=nearTurf?slopeAt(hole,pose.x,pose.z):null;
+    const onTurf=slope&&Math.abs(velocity.y-velocity.x*slope.x-velocity.z*slope.z)<.26;
     if(onTurf){
       const factor=dragFactor(surface(hole,pose.x,pose.z),speed,tick);
       const spin=body.angvel();
@@ -147,5 +193,11 @@ export function makePuttingPhysics(Rapier,hole,terrain,liner,floor,opening,depth
     return 'moving';
   }
 
-  return {start,advance,stop:()=>body.setEnabled(false),get pose(){return pose;},get trunkHit(){return trunkHit;}};
+  return {
+    startPutt,startLanding,advance,
+    stop:()=>body.setEnabled(false),
+    get pose(){return pose;},
+    get rotation(){return body.rotation();},
+    get trunkHit(){return trunkHit;},
+  };
 }

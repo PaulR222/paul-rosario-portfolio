@@ -37,50 +37,52 @@ export const hole={
   distance:Math.hypot(data.tee[0]-data.cup[0],data.tee[1]-data.cup[1]),
 };
 
-// Club name, abbreviation, full carry (yards), flight time, apex, and rollout speed.
+// Club name, abbreviation, full carry (yards), flight time, loft, typical launch angle, and rollout speed.
 const clubGroups = [
   ['Driver and woods', [
-    ['Driver','DR',260,2.00,4.00,5.80],
-    ['3 Wood','3W',225,1.90,4.30,4.60],
-    ['5 Wood','5W',210,1.87,4.40,4.25],
-    ['7 Wood','7W',195,1.84,4.52,3.89],
-    ['9 Wood','9W',180,1.79,4.57,3.43],
+    ['Driver','DR',260,2.00,10.5,12,5.80],
+    ['3 Wood','3W',225,1.90,15,14.5,4.60],
+    ['5 Wood','5W',210,1.87,18,16.5,4.25],
+    ['7 Wood','7W',195,1.84,21,18.5,3.89],
+    ['9 Wood','9W',180,1.79,24,20.5,3.43],
   ]],
   ['Hybrids', [
-    ['3 Hybrid','3H',205,1.85,4.14,4.13],
-    ['4 Hybrid','4H',194,1.80,4.22,3.86],
-    ['5 Hybrid','5H',183,1.76,4.31,3.56],
+    ['3 Hybrid','3H',205,1.85,19,15.5,4.13],
+    ['4 Hybrid','4H',194,1.80,22,17.5,3.86],
+    ['5 Hybrid','5H',183,1.76,25,19.5,3.56],
   ]],
   ['Irons', [
-    ['1 Iron','1I',218,1.91,3.66,4.90],
-    ['2 Iron','2I',209,1.87,3.91,4.60],
-    ['3 Iron','3I',200,1.83,4.16,4.25],
-    ['4 Iron','4I',191,1.79,4.27,3.90],
-    ['5 Iron','5I',182,1.76,4.35,3.60],
-    ['6 Iron','6I',170,1.72,4.30,3.31],
-    ['7 Iron','7I',157,1.69,4.22,3.05],
-    ['8 Iron','8I',145,1.65,4.10,2.80],
-    ['9 Iron','9I',130,1.56,3.88,2.45],
+    ['1 Iron','1I',218,1.91,16,10.5,4.90],
+    ['2 Iron','2I',209,1.87,18,12,4.60],
+    ['3 Iron','3I',200,1.83,21,14,4.25],
+    ['4 Iron','4I',191,1.79,24,16,3.90],
+    ['5 Iron','5I',182,1.76,27,18,3.60],
+    ['6 Iron','6I',170,1.72,30,20,3.31],
+    ['7 Iron','7I',157,1.69,34,22,3.05],
+    ['8 Iron','8I',145,1.65,38,25,2.80],
+    ['9 Iron','9I',130,1.56,42,27,2.45],
   ]],
   ['Wedges', [
-    ['Pitching Wedge','PW',102,1.45,3.35,1.95],
-    ['Gap Wedge','GW',87,1.33,3.15,1.70],
-    ['Sand Wedge','SW',67,1.20,2.75,1.45],
-    ['Lob Wedge','LW',54,1.12,2.66,1.12],
+    ['Pitching Wedge','PW',102,1.45,46,29,1.95],
+    ['Gap Wedge','GW',87,1.33,50,31,1.70],
+    ['Sand Wedge','SW',67,1.20,56,34,1.45],
+    ['Lob Wedge','LW',54,1.12,60,37,1.12],
   ]],
   ['Putter', [
-    ['Putter','PT',0,0,0,3.25],
+    ['Putter','PT',0,0,3,0,3.25],
   ]],
 ];
 
 export const clubs=clubGroups.flatMap(([group,options])=>
-  options.map(([name,label,carry,flight,height,roll])=>({group,name,label,carry,flight,height,roll})));
+  options.map(([name,label,carry,flight,loft,launch,roll])=>({group,name,label,carry,flight,loft,launch,roll})));
 
 export const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
 export const gap = (x,z,[px,pz]) => Math.hypot(x-px,z-pz);
 const blend = (a,b,t) => a+(b-a)*t;
 const measures={tee:1,fairway:1,firstCut:.94,rough:.84,tallRough:.67,green:1,sand:.56};
 const flightPace=2.43;
+const descentBias=.65;
+const carryEase=.22;
 const rollPace=.49;
 export const rollStopSpeed=.059*rollPace;
 export const bounceGravity=9.81/metresPerUnit;
@@ -189,6 +191,7 @@ export function makeShot(hole,club,start,heading,power) {
   const lieFactor=lieStrength(lie,club);
   const direction={x:Math.cos(heading),z:Math.sin(heading)};
   const carry=club.carry/yardsPerUnit*power**1.15*lieFactor;
+  const launchRise=(1+carryEase)*carry*Math.tan(club.launch*Math.PI/180);
   const flightTime=club.flight*(.52+.48*power);
   const duration=flightTime*flightPace;
   const windFactor=flightTime*power*.43;
@@ -200,7 +203,8 @@ export function makeShot(hole,club,start,heading,power) {
     startY:ground(hole,start.x,start.z),
     endY:ground(hole,endX,endZ),
     driftX,driftZ,
-    duration,arc:club.height*power**.78,
+    duration,launchRise,
+    airGravity:duration>0?(2+descentBias)*launchRise/duration**2:0,
     landingSpin:club.group==='Wedges'?.58:club.group==='Irons'?.83:1,
     vx:direction.x*club.roll*power**1.17*lieFactor*rollPace,
     vz:direction.z*club.roll*power**1.17*lieFactor*rollPace,
@@ -210,19 +214,23 @@ export function makeShot(hole,club,start,heading,power) {
 export function flightPoint(shot,t) {
   const progress=clamp(t/shot.duration,0,1);
   const windProgress=progress*progress;
-  const carryProgress=progress+.22*progress*(1-progress);
+  const carryProgress=progress+carryEase*progress*(1-progress);
   const x=blend(shot.x,shot.endX-shot.driftX,carryProgress)+shot.driftX*windProgress;
   const z=blend(shot.z,shot.endZ-shot.driftZ,carryProgress)+shot.driftZ*windProgress;
-  const y=blend(shot.startY,shot.endY,progress)+4*shot.arc*progress*(1-progress);
+  const gradeProgress=progress*progress*(3-2*progress);
+  const lift=shot.launchRise*progress*(1-progress)*(1+descentBias*progress);
+  const y=blend(shot.startY,shot.endY,gradeProgress)+lift;
   return {x,y,z};
 }
 
 export function flightVelocity(shot,t) {
   const progress=clamp(t/shot.duration,0,1);
-  const carryRate=1.22-.44*progress;
+  const carryRate=1+carryEase*(1-2*progress);
+  const gradeRate=6*progress*(1-progress);
+  const liftRate=1+2*(descentBias-1)*progress-3*descentBias*progress**2;
   return {
     vx:((shot.endX-shot.x-shot.driftX)*carryRate+2*shot.driftX*progress)/shot.duration,
-    vy:(shot.endY-shot.startY+4*shot.arc*(1-2*progress))/shot.duration,
+    vy:((shot.endY-shot.startY)*gradeRate+shot.launchRise*liftRate)/shot.duration,
     vz:((shot.endZ-shot.z-shot.driftZ)*carryRate+2*shot.driftZ*progress)/shot.duration,
   };
 }

@@ -2,8 +2,8 @@ import * as THREE from './vendor/three.module.min.js';
 import { hole, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, suggestedClub, lieStrength, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
 import { makeCup } from './cup-physics.mjs';
 import { cutCup } from './cup-geometry.mjs';
-import { elevationColors, makeDownhillArrows } from './green-contours.mjs';
-import { estimatePuttYards, loadRapier, makePuttingPhysics } from './putting.mjs';
+import { elevationColors } from './green-contours.mjs';
+import { estimatePuttYards, loadRapier, makeGroundPhysics } from './ground-physics.mjs';
 import { golfAudio } from './sound.mjs';
 import { makeGolfer } from './golfer.mjs';
 import { makeGrass } from './grass.mjs';
@@ -15,6 +15,8 @@ const canvas=$('course');
 const pinIndicator=$('pin-indicator');
 const pinReadout=$('distance');
 const pinProjection=new THREE.Vector3();
+const aimDistance=$('aim-distance');
+const aimProjection=new THREE.Vector3();
 const minimap=$('map');
 const map=minimap.getContext('2d');
 const scene=new THREE.Scene();
@@ -38,17 +40,14 @@ const cupOpening=visibleBallRadius*(.10795/.04267);
 const cupDepth=.1016/metresPerUnit;
 const cup=makeCup(hole.cup,cupOpening,visibleBallRadius,cupDepth,cupGravity);
 const contourOverlay={value:false};
-const flowTime={value:-1};
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const downhillArrows=makeDownhillArrows(hole,flowTime);
 const greenTerrain=greenProfile(hole);
-scene.add(downhillArrows);
 const options=new URLSearchParams(location.search);
 const practicePutting=options.get('practice')==='putting';
-let rapier,puttingPhysics,puttRunning=false;
+let rapier,groundPhysics,groundPhysicsRunning=false;
 const rapierReady=options.get('physics')==='classic'?null:loadRapier()
   .then(engine=>{rapier=engine;})
-  .catch(error=>console.warn('Putting physics failed to load. Using classic putting.',error));
+  .catch(error=>console.warn('Ground physics failed to load. Using classic ball physics.',error));
 const step=1/120;
 const labels={tee:'Tee box',fairway:'Fairway',firstCut:'First cut',rough:'Rough',tallRough:'Tall rough',green:'Green',sand:'Bunker'};
 const mapViews={
@@ -124,24 +123,20 @@ const ribbonShape=new THREE.BufferGeometry();
 ribbonShape.setAttribute('position',guidePositions);
 ribbonShape.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,0,1,1,1],2));
 ribbonShape.setIndex([0,2,1,1,2,3]);
-const guideBands=['#52df74','#ffda52','#ff6363'].map(color=>new THREE.Color(color));
 const guideMeter={value:0};
-const ribbonMaterial=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
+const ribbonMaterial=new THREE.MeshBasicMaterial({
+  color:0xffffff,side:THREE.DoubleSide,transparent:true,depthWrite:false,toneMapped:false,forceSinglePass:true,
+});
 ribbonMaterial.onBeforeCompile=shader=>{
-  shader.uniforms.guideBands={value:guideBands};
   shader.uniforms.guideMeter=guideMeter;
-  shader.vertexShader='varying vec2 ribbonUV;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
+  shader.vertexShader='varying float ribbonProgress;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
     #include <uv_vertex>
-    ribbonUV=uv;
+    ribbonProgress=uv.y;
   `);
-  shader.fragmentShader='varying vec2 ribbonUV;\nuniform vec3 guideBands[3];\nuniform float guideMeter;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+  shader.fragmentShader='varying float ribbonProgress;\nuniform float guideMeter;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
-    float along=ribbonUV.y;
-    vec3 band=along<1.0/3.0?guideBands[0]:along<2.0/3.0?guideBands[1]:guideBands[2];
-    float edge=min(ribbonUV.x,1.0-ribbonUV.x);
-    float border=smoothstep(.09,.18,edge);
-    vec3 fill=mix(band*.48,band,step(along,guideMeter));
-    diffuseColor.rgb=mix(vec3(.035,.030,.027),fill,border);
+    float fill=1.0-smoothstep(guideMeter-.015,guideMeter,ribbonProgress);
+    diffuseColor.a*=mix(.25,.53,fill);
   `);
 };
 const guideRibbon=mesh(shotGuide,ribbonShape,ribbonMaterial,0,0,0);
@@ -152,13 +147,11 @@ arrowShape.setAttribute('position',new THREE.Float32BufferAttribute([
   -.014,0,-arrowLength, 0,0,0, .014,0,-arrowLength, 0,0,-arrowLength+.011,
 ],3));
 arrowShape.setIndex([0,1,3,1,2,3]);
-const guideOutline=new THREE.MeshBasicMaterial({color:'#332c27',side:THREE.DoubleSide});
-const guidePower=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
-const powerArrow=new THREE.Group();
-shotGuide.add(powerArrow);
-const arrowBorder=mesh(powerArrow,arrowShape,guideOutline,0,0,.002);
-arrowBorder.scale.set(1.27,1,1.12);
-mesh(powerArrow,arrowShape,guidePower,0,.001,0);
+const arrowMaterial=new THREE.MeshBasicMaterial({
+  color:0xffffff,side:THREE.DoubleSide,transparent:true,opacity:.77,depthWrite:false,toneMapped:false,forceSinglePass:true,
+});
+const powerArrow=mesh(shotGuide,arrowShape,arrowMaterial,0,0,0);
+powerArrow.renderOrder=1;
 scene.add(guide,shotGuide);
 const dot=new THREE.Object3D();
 const trailPositions=new Float32Array(180*3);
@@ -621,7 +614,7 @@ function buildMap(view) {
   camera.lookAt(view.x,0,view.z);
   const target=new THREE.WebGLRenderTarget(minimap.width,minimap.height,{colorSpace:THREE.SRGBColorSpace});
   const pixels=new Uint8Array(minimap.width*minimap.height*4);
-  const overlays=[guide,shotGuide,golfer.root,courseMark,windStreaks,ballMesh,shadow,trail,grass.group,downhillArrows].filter(Boolean);
+  const overlays=[guide,shotGuide,golfer.root,courseMark,windStreaks,ballMesh,shadow,trail,grass.group].filter(Boolean);
   const visibility=overlays.map(object=>object.visible);
   const obscuringTrees=treeMeshes.hiddenTrunks.flatMap((trunk,i)=>{
     const crown=treeMeshes.hiddenCrowns[i];
@@ -704,12 +697,17 @@ function updatePinIndicator(distance,onGreen) {
   if(pinIndicator.textContent!==distance)pinIndicator.textContent=distance;
 }
 
-function resetHeading() {
-  const range=gap(state.x,state.z,hole.cup)*yardsPerUnit;
-  const targetZ=range>clubs[0].carry+35 ? state.z-Math.min(16,hole.distance*.55) : hole.cup[1];
-  const targetX=targetZ===hole.cup[1] ? hole.cup[0] : fairwayX(hole,targetZ);
+function aimAt(targetX,targetZ) {
   angle=Math.atan2(targetZ-state.z,targetX-state.x);
   viewHeading=angle;
+}
+
+function resetHeading() {
+  const range=gap(state.x,state.z,hole.cup)*yardsPerUnit;
+  if(range>clubs[0].carry+35){
+    const z=state.z-Math.min(16,hole.distance*.55);
+    aimAt(fairwayX(hole,z),z);
+  }else aimAt(...hole.cup);
 }
 
 function updatePanel() {
@@ -729,11 +727,11 @@ function updatePanel() {
   $('shot-distance-label').textContent=clubs[clubIndex].flight?'Est. carry':'Est. roll';
   $('next').hidden=phase!=='holed'||practicePutting;
   $('next').textContent='View score';
-  if(phase==='ready'&&usePuttingPhysics(clubs[clubIndex]))preparePutting();
+  if(phase==='ready'&&rapier)prepareGroundPhysics();
 }
 
 function restartHole() {
-  stopPutting();
+  stopGroundPhysics();
   cup.reset();
   cancelAim();
   stopOrbit();
@@ -777,35 +775,48 @@ function showShotDistance(direction) {
   const yards=phase==='ready'
     ? (power>0?estimateShot(club,makeShot(hole,club,state,direction,power)):0)
     : shotYardage;
-  const text=club.flight?Math.round(yards)+' yd':(yards?(yards*3).toFixed(1):'0')+' ft';
+  const text=club.flight?Math.round(yards)+' yd':Math.round(yards*3)+' ft';
   if($('strength').textContent!==text)$('strength').textContent=text;
+  updateAimDistance(text,club.flight);
 }
 
-function usePuttingPhysics(club) {
-  return Boolean(rapier)&&!club.flight&&surface(hole,state.x,state.z)==='green';
+function updateAimDistance(text,hasFlight) {
+  if(phase!=='ready'||(!drag&&!charging)||power<=0||(hasFlight&&!powerArrow.visible)){
+    aimDistance.hidden=true;
+    return;
+  }
+  if(hasFlight)powerArrow.getWorldPosition(aimProjection);
+  else aimProjection.copy(guide.count?dot.position:ballMesh.position);
+  aimProjection.project(camera);
+  const {x,y,z}=aimProjection;
+  aimDistance.hidden=z<-1||z>1||x<-.98||x>.95||Math.abs(y)>.98;
+  if(aimDistance.hidden)return;
+  aimDistance.style.left=(x+1)*50+'%';
+  aimDistance.style.top=(1-y)*50+'%';
+  if(aimDistance.textContent!==text)aimDistance.textContent=text;
 }
 
-function preparePutting() {
+function prepareGroundPhysics() {
   // Course geometry is fixed, so the collider world can be reused after resets.
-  if(!puttingPhysics){
+  if(!groundPhysics){
     try{
-      puttingPhysics=makePuttingPhysics(rapier,hole,terrainMesh,cupLiner,cupFloor,cupOpening,cupDepth,visibleBallRadius,treeMeshes.collisionTrees);
+      groundPhysics=makeGroundPhysics(rapier,hole,terrainMesh,cupLiner,cupFloor,cupOpening,cupDepth,visibleBallRadius,treeMeshes.collisionTrees);
     }catch(error){
       rapier=null;
-      console.warn('Could not prepare the green collider. Using classic putting.',error);
+      console.warn('Could not prepare the course collider. Using classic ball physics.',error);
     }
   }
-  return puttingPhysics;
+  return groundPhysics;
 }
 
 function estimateShot(club,plan) {
-  return usePuttingPhysics(club)?estimatePuttYards(hole,plan):estimatedYards(hole,plan);
+  return rapier&&!club.flight?estimatePuttYards(hole,plan):estimatedYards(hole,plan);
 }
 
-function stopPutting() {
-  if(!puttRunning)return;
-  puttingPhysics.stop();
-  puttRunning=false;
+function stopGroundPhysics() {
+  if(!groundPhysicsRunning)return;
+  groundPhysics.stop();
+  groundPhysicsRunning=false;
 }
 
 function shotDirection() {
@@ -830,16 +841,19 @@ function sampleTrail(point) {
   trailGeometry.setDrawRange(0,trailCount);
 }
 
-function paintAim(direction) {
+function paintAim(direction,dt) {
   guide.count=0;
   shotGuide.visible=false;
+  const aiming=phase==='ready'&&Boolean(drag||charging);
+  guideMeter.value=aiming
+    ? (reducedMotion.matches?power:THREE.MathUtils.damp(guideMeter.value,power,24,dt))
+    : 0;
   if(phase!=='ready') return;
   const selected=clubs[clubIndex];
   const dx=Math.cos(direction),dz=Math.sin(direction);
   if(selected.flight){
-    const launch=flightVelocity(makeShot(hole,selected,state,direction,1),0);
-    const slope=clamp(1.6*launch.vy/Math.hypot(launch.vx,launch.vz),.82,1.26);
-    const rise=shotGuideLength*slope*.72;
+    const slope=.28+.82*Math.tan(selected.launch*Math.PI/180);
+    const rise=shotGuideLength*slope;
     shotGuide.position.set(state.x,ground(hole,state.x,state.z)+visibleBallRadius,state.z);
     shotGuide.rotation.y=Math.atan2(dx,dz);
     guidePositions.setXYZ(0,-.0022,0,0);
@@ -847,13 +861,12 @@ function paintAim(direction) {
     guidePositions.setXYZ(2,-.007,rise,shotGuideLength);
     guidePositions.setXYZ(3,.007,rise,shotGuideLength);
     guidePositions.needsUpdate=true;
-    guideMeter.value=power;
-    powerArrow.visible=power>=.04&&Boolean(drag||charging);
+    powerArrow.visible=power>=.04&&aiming;
     if(powerArrow.visible){
-      powerArrow.position.set(0,rise*power+.005,shotGuideLength*power);
+      const progress=guideMeter.value;
+      powerArrow.position.set(0,rise*progress+.005,shotGuideLength*progress);
       powerArrow.rotation.x=-Math.atan2(rise,shotGuideLength);
-      powerArrow.scale.setScalar(.53+.47*power);
-      guidePower.color.copy(guideBands[Math.min(2,Math.floor(3*power))]);
+      powerArrow.scale.setScalar(.53+.47*progress);
     }
     shotGuide.visible=true;
   } else {
@@ -934,9 +947,9 @@ function advanceSwing(dt) {
   state.vx=shot.vx;
   state.vz=shot.vz;
   phase=shot.duration>0?'flight':'rolling';
-  if(usePuttingPhysics(swing.club)&&preparePutting()){
-    puttingPhysics.start(shot);
-    puttRunning=true;
+  if(rapier&&!swing.club.flight&&prepareGroundPhysics()){
+    groundPhysics.startPutt(shot);
+    groundPhysicsRunning=true;
   }
   shotAge=0;
   accumulated=0;
@@ -975,12 +988,16 @@ function drawGolfer() {
 }
 
 function finishShot(note) {
-  stopPutting();
+  stopGroundPhysics();
   cup.reset();
   phase='ready';
   clearTrail();
   clubIndex=suggestedClub(hole,state.x,state.z);
-  resetHeading();
+  aimAt(...hole.cup);
+  stopOrbit();
+  orbitYaw=0;
+  cameraDirty=true;
+  if(cameraMode==='follow')snapCamera=true;
   setPower(0);
   updatePanel();
   $('message').textContent=treeNotice?treeNotice+' '+note:note;
@@ -989,7 +1006,7 @@ function finishShot(note) {
 }
 
 function finishHole() {
-  stopPutting();
+  stopGroundPhysics();
   phase='holed';
   shotAudio.play('cup');
   updatePanel();
@@ -1343,7 +1360,7 @@ function advanceFlight(dt) {
   const interval=start?dt:Math.min(dt,Math.max(0,shot.duration-startAge));
   const windRate=landedOnce?0:2/shot.duration**2;
   const ax=shot.driftX*windRate,az=shot.driftZ*windRate;
-  const gravity=landedOnce?bounceGravity:8*shot.arc/shot.duration**2;
+  const gravity=landedOnce?bounceGravity:shot.airGravity;
   function pointAt(t) {
     if(start){
       return {
@@ -1397,12 +1414,12 @@ function advanceFlight(dt) {
 
 function advance(dt) {
   shotAge+=dt;
-  if(puttRunning){
+  if(groundPhysicsRunning){
     accumulated+=dt;
-    while(accumulated>=step&&puttRunning){
+    while(accumulated>=step&&groundPhysicsRunning){
       accumulated-=step;
-      const result=puttingPhysics.advance(state);
-      if(puttingPhysics.trunkHit&&!treeNotice)treeNotice='The ball bounced off a trunk.';
+      const result=groundPhysics.advance(state);
+      if(groundPhysics.trunkHit&&!treeNotice)treeNotice='The ball bounced off a trunk.';
       if(checkHazard())return;
       if(result==='holed'){
         finishHole();
@@ -1412,17 +1429,26 @@ function advance(dt) {
         finishShot(note+'. Pick your club and aim the next shot.');
       }
     }
-    return puttingPhysics.pose.y+ballRadius-visibleBallRadius;
+    return groundPhysics.pose.y+ballRadius-visibleBallRadius;
   }
   if(phase==='flight'){
     const {height,impact}=advanceFlight(dt);
     if(height!==undefined)return height;
     if(checkHazard())return;
+    const lie=surface(hole,state.x,state.z);
+    if(!landedOnce&&rapier&&prepareGroundPhysics()){
+      groundPhysics.startLanding(state,shot,impact);
+      groundPhysicsRunning=true;
+      landedOnce=true;
+      phase='rolling';
+      accumulated=0;
+      shotAudio.play(lie==='sand'?'sand':'land');
+      return groundPhysics.pose.y+ballRadius-visibleBallRadius;
+    }
     if(cup.enterFromAir(state,impact)){
       phase='sinking';
       return ground(hole,...hole.cup)+ballRadius;
     }
-    const lie=surface(hole,state.x,state.z);
     const response=landingResponse(hole,state.x,state.z,impact,shot,!landedOnce);
     state.vx=response.vx;
     state.vz=response.vz;
@@ -1481,6 +1507,7 @@ function frame(now) {
   if(charging)setPower(power+dt*.63);
   const xBefore=state.x,zBefore=state.z;
   const wasRolling=phase==='rolling';
+  const wasUsingGroundPhysics=groundPhysicsRunning;
   let height;
   let elapsed=advanceSwing(dt);
   while(phase==='flight'&&elapsed>step){
@@ -1489,7 +1516,10 @@ function frame(now) {
   }
   if(elapsed>0&&(phase==='flight'||phase==='rolling'||phase==='sinking'))height=advance(elapsed);
   height??=ground(hole,state.x,state.z)+ballRadius;
-  if(wasRolling){
+  if(groundPhysicsRunning||wasUsingGroundPhysics){
+    const {x,y,z,w}=groundPhysics.rotation;
+    ballMesh.quaternion.set(x,y,z,w);
+  }else if(wasRolling){
     const dx=state.x-xBefore,dz=state.z-zBefore;
     const traveled=Math.hypot(dx,dz);
     if(traveled>0&&traveled<.4)ballMesh.rotateOnWorldAxis(rollAxis.set(dz,0,-dx).normalize(),traveled/visibleBallRadius);
@@ -1498,11 +1528,10 @@ function frame(now) {
   shadow.position.set(state.x,ground(hole,state.x,state.z)+ballRadius*.4,state.z);
   ballMesh.visible=phase!=='holed';
   shadow.visible=phase!=='holed'&&cup.drop<ballRadius*.15
-    &&(!puttRunning||ballMesh.position.y>=ground(hole,state.x,state.z)+visibleBallRadius-.001);
+    &&(!groundPhysicsRunning||ballMesh.position.y>=ground(hole,state.x,state.z)+visibleBallRadius-.001);
   flag.rotation.y=Math.sin(time*2.4)*.13;
   const direction=shotDirection();
   view(dt);
-  flowTime.value=contourOverlay.value&&!reducedMotion.matches?time:-1;
   grass.update(state.x,state.z,cameraMode==='follow'&&phase!=='flight');
   clearTreeSightline();
   const onGreen=surface(hole,state.x,state.z)==='green';
@@ -1511,7 +1540,7 @@ function frame(now) {
   updatePinIndicator(pinDistance,onGreen);
   drawGolfer();
   drawWind();
-  paintAim(direction);
+  paintAim(direction,dt);
   drawMap(pinDistance);
   showShotDistance(direction);
   renderer.render(scene,camera);
@@ -1548,7 +1577,7 @@ try{
       clubOptions.set(club.group,group);
       $('club').append(group);
     }
-    clubOptions.get(club.group).append(new Option(club.name+(club.carry?' · '+club.carry+' yd carry':''),i));
+    clubOptions.get(club.group).append(new Option(club.name+(club.carry?' · '+club.loft+'° · '+club.carry+' yd carry':''),i));
   }
   $('club').addEventListener('change',()=>{clubIndex=Number($('club').value);updatePanel();});
   $('restart').addEventListener('click',restartHole);
@@ -1582,7 +1611,7 @@ try{
   $('contour-colors').style.background=`linear-gradient(90deg, ${elevationColors.join(',')})`;
   $('green-contours').addEventListener('click',()=>{
     const next=!contourOverlay.value;
-    contourOverlay.value=downhillArrows.visible=next;
+    contourOverlay.value=next;
     $('green-contours').setAttribute('aria-pressed',String(next));
     $('contour-key').hidden=!next;
   });
