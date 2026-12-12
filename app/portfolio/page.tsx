@@ -42,9 +42,6 @@ export default async function PortfolioPage({
 }) {
   const cookieValue = (await cookies()).get(SITE_ACCESS_COOKIE)?.value;
   if (hasSiteAccess(cookieValue)) {
-    const measuredAt = Date.now();
-    const initialSpend = historicalManagedSpend + Math.max(0, measuredAt - calculationStart) / 1000 * spendPerSecond;
-
     return (
       <>
         <SiteNav current="/portfolio" />
@@ -55,7 +52,7 @@ export default async function PortfolioPage({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/paul-illustration.png" alt="Illustration of Paul Rosario as a wizard" />
             </div>
-            <SpendCounter initialSpend={initialSpend} measuredAt={measuredAt} spendPerSecond={spendPerSecond} />
+            <SpendCounter initialSpend={historicalManagedSpend} startTime={calculationStart} spendPerSecond={spendPerSecond} />
           </section>
         </main>
       </>

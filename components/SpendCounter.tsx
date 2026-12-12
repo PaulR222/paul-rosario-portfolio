@@ -3,9 +3,9 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 
-export function SpendCounter({ initialSpend, measuredAt, spendPerSecond }: {
+export function SpendCounter({ initialSpend, startTime, spendPerSecond }: {
   initialSpend: number;
-  measuredAt: number;
+  startTime: number;
   spendPerSecond: number;
 }) {
   const reduceMotion = useReducedMotion();
@@ -13,7 +13,7 @@ export function SpendCounter({ initialSpend, measuredAt, spendPerSecond }: {
   const formatter = useMemo(() => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }), []);
 
   useEffect(() => {
-    const calculateManagedSpend = () => initialSpend + Math.max(0, Date.now() - measuredAt) / 1000 * spendPerSecond;
+    const calculateManagedSpend = () => initialSpend + Math.max(0, Date.now() - startTime) / 1000 * spendPerSecond;
     const frame = window.requestAnimationFrame(() => setSpend(calculateManagedSpend()));
     if (reduceMotion) return () => window.cancelAnimationFrame(frame);
     const timer = window.setInterval(() => setSpend(calculateManagedSpend()), 250);
@@ -21,7 +21,7 @@ export function SpendCounter({ initialSpend, measuredAt, spendPerSecond }: {
       window.cancelAnimationFrame(frame);
       window.clearInterval(timer);
     };
-  }, [initialSpend, measuredAt, reduceMotion, spendPerSecond]);
+  }, [initialSpend, startTime, reduceMotion, spendPerSecond]);
 
   return (
     <motion.div className="spend-counter" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.78, duration: 0.55 }}>
