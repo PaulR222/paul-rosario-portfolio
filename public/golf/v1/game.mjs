@@ -942,13 +942,16 @@ function advanceSwing(dt) {
   swing.age=Math.min(swing.end,swing.age+dt);
   if(phase!=='swing')return dt;
   if(swing.age<swing.contact)return 0;
-  const sound=!swing.club.flight?'putt':swing.club.group==='Driver and woods'?'drive':'strike';
+  const {club,power}=swing;
+  const chip=(club.group==='Wedges'||club.group==='Irons')&&power<=.62&&shotYardage<=35;
+  const sound=!club.flight?'putt':club.group==='Driver and woods'?'drive':chip?'chip':'strike';
   shotAudio.play(sound,swing.power);
   state.vx=shot.vx;
   state.vz=shot.vz;
   phase=shot.duration>0?'flight':'rolling';
-  if(rapier&&!swing.club.flight&&prepareGroundPhysics()){
-    groundPhysics.startPutt(shot);
+  if(rapier&&prepareGroundPhysics()){
+    if(swing.club.flight)groundPhysics.startFlight(shot);
+    else groundPhysics.startPutt(shot);
     groundPhysicsRunning=true;
   }
   shotAge=0;
@@ -1420,7 +1423,14 @@ function advance(dt) {
       accumulated-=step;
       const result=groundPhysics.advance(state);
       if(groundPhysics.trunkHit&&!treeNotice)treeNotice='The ball bounced off a trunk.';
-      if(checkHazard())return;
+      if(groundPhysics.canopyHit&&!treeNotice)treeNotice='The canopy slowed the ball.';
+      if(result==='landed'){
+        phase='rolling';
+        const lie=surface(hole,state.x,state.z);
+        shotAudio.play(lie==='sand'?'sand':'land');
+      }
+      const outside=Math.abs(state.x)>=hole.width/2||Math.abs(state.z)>=hole.length/2;
+      if((phase!=='flight'||outside)&&checkHazard())return;
       if(result==='holed'){
         finishHole();
       }else if(result==='stopped'||result==='lip-out'){
@@ -1429,6 +1439,10 @@ function advance(dt) {
         finishShot(note+'. Pick your club and aim the next shot.');
       }
     }
+    if(phase==='flight'){
+      const point=groundPhysics.pose;
+      sampleTrail({x:point.x,y:point.y-visibleBallRadius,z:point.z});
+    }
     return groundPhysics.pose.y+ballRadius-visibleBallRadius;
   }
   if(phase==='flight'){
@@ -1436,15 +1450,6 @@ function advance(dt) {
     if(height!==undefined)return height;
     if(checkHazard())return;
     const lie=surface(hole,state.x,state.z);
-    if(!landedOnce&&rapier&&prepareGroundPhysics()){
-      groundPhysics.startLanding(state,shot,impact);
-      groundPhysicsRunning=true;
-      landedOnce=true;
-      phase='rolling';
-      accumulated=0;
-      shotAudio.play(lie==='sand'?'sand':'land');
-      return groundPhysics.pose.y+ballRadius-visibleBallRadius;
-    }
     if(cup.enterFromAir(state,impact)){
       phase='sinking';
       return ground(hole,...hole.cup)+ballRadius;
@@ -1510,7 +1515,7 @@ function frame(now) {
   const wasUsingGroundPhysics=groundPhysicsRunning;
   let height;
   let elapsed=advanceSwing(dt);
-  while(phase==='flight'&&elapsed>step){
+  while(phase==='flight'&&!groundPhysicsRunning&&elapsed>step){
     height=advance(step);
     elapsed-=step;
   }

@@ -3,7 +3,7 @@ export function golfAudio() {
   let recordings;
   let enabled=true;
   try { enabled=localStorage.getItem('landing-spot-sound')!=='off'; } catch { /* Storage is optional. */ }
-  const sources=new Map(['drive','strike','putt'].map(name=>[
+  const sources=new Map(['drive','strike','chip','putt','cup'].map(name=>[
     name,fetch(new URL('./audio/'+name+'.wav',import.meta.url))
       .then(response=>response.ok?response.arrayBuffer():null)
       .catch(()=>null),
@@ -77,7 +77,8 @@ export function golfAudio() {
           const source=context.createBufferSource();
           const level=context.createGain();
           source.buffer=buffer;
-          level.gain.value=event==='putt'?.63+power*.26:.58+power*.39;
+          const strength=event==='chip'?.66+power*.34:.58+power*.39;
+          level.gain.value=event==='putt'?.55+power*.27:strength;
           source.connect(level).connect(master);
           source.start();
         });
@@ -91,17 +92,6 @@ export function golfAudio() {
         crunch(now,1100,330,.28,.30);
         tone(now,190,310,.15,.16);
         tone(now+.065,275,505,.14,.11);
-      }else if(event==='cup'){
-        // Dry lip tick, a lower impact from the liner, then two diminishing ball taps.
-        crunch(now,3100,1650,.034,.27);
-        tone(now,1570,1460,.052,.19,'sine',.001);
-        tone(now,2270,2110,.026,.085,'sine',.001);
-        for(const [delay,strength] of [[.035,1],[.085,.52],[.119,.23]]){
-          crunch(now+delay,1900,620,.048,.21*strength);
-          tone(now+delay,386,322,.17,.39*strength,'sine',.002);
-          tone(now+delay,812,771,.13,.16*strength,'sine',.001);
-          tone(now+delay,1230,1160,.072,.09*strength,'sine',.001);
-        }
       }
     },
   };
