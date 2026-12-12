@@ -1,3 +1,5 @@
+import { frontNine, readRound } from './front-nine.mjs';
+
 export const yardsPerUnit = 14;
 export const metresPerUnit = yardsPerUnit*.9144;
 
@@ -7,14 +9,17 @@ async function terrainFile(name) {
   return response;
 }
 
+const {number}=readRound(new URLSearchParams(globalThis.location?.search));
+const terrainPrefix=number===7?'pampas':'hole-'+number;
+export const aerialUrl=new URL('./terrain/'+terrainPrefix+'-aerial.webp',import.meta.url);
 const [layout,heightFile,lieFile]=await Promise.all([
-  terrainFile('pampas-layout.json'),terrainFile('pampas-heights.bin'),terrainFile('pampas-lies.bin'),
+  terrainFile(terrainPrefix+'-layout.json'),terrainFile(terrainPrefix+'-heights.bin'),terrainFile(terrainPrefix+'-lies.bin'),
 ]);
 const [data,heights,lies]=await Promise.all([
   layout.json(),heightFile.arrayBuffer().then(bytes=>new Float32Array(bytes)),
   lieFile.arrayBuffer().then(bytes=>new Uint8Array(bytes)),
 ]);
-const surfaces=['tee','fairway','firstCut','rough','tallRough','green','sand'];
+const surfaces=['tee','fairway','firstCut','rough','tallRough','green','sand','water'];
 const greenCode=surfaces.indexOf('green');
 const greenCellWidth=data.width/data.maskWidth;
 const greenCellDepth=data.length/data.maskHeight;
@@ -33,7 +38,7 @@ for(let row=1;row<data.maskHeight-1;row++){
 }
 
 export const hole={
-  ...data,number:7,name:'Pampas',par:4,yards:450,wind:[1.6,-1.2],
+  ...data,...frontNine[number-1],wind:[.8,-.6],
   distance:Math.hypot(data.tee[0]-data.cup[0],data.tee[1]-data.cup[1]),
 };
 
@@ -90,6 +95,7 @@ export const cupGravity=bounceGravity*rollPace**2;
 
 export function fairwayX(hole,z) {
   const points=hole.aimPoints;
+  if(z>=points[0][1])return points[0][0];
   for(let i=1;i<points.length;i++){
     const [x1,z1]=points[i-1], [x2,z2]=points[i];
     if(z>=z2)return blend(x1,x2,clamp((z-z1)/(z2-z1),0,1));
@@ -136,13 +142,17 @@ function sampleHeight(hole,x,z) {
 
 // Ground contact uses the same triangles as the rendered terrain.
 const terrainVertices=new Float32Array(heights.length);
+let lowestTerrainVertex=Infinity;
 for(let row=0;row<hole.elevationHeight;row++){
   for(let col=0;col<hole.elevationWidth;col++){
     const x=(col/(hole.elevationWidth-1)-.5)*hole.width;
     const z=(row/(hole.elevationHeight-1)-.5)*hole.length;
-    terrainVertices[row*hole.elevationWidth+col]=sampleHeight(hole,x,z);
+    const height=sampleHeight(hole,x,z);
+    terrainVertices[row*hole.elevationWidth+col]=height;
+    lowestTerrainVertex=Math.min(lowestTerrainVertex,height);
   }
 }
+export const lowestTerrainHeight=lowestTerrainVertex;
 
 export function ground(hole,x,z) {
   const {elevationWidth:w,elevationHeight:h}=hole;
@@ -174,11 +184,18 @@ export function lieStrength(lie,club) {
   return lie==='sand'&&club.label==='SW'?.81:measures[lie]??1;
 }
 
+export function isFringe(lie,distanceToGreen) {
+  // Only short-cut turf directly bordering the green counts as the fringe.
+  return (lie==='fairway'||lie==='firstCut')&&distanceToGreen<=1.5;
+}
+
 export function suggestedClub(hole,x,z) {
   const lie=surface(hole,x,z);
-  const range=gap(x,z,hole.cup)*yardsPerUnit;
   if(lie==='sand') return clubs.findIndex(club=>club.label==='SW');
-  if(lie==='green' || range<19) return clubs.findIndex(club=>club.label==='PT');
+  const distanceToGreen=yardsToGreen(hole,x,z);
+  if(lie==='green'||isFringe(lie,distanceToGreen)) return clubs.findIndex(club=>club.label==='PT');
+  if(distanceToGreen<19) return clubs.findIndex(club=>club.label==='LW');
+  const range=gap(x,z,hole.cup)*yardsPerUnit;
   let best=0;
   for(const [index,club] of clubs.entries()){
     if(club.carry<clubs[best].carry && club.carry*lieStrength(lie,club)>=range*.91) best=index;

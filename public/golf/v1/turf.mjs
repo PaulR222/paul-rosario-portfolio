@@ -7,6 +7,7 @@ export const turfStyles={
   tallRough:{color:[58,84,45],blend:.60,grain:.78},
   green:{color:[129,157,89],blend:.92,grain:.25},
   sand:{color:[225,210,182],blend:.94,grain:.62},
+  water:{color:[51,91,94],blend:.82,grain:.08},
   out:{color:[65,91,49],blend:0,grain:.30},
 };
 
