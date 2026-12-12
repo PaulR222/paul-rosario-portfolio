@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
-import { hole, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, suggestedClub, lieStrength, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
+import { hole, aerialUrl, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, suggestedClub, lieStrength, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
+import { frontNine, matchSummary, readRound, roundUrl } from './front-nine.mjs';
 import { makeCup } from './cup-physics.mjs';
 import { cutCup } from './cup-geometry.mjs';
 import { elevationColors } from './green-contours.mjs';
@@ -44,12 +45,14 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const greenTerrain=greenProfile(hole);
 const options=new URLSearchParams(location.search);
 const practicePutting=options.get('practice')==='putting';
+const round=readRound(options);
+const matchScores=round.scores;
 let rapier,groundPhysics,groundPhysicsRunning=false;
 const rapierReady=options.get('physics')==='classic'?null:loadRapier()
   .then(engine=>{rapier=engine;})
   .catch(error=>console.warn('Ground physics failed to load. Using classic ball physics.',error));
 const step=1/120;
-const labels={tee:'Tee box',fairway:'Fairway',firstCut:'First cut',rough:'Rough',tallRough:'Tall rough',green:'Green',sand:'Bunker'};
+const labels={tee:'Tee box',fairway:'Fairway',firstCut:'First cut',rough:'Rough',tallRough:'Tall rough',green:'Green',sand:'Bunker',water:'Water'};
 const mapViews={
   hole:{x:0,z:0,depth:hole.length+.8,image:null},
   green:{x:hole.cup[0],z:hole.cup[1]+.22,depth:6.6,image:null},
@@ -402,7 +405,7 @@ function sandCoverage(width,height) {
 }
 
 async function makeGroundMaterial() {
-  const aerial=await new THREE.TextureLoader().loadAsync(new URL('./terrain/pampas-aerial.webp',import.meta.url).href);
+  const aerial=await new THREE.TextureLoader().loadAsync(aerialUrl.href);
   const turf=document.createElement('canvas');
   turf.width=520;
   turf.height=Math.round(turf.width*hole.length/hole.width);
@@ -710,13 +713,17 @@ function resetHeading() {
   }else aimAt(...hole.cup);
 }
 
+function lieLabel(lie) {
+  return isFringe(lie,yardsToGreen(hole,state.x,state.z))?'Fringe':labels[lie];
+}
+
 function updatePanel() {
   $('hole-label').textContent='Augusta National · Hole '+hole.number+' · Par '+hole.par+' · '+hole.yards+' yd';
   $('hole-name').textContent=hole.name;
   $('strokes').textContent=strokes+(strokes===1?' stroke':' strokes');
   const lie=surface(hole,state.x,state.z);
   pinReadout.textContent=pinDistanceText(lie==='green');
-  $('lie').textContent=labels[lie]??'–';
+  $('lie').textContent=lieLabel(lie)??'–';
   const penalty=Math.round((1-lieStrength(lie,clubs[clubIndex]))*100);
   $('lie-strength').textContent=(penalty?'−':'')+penalty+'%';
   const [windX,windZ]=hole.wind;
@@ -726,7 +733,7 @@ function updatePanel() {
   $('club').disabled=phase!=='ready'||Boolean(drag)||charging;
   $('shot-distance-label').textContent=clubs[clubIndex].flight?'Est. carry':'Est. roll';
   $('next').hidden=phase!=='holed'||practicePutting;
-  $('next').textContent='View score';
+  $('next').textContent=matchScores?'View match score':'View score';
   if(phase==='ready'&&rapier)prepareGroundPhysics();
 }
 
@@ -1330,12 +1337,39 @@ function scoreText(toPar) {
 }
 
 function showResults() {
+  if(matchScores){
+    const scores=[...matchScores,strokes];
+    const final=scores.length===frontNine.length;
+    $('results-title').textContent=final?'Match complete':'Hole '+hole.number+' complete';
+    $('total').textContent=matchSummary(scores)+' · '+scores.length+' of '+frontNine.length+' holes played';
+    $('best').hidden=true;
+    const rows=frontNine.map(({number,par},index)=>{
+      const result=scores[index];
+      const outcome=result===undefined?'—':result<par?'Won':result===par?'Halved':'Lost';
+      const row=document.createElement('tr');
+      for(const value of [number,par,result??'—',outcome]){
+        const cell=document.createElement('td');
+        cell.textContent=String(value);
+        row.append(cell);
+      }
+      return row;
+    });
+    $('match-scorecard').tBodies[0].replaceChildren(...rows);
+    $('match-scorecard').hidden=false;
+    $('continue-match').textContent=final?'Play another match':'Play hole '+(hole.number+1);
+    $('continue-match').href=roundUrl(options,{scores:final?[]:scores});
+    $('continue-match').hidden=false;
+    $('play-again').textContent='Close scorecard';
+    $('results').showModal();
+    return;
+  }
   const noun=strokes===1?' stroke':' strokes';
   $('total').textContent=strokes+noun+' · '+scoreText(strokes-hole.par);
   let best=strokes;
   try{
-    best=Math.min(Number(localStorage.getItem('landing-spot-pampas-best'))||strokes,strokes);
-    localStorage.setItem('landing-spot-pampas-best',String(best));
+    const key=hole.number===7?'landing-spot-pampas-best':'landing-spot-best-'+hole.number;
+    best=Math.min(Number(localStorage.getItem(key))||strokes,strokes);
+    localStorage.setItem(key,String(best));
   }catch{ /* Browser storage is optional. */ }
   $('best').textContent='Best on this device: '+best+(best===1?' stroke':' strokes');
   $('results').showModal();
@@ -1434,7 +1468,7 @@ function advance(dt) {
       if(result==='holed'){
         finishHole();
       }else if(result==='stopped'||result==='lip-out'){
-        const lie=labels[surface(hole,state.x,state.z)]??'Ball stopped';
+        const lie=lieLabel(surface(hole,state.x,state.z))??'Ball stopped';
         const note=result==='lip-out'?'The ball lipped out. '+lie:lie;
         finishShot(note+'. Pick your club and aim the next shot.');
       }
@@ -1494,7 +1528,7 @@ function advance(dt) {
         return ground(hole,...hole.cup)+ballRadius-cup.drop;
       }
       if(!cup.active&&Math.hypot(state.vx,state.vz)<rollStopSpeed){
-        finishShot((labels[surface(hole,state.x,state.z)]??'Ball stopped')+'. Pick your club and aim the next shot.');
+        finishShot((lieLabel(surface(hole,state.x,state.z))??'Ball stopped')+'. Pick your club and aim the next shot.');
       }
     }
     return ground(hole,state.x,state.z)+ballRadius-cup.drop;
@@ -1564,7 +1598,7 @@ try{
   await Promise.all([makeGroundMaterial(),rapierReady]);
   grass=makeGrass(matchMedia('(max-width: 650px)').matches);
   scene.add(grass.group);
-  for(const lie of ['fairway','firstCut','rough','tallRough','green','sand']){
+  for(const lie of ['fairway','firstCut','rough','tallRough','green','sand','water']){
     const item=document.createElement('li');
     const swatch=document.createElement('span');
     swatch.style.backgroundColor='rgb('+turfStyles[lie].color.join(',')+')';
@@ -1572,8 +1606,22 @@ try{
     $('terrain-key').append(item);
   }
   addSky();
-  const backdrop=mesh(scene,new THREE.PlaneGeometry(250,250),material('#7a8a67'),0,-1.2,0);
+  const backdropHeight=Math.min(-1.2,lowestTerrainHeight-.25);
+  const backdrop=mesh(scene,new THREE.PlaneGeometry(250,250),material('#7a8a67'),0,backdropHeight,0);
   backdrop.rotation.x=-Math.PI/2;
+  const holePicker=$('select-hole');
+  for(const {number,name} of frontNine)holePicker.append(new Option(number+' · '+name,number));
+  holePicker.value=String(hole.number);
+  $('hole-picker').addEventListener('submit',event=>{
+    event.preventDefault();
+    location.assign(roundUrl(options,{number:Number(holePicker.value)}));
+  });
+  $('match-play').href=roundUrl(options,{scores:[]});
+  if(matchScores){
+    $('match-play').textContent='New match vs. par';
+    $('match-status').textContent='Hole '+hole.number+' of 9 · '+matchSummary(matchScores);
+    $('match-status').hidden=false;
+  }
   const clubOptions=new Map();
   for(const [i,club] of clubs.entries()){
     if(!clubOptions.has(club.group)){
@@ -1586,7 +1634,7 @@ try{
   }
   $('club').addEventListener('change',()=>{clubIndex=Number($('club').value);updatePanel();});
   $('restart').addEventListener('click',restartHole);
-  $('play-again').addEventListener('click',restartHole);
+  if(!matchScores)$('play-again').addEventListener('click',restartHole);
   $('next').addEventListener('click',()=>{if(phase==='holed')showResults();});
   $('camera').addEventListener('change',()=>{
     cancelAim();

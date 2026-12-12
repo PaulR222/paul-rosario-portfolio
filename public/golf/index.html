@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172d28">
-<title>The Landing Spot · Golf v1.2</title>
+<title>The Landing Spot · Golf v1.3</title>
 <meta name="description" content="Play The Landing Spot, a browser golf game on Augusta National’s seventh hole.">
 <link rel="canonical" href="https://www.paulrosario.com/golf">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -23,6 +23,15 @@ button:hover{border-color:var(--lime)}
 button:focus-visible,canvas:focus-visible{outline:2px solid var(--lime);outline-offset:-4px}
 button:disabled{opacity:.55;cursor:default}
 button.primary{background:var(--lime);color:#1d392b;border-color:var(--lime)}
+.round-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.round-picker{display:flex;align-items:center;gap:7px;flex:1 1 240px;max-width:350px}
+.round-picker select{flex:1 1 auto;width:auto}
+.round-link{display:inline-flex;align-items:center;justify-content:center;color:#f4edda;background:#213d32;border:1px solid var(--line);border-radius:7px;padding:8px 12px;font-size:.82rem;font-weight:650;text-decoration:none}
+.round-link:hover{border-color:var(--lime)}
+#match-status{margin:0 0 0 auto;color:var(--muted);font-size:.78rem}
+#match-scorecard{width:100%;margin:12px 0;border-collapse:collapse;text-align:center;font-size:.8rem;font-variant-numeric:tabular-nums}
+#match-scorecard :is(td,th){padding:5px 4px;border-bottom:1px solid var(--line)}
+#continue-match{width:100%;margin-bottom:8px;background:var(--lime);color:#1d392b}
 .game{display:grid;grid-template-columns:minmax(0,1fr) 278px;gap:14px}
 .stage{position:relative;overflow:hidden;border:1px solid #507769;border-radius:12px;background:#284c44}
 canvas#course{display:block;width:100%;height:clamp(410px,70dvh,680px);touch-action:none;cursor:grab}
@@ -114,6 +123,15 @@ dialog button{width:100%}
 </nav>
 <main>
   <header><h1>The Landing Spot</h1><button id="restart" type="button">Restart hole</button></header>
+  <div class="round-controls">
+    <a id="match-play" class="round-link" href="?mode=match">Match play vs. par</a>
+    <form class="round-picker" id="hole-picker" method="get">
+      <label for="select-hole" class="label">Hole</label>
+      <select id="select-hole" name="hole"></select>
+      <button type="submit">Play</button>
+    </form>
+    <p id="match-status" hidden></p>
+  </div>
   <div class="game">
     <div class="stage">
       <canvas id="course" tabindex="0" aria-label="3D golf course. Click the ground to place a marker. Left-drag the ball to hit. Right-drag to orbit sideways. Scroll to zoom in or out."></canvas>
@@ -165,11 +183,16 @@ dialog button{width:100%}
       <details><summary>Terrain key</summary><ul id="terrain-key"></ul></details>
     </section>
   </div>
-<footer class="attribution">v1.2 · Aerial imagery and elevation by <a href="https://www.usgs.gov/the-national-map-data-delivery/gis-data-download">USDA/USGS</a>. Course outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Golf recordings by <a href="https://freesound.org/people/laurent/sounds/59297/">laurent</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, trimmed), <a href="https://freesound.org/people/Mikes-MultiMedia/sounds/402994/">Mikes-MultiMedia</a> <a href="https://freesound.org/people/lmbubec/sounds/119451/">lmbubec</a> and <a href="https://freesound.org/people/Scottrex05/sounds/593482/">Scottrex05</a> (CC0), and <a href="https://freesound.org/people/Bluesy1905/sounds/349322/">Bluesy1905, HSN golf chip.wav</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, trimmed, filtered, and normalized).</footer>
+<footer class="attribution">v1.3 · Aerial imagery and elevation by <a href="https://www.usgs.gov/the-national-map-data-delivery/gis-data-download">USDA/USGS</a>. Course outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Golf recordings by <a href="https://freesound.org/people/laurent/sounds/59297/">laurent</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, trimmed), <a href="https://freesound.org/people/Mikes-MultiMedia/sounds/402994/">Mikes-MultiMedia</a> <a href="https://freesound.org/people/lmbubec/sounds/119451/">lmbubec</a> and <a href="https://freesound.org/people/Scottrex05/sounds/593482/">Scottrex05</a> (CC0), and <a href="https://freesound.org/people/Bluesy1905/sounds/349322/">Bluesy1905, HSN golf chip.wav</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, trimmed, filtered, and normalized).</footer>
 </main>
-<dialog id="results">
-  <h2>Hole complete</h2><p id="total"></p>
+<dialog id="results" aria-labelledby="results-title">
+  <h2 id="results-title">Hole complete</h2><p id="total"></p>
   <p id="best"></p>
+  <table id="match-scorecard" aria-label="Match scorecard" hidden>
+    <thead><tr><th scope="col">Hole</th><th scope="col">Par</th><th scope="col">Strokes</th><th scope="col">Result</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <a id="continue-match" class="round-link" hidden></a>
   <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
 </dialog>
 <script type="module" src="/golf/v1/game.mjs"></script>
