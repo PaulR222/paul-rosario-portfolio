@@ -2,7 +2,7 @@
   --portfolio-paper: #f5f5f5;
   --portfolio-ink: #333;
   --portfolio-green: #087a50;
-  min-height: 100svh;
+  min-height: calc(100svh - 49px);
   padding: clamp(26px, 4vw, 68px) clamp(20px, 5vw, 84px) 72px;
   color: var(--portfolio-ink);
   background: var(--portfolio-paper);
@@ -10,6 +10,7 @@
 }
 
 .access-page {
+  min-height: calc(100svh - 49px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -37,7 +38,26 @@
   text-shadow: none;
 }
 
-.access-card form { max-width: 500px; }
+.access-card form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  max-width: 500px;
+}
+
+.access-card button {
+  padding: 12px 18px;
+  border: 1px solid #087a50;
+  border-radius: 4px;
+  background: #087a50;
+  color: white;
+  font-size: .875rem;
+  cursor: pointer;
+}
+
+.access-card button:focus-visible { outline: 2px solid #087a50; outline-offset: 3px; }
+.access-error { grid-column: 1 / -1; margin: 0; color: #a52b2b; font-size: .875rem; }
 
 .access-card input {
   min-height: 60px;
@@ -56,7 +76,8 @@
 }
 
 .portfolio-intro,
-.portfolio-footer {
+.portfolio-showcase,
+.portfolio-title {
   width: min(100%, 1440px);
   margin-inline: auto;
 }
@@ -115,7 +136,14 @@
 
 .portfolio-intro-body p + p { margin-top: 12px; }
 
-.portfolio-footer { display: flex; align-items: end; justify-content: space-between; gap: clamp(24px, 5vw, 80px); }
+.portfolio-title {
+  margin-block: 0 clamp(32px, 6vw, 84px);
+  color: var(--portfolio-ink);
+  font: 600 clamp(38px, 6vw, 76px)/1.1 var(--font-source-serif), Georgia, serif;
+  letter-spacing: -.045em;
+  text-shadow: none;
+}
+.portfolio-showcase { display: flex; align-items: end; justify-content: space-between; gap: clamp(24px, 5vw, 80px); }
 .portfolio-illustration { flex: 0 1 390px; min-width: 0; }
 .portfolio-illustration img { display: block; width: 100%; height: auto; }
 
@@ -145,7 +173,7 @@
   .portfolio-intro { grid-template-columns: 1fr; grid-template-areas: "lead" "portrait" "body"; gap: 30px; }
   .portfolio-intro h1 { max-width: 680px; }
   .portfolio-portrait { max-width: 600px; }
-  .portfolio-footer { gap: 28px; }
+  .portfolio-showcase { gap: 28px; }
   .portfolio-illustration { flex-basis: 32%; }
 }
 
@@ -153,7 +181,7 @@
   .portfolio { padding-bottom: 46px; }
   .portfolio-intro { gap: 26px; padding-bottom: 72px; }
   .portfolio-intro-body { padding-top: 22px; }
-  .portfolio-footer { align-items: end; gap: 12px; }
+  .portfolio-showcase { gap: 12px; }
   .portfolio-illustration { flex: 0 0 28%; }
   .portfolio .spend-counter { margin-bottom: 12px; }
   .portfolio .spend-value { font-size: clamp(30px, 8vw, 48px); }
