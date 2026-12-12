@@ -235,6 +235,18 @@ export function flightVelocity(shot,t) {
   };
 }
 
+// Calibrated drag, wind, and lift for the club's airborne trajectory.
+export function flightAcceleration(shot,t) {
+  const p=clamp(t/shot.duration,0,1);
+  const grade=shot.endY-shot.startY;
+  const tSquared=shot.duration**2;
+  return {
+    x:2*(shot.driftX-carryEase*(shot.endX-shot.x-shot.driftX))/tSquared,
+    y:(grade*(6-12*p)+shot.launchRise*(2*(descentBias-1)-6*descentBias*p))/tSquared,
+    z:2*(shot.driftZ-carryEase*(shot.endZ-shot.z-shot.driftZ))/tSquared,
+  };
+}
+
 export function slopeAt(hole,x,z) {
   return {
     x:(ground(hole,x+.035,z)-ground(hole,x-.035,z))/.07,

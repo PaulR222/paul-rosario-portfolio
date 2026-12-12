@@ -47,14 +47,14 @@ function canopyHit(crown,start,end,padding) {
   return entry>=0&&entry<=1?entry:null;
 }
 
-export function intersectTree(tree,start,end,padding,checkCanopy=true) {
+export function intersectTree(tree,start,end,padding,checkCanopy=true,checkTrunk=true) {
   const extent=.66*tree.scale+padding;
   if(Math.min(start.x,end.x)>tree.x+extent||Math.max(start.x,end.x)<tree.x-extent||
     Math.min(start.z,end.z)>tree.z+extent||Math.max(start.z,end.z)<tree.z-extent||
     Math.min(start.y,end.y)>tree.y+2.0*tree.scale+padding||
     Math.max(start.y,end.y)<tree.y-padding)return null;
 
-  let hit=trunkHit(tree,start,end,padding);
+  let hit=checkTrunk?trunkHit(tree,start,end,padding):null;
   if(checkCanopy){
     for(const crown of tree.crowns){
       const t=canopyHit(crown,start,end,padding);
@@ -64,10 +64,10 @@ export function intersectTree(tree,start,end,padding,checkCanopy=true) {
   return hit;
 }
 
-export function firstTreeHit(trees,start,end,padding,canopiesHit) {
+export function firstTreeHit(trees,start,end,padding,canopiesHit,checkTrunk=true) {
   let closest=null;
   for(const tree of trees){
-    const hit=intersectTree(tree,start,end,padding,!canopiesHit.has(tree.index));
+    const hit=intersectTree(tree,start,end,padding,!canopiesHit.has(tree.index),checkTrunk);
     if(!hit||(closest&&hit.t>=closest.t))continue;
     if(hit.type==='trunk'&&hit.t<1e-5&&
       (end.x-start.x)*hit.nx+(end.z-start.z)*hit.nz>=0)continue;

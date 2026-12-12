@@ -1,7 +1,10 @@
 import { Vector3 } from './vendor/three.module.min.js';
-import { ground, metresPerUnit, slopeAt, surface, yardsPerUnit } from './course.mjs';
+import { flightAcceleration, flightVelocity, ground, metresPerUnit, slopeAt, surface, yardsPerUnit } from './course.mjs';
+
+import { firstTreeHit, treeVelocity } from './tree-physics.mjs';
 
 const gravity=9.81;
+const ballMass=.046;
 const tick=1/120;
 const pace=.28;
 const speedScale=metresPerUnit*pace;
@@ -91,6 +94,7 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
   // Weld the green and cup into a single collider so the sphere can't slip between their rims.
   const groundCollider=world.createCollider(Rapier.ColliderDesc.trimesh(vertices,indices,Rapier.TriMeshFlags.FIX_INTERNAL_EDGES)
     .setFriction(.66).setRestitution(.08));
+  const onlyGround=collider=>collider.handle===groundCollider.handle;
   const rimStart=terrain.geometry.index.count/3;
   const rimEnd=rimStart+liner.geometry.index.count/3;
   const trunks=new Set();
@@ -104,60 +108,112 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
   }
 
   const body=world.createRigidBody(Rapier.RigidBodyDesc.dynamic().setCcdEnabled(true).setAngularDamping(.10).setCanSleep(false));
-  const ball=world.createCollider(Rapier.ColliderDesc.ball(ballRadius).setMass(.046).setFriction(.64).setRestitution(.12),body);
+  const ball=world.createCollider(Rapier.ColliderDesc.ball(ballRadius).setMass(ballMass).setFriction(.64).setRestitution(.12),body);
   body.setEnabled(false);
   let stillTime=0;
   let rimHit=false;
   let trunkHit=false;
-  let pose;
+  let pose, flight;
+  let canopyHit=false;
+  const canopiesHit=new Set();
 
   function startBall(x,z,{vx,vy,vz},spin,restitution) {
     const y=ground(hole,x,z)+radius;
     ball.setRestitution(restitution);
     ball.setRestitutionCombineRule(restitution===0?Rapier.CoefficientCombineRule.Min:Rapier.CoefficientCombineRule.Average);
     body.setEnabled(true);
+    body.resetForces(true);
+    flight=null;
+    canopyHit=false;
+    canopiesHit.clear();
     body.setTranslation({x:(x-cx)*metresPerUnit,y:(y-base)*metresPerUnit+.0004,z:(z-cz)*metresPerUnit},true);
     body.setRotation({x:0,y:0,z:0,w:1},true);
-    body.setLinvel({x:vx*speedScale,y:vy*speedScale,z:vz*speedScale},true);
-    body.setAngvel({x:vz*speedScale*spin/ballRadius,y:0,z:-vx*speedScale*spin/ballRadius},true);
+    body.setLinvel({x:vx,y:vy,z:vz},true);
+    body.setAngvel({x:vz*spin/ballRadius,y:0,z:-vx*spin/ballRadius},true);
     stillTime=0;
     rimHit=false;
     trunkHit=false;
-    pose={x,y,z,vx:vx*pace,vz:vz*pace};
+    pose={x,y,z,vx:vx/metresPerUnit,vz:vz/metresPerUnit};
   }
 
   function startPutt(shot) {
-    startBall(shot.x,shot.z,{vx:shot.vx,vy:0,vz:shot.vz},1,.12);
+    startBall(shot.x,shot.z,{vx:shot.vx*speedScale,vy:0,vz:shot.vz*speedScale},1,.12);
   }
 
-  function startLanding(state,shot,impact) {
-    const {x,z}=state;
-    const {bounce,release,impactFriction}=turf[surface(hole,x,z)]??turf.sand;
-    const incomingY=Math.min(0,impact.vy)*1.5;
-    const spin=1-(1-shot.landingSpin)*6;
-    if(Math.hypot(x-cx,z-cz)*metresPerUnit<mouth-ballRadius){
-      startBall(x,z,{...impact,vy:incomingY},spin,bounce);
-      return;
+  function startFlight(shot) {
+    const launch=flightVelocity(shot,0);
+    startBall(shot.x,shot.z,{vx:launch.vx*metresPerUnit,vy:launch.vy*metresPerUnit,vz:launch.vz*metresPerUnit},0,.12);
+    body.setAngvel({x:-launch.vz*10,y:0,z:launch.vx*10},true);
+    flight={shot,age:0,deflected:false};
+  }
+
+  function applyAirForces(position,velocity) {
+    const {shot,age,deflected}=flight;
+    body.resetForces(true);
+    if(!deflected){
+      const acceleration=flightAcceleration(shot,age+tick/2);
+      body.addForce({
+        x:acceleration.x*metresPerUnit*ballMass,
+        y:(acceleration.y*metresPerUnit+gravity)*ballMass,
+        z:acceleration.z*metresPerUnit*ballMass,
+      },true);
     }
-    // Flight already solved the first contact. Give Rapier the outgoing velocity
-    // along the ground and its normal so the handoff includes the first bounce.
-    const slope=slopeAt(hole,x,z);
-    const length=Math.hypot(slope.x,1,slope.z);
-    const nx=-slope.x/length,ny=1/length,nz=-slope.z/length;
-    const inward=Math.min(0,impact.vx*nx+incomingY*ny+impact.vz*nz);
-    const rebound=Math.min(2.6/speedScale,-inward*bounce*shot.landingSpin);
-    const tx=impact.vx-inward*nx,ty=incomingY-inward*ny,tz=impact.vz-inward*nz;
-    const tangentSpeed=Math.hypot(tx,ty,tz);
-    // The normal impulse sets how much speed friction can take from the tangent.
-    // A shallow drive therefore skips forward while a steep, spinning shot checks.
-    const spinGrip=1+1.3*(1-shot.landingSpin);
-    const speedLoss=impactFriction*spinGrip*(rebound-inward);
-    const retention=release*Math.max(0,1-speedLoss/Math.max(.001,tangentSpeed));
-    startBall(x,z,{
-      vx:tx*retention+nx*rebound,
-      vy:ty*retention+ny*rebound,
-      vz:tz*retention+nz*rebound,
-    },spin,bounce);
+
+    const x=cx+(position.x+velocity.x*tick)/metresPerUnit;
+    const z=cz+(position.z+velocity.z*tick)/metresPerUnit;
+    const y=pose.y+velocity.y*tick/metresPerUnit;
+    const hit=firstTreeHit(trees,pose,{x,y,z},radius,canopiesHit,false);
+    if(hit){
+      canopiesHit.add(hit.tree.index);
+      canopyHit=true;
+      flight.deflected=true;
+      body.resetForces(true);
+      const damped=treeVelocity(hit,velocity.x,velocity.y,velocity.z);
+      body.setLinvel({x:damped.vx,y:damped.vy,z:damped.vz},true);
+    }
+
+    const profile=turf[surface(hole,x,z)]??turf.sand;
+    const bounce=.76*profile.bounce*shot.landingSpin;
+    // The terrain and cup share a collider. Finish the first contact with the
+    // restitution of the approaching turf, while solid trunks can still rebound.
+    ball.setRestitution(bounce);
+    ball.setRestitutionCombineRule(bounce===0?Rapier.CoefficientCombineRule.Min:Rapier.CoefficientCombineRule.Max);
+    flight.age+=tick;
+  }
+
+  function finishLanding(normal,incoming,position,velocity) {
+    const x=cx+position.x/metresPerUnit,z=cz+position.z/metresPerUnit;
+    const profile=turf[surface(hole,x,z)]??turf.sand;
+    const {landingSpin}=flight.shot;
+    flight=null;
+    body.resetForces(true);
+    ball.setRestitution(profile.bounce);
+    ball.setRestitutionCombineRule(profile.bounce===0?Rapier.CoefficientCombineRule.Min:Rapier.CoefficientCombineRule.Average);
+
+    // Lip and liner contacts are resolved entirely by the cup geometry.
+    if(Math.hypot(position.x,position.z)<=mouth+ballRadius)return;
+
+    const dot=(v)=>v.x*normal.x+v.y*normal.y+v.z*normal.z;
+    const inward=Math.min(0,dot(incoming));
+    const outgoing=dot(velocity);
+    const tangentSpeed=Math.hypot(
+      incoming.x-inward*normal.x,incoming.y-inward*normal.y,incoming.z-inward*normal.z,
+    );
+    const spinGrip=1+1.3*(1-landingSpin);
+    const speedLoss=profile.impactFriction*spinGrip*(Math.max(0,outgoing)-inward);
+    const targetSpeed=profile.release*Math.max(0,tangentSpeed*pace-speedLoss*pace);
+    const tangent={
+      x:velocity.x-outgoing*normal.x,y:velocity.y-outgoing*normal.y,z:velocity.z-outgoing*normal.z,
+    };
+    const retention=Math.min(1,targetSpeed/Math.max(.001,Math.hypot(tangent.x,tangent.y,tangent.z)));
+    const vx=tangent.x*retention,vy=tangent.y*retention,vz=tangent.z*retention;
+    body.setLinvel({x:vx+outgoing*normal.x,y:vy+outgoing*normal.y,z:vz+outgoing*normal.z},true);
+    const spin=(1-(1-landingSpin)*6)/ballRadius;
+    body.setAngvel({
+      x:(normal.y*vz-normal.z*vy)*spin,
+      y:(normal.z*vx-normal.x*vz)*spin,
+      z:(normal.x*vy-normal.y*vx)*spin,
+    },true);
   }
 
   function advance(state) {
@@ -167,34 +223,65 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
     const nearTurf=Math.hypot(position.x,position.z)>mouth&&clearance<ballRadius+.010&&clearance>ballRadius-.012;
     const slope=nearTurf?slopeAt(hole,pose.x,pose.z):null;
     const onTurf=slope&&Math.abs(velocity.y-velocity.x*slope.x-velocity.z*slope.z)<.26;
-    if(onTurf){
+    if(flight)applyAirForces(position,velocity);
+    else if(onTurf){
       const factor=dragFactor(surface(hole,pose.x,pose.z),speed,tick);
       const spin=body.angvel();
       body.setLinvel({x:velocity.x*factor,y:velocity.y,z:velocity.z*factor},true);
       body.setAngvel({x:spin.x*factor,y:spin.y,z:spin.z*factor},true);
     }
 
+    const incoming=flight?body.linvel():null;
+    // CCD can resolve an impact and separate the ball during a single step.
+    // Keep the terrain sweep so its first bounce need not leave a manifold behind.
+    const sweep=incoming&&clearance-ballRadius<Math.hypot(incoming.x,incoming.y,incoming.z)*tick+.08
+      ? world.castShape(position,body.rotation(),incoming,ball.shape,0,tick,true,
+        undefined,undefined,ball,body,onlyGround)
+      : null;
     world.step();
-    const next=body.translation(),nextVelocity=body.linvel();
+    const next=body.translation();
+    const resolved=body.linvel();
+    const distance=Math.hypot(next.x,next.z);
+    let impactNormal;
+    if(flight||(!rimHit&&distance<mouth+ballRadius))world.contactPair(ball,groundCollider,(manifold,flipped)=>{
+      if(!manifold.numContacts())return;
+      const face=flipped?manifold.subshape1():manifold.subshape2();
+      if(face>=rimStart&&face<rimEnd)rimHit=true;
+      if(flight&&manifold.numSolverContacts()){
+        const normal=manifold.normal();
+        // The solver reports the normal from its first collider to its second.
+        const sign=flipped?1:-1;
+        const outward={x:normal.x*sign,y:normal.y*sign,z:normal.z*sign};
+        if(incoming.x*outward.x+incoming.y*outward.y+incoming.z*outward.z<0)impactNormal=outward;
+      }
+    });
+    if(!impactNormal&&sweep){
+      const normal=sweep.normal1;
+      const sign=normal.y<0?-1:1;
+      const impulse=(resolved.x-incoming.x)*normal.x+(resolved.y-incoming.y)*normal.y+(resolved.z-incoming.z)*normal.z;
+      if(sign*impulse>.12)impactNormal={x:normal.x*sign,y:normal.y*sign,z:normal.z*sign};
+    }
+    if(impactNormal)finishLanding(impactNormal,incoming,next,resolved);
+    const nextVelocity=body.linvel();
     pose={x:cx+next.x/metresPerUnit,y:base+next.y/metresPerUnit,z:cz+next.z/metresPerUnit,
       vx:nextVelocity.x/metresPerUnit,vz:nextVelocity.z/metresPerUnit};
     Object.assign(state,{x:pose.x,z:pose.z,vx:pose.vx,vz:pose.vz});
-    const distance=Math.hypot(next.x,next.z);
     world.contactPairsWith(ball,collider=>{
-      if(trunks.has(collider.handle))trunkHit=true;
-    });
-    if(!rimHit&&distance<mouth+ballRadius)world.contactPair(ball,groundCollider,(manifold,flipped)=>{
-      const face=flipped?manifold.subshape1():manifold.subshape2();
-      if(manifold.numContacts()>0&&face>=rimStart&&face<rimEnd)rimHit=true;
+      if(trunks.has(collider.handle)){
+        trunkHit=true;
+        if(flight)flight.deflected=true;
+      }
     });
     if(distance<mouth&&next.y<=cupFloor+ballRadius+.006)return 'holed';
-    stillTime=onTurf&&speed<restSpeed?stillTime+tick:0;
+    if(impactNormal)return 'landed';
+    stillTime=!flight&&onTurf&&speed<restSpeed?stillTime+tick:0;
     if(stillTime>.18)return rimHit?'lip-out':'stopped';
     return 'moving';
   }
 
   return {
-    startPutt,startLanding,advance,
+    startPutt,startFlight,advance,
+    get canopyHit(){return canopyHit;},
     stop:()=>body.setEnabled(false),
     get pose(){return pose;},
     get rotation(){return body.rotation();},
