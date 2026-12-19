@@ -1,79 +1,130 @@
 .site-nav {
-  --nav-bg: #f5f5f5;
-  --nav-ink: #333;
-  --nav-accent: #087a50;
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  padding: env(safe-area-inset-top) 8px 0;
+  --nav-bg: rgba(255, 255, 255, 0.85);
+  --nav-ink: #1f1f1d;
+  --nav-soft: #f3f1ee;
+  --nav-rule: #ececea;
+  --nav-muted: #8a8983;
+  position: fixed;
+  z-index: 50;
+  top: max(20px, env(safe-area-inset-top));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
   color: var(--nav-ink);
   background: var(--nav-bg);
-  border-bottom: 1px solid color-mix(in srgb, var(--nav-ink) 15%, transparent);
-  font: 550 clamp(.75rem, 2.8vw, .875rem)/1.25 var(--font-inter, system-ui), sans-serif;
+  border: 1px solid var(--nav-rule);
+  border-radius: 999px;
+  box-shadow: 0 2px 12px rgba(31, 31, 29, 0.04);
+  backdrop-filter: saturate(180%) blur(10px);
+  -webkit-backdrop-filter: saturate(180%) blur(10px);
+  font: 500 13.5px/1.25 var(--font-inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  transform: translateX(-50%);
+  transition: opacity 0.32s ease, transform 0.42s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.site-nav--hidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-32px) scale(0.96);
+  pointer-events: none;
 }
 
 .site-nav[data-theme="photo"] {
-  --nav-bg: #080808 url("/starfield-reference.png") center / cover no-repeat fixed;
+  --nav-bg: rgba(8, 8, 8, 0.82);
   --nav-ink: #f5f5f5;
-  --nav-accent: #fff;
+  --nav-soft: rgba(255, 255, 255, 0.15);
+  --nav-rule: rgba(255, 255, 255, 0.22);
+  --nav-muted: #aaa;
 }
 
 .site-nav[data-theme="golf"] {
-  --nav-bg: #152924;
+  --nav-bg: rgba(21, 41, 36, 0.88);
   --nav-ink: #f4edda;
-  --nav-accent: #d9efac;
+  --nav-soft: rgba(217, 239, 172, 0.17);
+  --nav-rule: rgba(244, 237, 218, 0.24);
+  --nav-muted: #b9b2a0;
 }
 
 .site-nav-links {
   display: flex;
+  align-items: center;
   justify-content: center;
-  align-items: stretch;
-  flex-wrap: wrap;
-  gap: 0 clamp(0px, 1.8vw, 28px);
-  list-style: none;
+  gap: 4px;
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 
 .site-nav a,
 .site-nav-soon {
-  display: flex;
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: .45em;
-  min-height: 48px;
-  padding: 0 clamp(7px, 1.6vw, 18px);
-  border-block-end: 2px solid transparent;
+  min-height: 32px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
   color: inherit;
   text-decoration: none;
   white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.site-nav a:hover {
+  background: var(--nav-soft);
 }
 
 .site-nav a[aria-current="page"] {
-  color: var(--nav-accent);
-  border-block-end-color: currentColor;
+  background: var(--nav-soft);
 }
 
-.site-nav a:hover { background: color-mix(in srgb, var(--nav-ink) 7%, transparent); }
-.site-nav :is(a, .site-nav-soon):focus-visible { outline: 2px solid var(--nav-accent); outline-offset: -4px; }
+.site-nav :is(a, .site-nav-soon):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 
 .site-nav-soon {
-  position: relative;
-  color: color-mix(in srgb, var(--nav-ink) 63%, #888);
-  cursor: default;
+  color: var(--nav-muted);
+  cursor: not-allowed;
 }
 
 .site-nav-tip {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   left: 50%;
-  transform: translateX(-50%);
-  padding: 5px 8px;
-  border-radius: 4px;
+  padding: 5px 9px;
+  border-radius: 5px;
   color: #fff;
-  background: #292929;
-  font-size: .75rem;
+  background: var(--nav-ink);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
   opacity: 0;
   pointer-events: none;
+  transform: translateX(-50%) translateY(-4px);
+  transition: opacity 0.15s ease, transform 0.18s ease;
 }
 
-.site-nav-soon:is(:hover, :focus) .site-nav-tip { opacity: 1; }
+.site-nav-soon:is(:hover, :focus-visible) .site-nav-tip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 540px) {
+  .site-nav {
+    max-width: calc(100vw - 16px);
+    gap: 2px;
+    padding: 4px;
+    font-size: 12px;
+  }
+
+  .site-nav-links { gap: 2px; }
+
+  .site-nav a,
+  .site-nav-soon {
+    min-height: 30px;
+    padding: 6px clamp(8px, 2.3vw, 12px);
+  }
+}
