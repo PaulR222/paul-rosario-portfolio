@@ -2,6 +2,7 @@ const destinations = [
   { path: "/", label: "Home" },
   { path: "/portfolio", label: "Portfolio", comingSoon: true },
   { path: "/photography", label: "Photography" },
+  { path: "/blog", label: "Blog" },
   { path: "/golf", label: "Golf" },
 ] as const;
 
