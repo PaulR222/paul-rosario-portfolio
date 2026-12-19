@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
 const destinations = [
   { path: "/", label: "Home" },
   { path: "/portfolio", label: "Portfolio", comingSoon: true },
@@ -10,8 +14,49 @@ export function SiteNav({ current, theme = "paper" }: {
   current: (typeof destinations)[number]["path"];
   theme?: "paper" | "photo";
 }) {
+  const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+
+    let lastY = window.scrollY;
+    let accumulated = 0;
+    let ticking = false;
+    const threshold = 24;
+
+    const update = () => {
+      const y = Math.max(0, window.scrollY);
+      const delta = y - lastY;
+      lastY = y;
+
+      if (y < 24) {
+        nav.classList.remove("site-nav--hidden");
+        accumulated = 0;
+      } else if (delta > 0) {
+        accumulated = accumulated > 0 ? accumulated + delta : delta;
+        if (accumulated > threshold) nav.classList.add("site-nav--hidden");
+      } else if (delta < 0) {
+        accumulated = accumulated < 0 ? accumulated + delta : delta;
+        if (accumulated < -threshold) nav.classList.remove("site-nav--hidden");
+      }
+
+      ticking = false;
+    };
+
+    const onScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(update);
+        ticking = true;
+      }
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
-    <nav className="site-nav" data-theme={theme} aria-label="Main navigation">
+    <nav ref={navRef} className="site-nav" data-theme={theme} aria-label="Main navigation">
       <ul className="site-nav-links">
         {destinations.map((item) => (
           <li key={item.path}>
