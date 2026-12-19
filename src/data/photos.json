@@ -1,5 +1,34 @@
 [
   {
+    "id": "photo_75776291-a1a7-4194-8237-83e4a48ae6bc",
+    "archiveNumber": 50,
+    "src": "/photography/undated/2026-12-19-unknown-location-001-1536w.webp",
+    "width": 1536,
+    "height": 2048,
+    "alt": "Man seated beside an outdoor ice skating rink at night",
+    "variants": [
+      {
+        "src": "/photography/undated/2026-12-19-unknown-location-001-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "/photography/undated/2026-12-19-unknown-location-001-1536w.webp",
+        "width": 1536
+      }
+    ],
+    "sourceHash": "2b043f138ad3e8893e434b0beaf30fa17844041292e53bb588d7a73c32e99a6d",
+    "frame": {
+      "style": "slate",
+      "mat": "charcoal",
+      "accent": "#201c1c",
+      "width": 21,
+      "matWidth": 17,
+      "trim": "bead",
+      "corner": "square",
+      "angle": 53
+    }
+  },
+  {
     "id": "photo_a292c9787d203a57",
     "archiveNumber": 49,
     "frame": { "style": "pewter", "mat": "none", "accent": "#56818e", "width": 11, "matWidth": 0, "trim": "double", "corner": "square", "angle": 75 },
