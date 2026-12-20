@@ -215,6 +215,7 @@
 .portfolio-intro-body { align-self: center; padding: 0; }
 .portfolio-intro-body h1 { margin-bottom: 18px; }
 .portfolio-intro-body .social-links { margin: 20px 0 0; }
+.portfolio-intro-body .last-updated { margin: 24px 0 0; color: #666; font-size: 13px; line-height: 1.6; }
 @media (max-width: 800px) {
   .portfolio-intro { grid-template-columns: 1fr; grid-template-areas: "body" "portrait"; gap: 32px; }
   .portfolio-intro-body { padding: 0; }
