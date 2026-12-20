@@ -3,10 +3,10 @@
 :root { --ink: #ffffff; --paper: #101310; --muted: #667067; --emerald: #30ff47; --line: rgba(26, 84, 35, .16); }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; background: var(--ink); color: var(--paper); }
-body { font-family: var(--font-roboto), Arial, sans-serif; overflow-x: clip; padding-top: 76px; }
+body { font-family: var(--font-roboto), Arial, sans-serif; overflow-x: clip; }
 button { font: inherit; }
 
-.hero { position: relative; isolation: isolate; min-height: 100svh; overflow: hidden; padding: 28px 28px 20px; display: grid; grid-template-rows: auto auto auto minmax(430px, 1fr); background: #ffffff; }
+.hero { position: relative; isolation: isolate; min-height: 100svh; overflow: hidden; padding: 76px 28px 20px; display: grid; grid-template-rows: auto auto auto minmax(430px, 1fr); background: #ffffff; }
 .atmosphere { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: #ffffff; }
 
 .hero-heading { text-align: center; z-index: 3; }
