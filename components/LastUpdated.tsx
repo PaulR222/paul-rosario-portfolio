@@ -14,7 +14,7 @@ export function LastUpdated() {
     const suffix = day % 100 >= 11 && day % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[day % 10] ?? "th");
     const display = {
       date: `${date.toLocaleString("en-US", { month: "long" })} ${day}${suffix}, ${date.getFullYear()}`,
-      time: date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short" }),
+      time: date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" }),
     };
-  return <p className="last-updated">Last updated on<br /><time dateTime={updatedAt}>{display.date}<br />{display.time}</time></p>;
+  return <p className="last-updated">Last update:<br /><time dateTime={updatedAt}>{display.date}<br />{display.time}</time></p>;
 }
