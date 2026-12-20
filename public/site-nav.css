@@ -1,8 +1,8 @@
 .site-nav {
-  --nav-bg: transparent;
+  --nav-bg: rgba(255, 255, 255, 0.85);
   --nav-ink: #1f1f1d;
   --nav-soft: #f3f1ee;
-  --nav-rule: transparent;
+  --nav-rule: #ececea;
   --nav-muted: #8a8983;
   position: fixed;
   z-index: 50;
@@ -17,7 +17,9 @@
   background: var(--nav-bg);
   border: 1px solid var(--nav-rule);
   border-radius: 999px;
-  box-shadow: none;
+  box-shadow: 0 2px 12px rgba(31, 31, 29, 0.04);
+  backdrop-filter: saturate(180%) blur(10px);
+  -webkit-backdrop-filter: saturate(180%) blur(10px);
   font: 500 13.5px/1.25 var(--font-inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
   transform: translateX(-50%);
   transition: opacity 0.32s ease, transform 0.42s cubic-bezier(0.4, 0, 0.2, 1);
@@ -30,18 +32,18 @@
 }
 
 .site-nav[data-theme="photo"] {
-  --nav-bg: transparent;
+  --nav-bg: rgba(8, 8, 8, 0.82);
   --nav-ink: #f5f5f5;
   --nav-soft: rgba(255, 255, 255, 0.15);
-  --nav-rule: transparent;
+  --nav-rule: rgba(255, 255, 255, 0.22);
   --nav-muted: #aaa;
 }
 
 .site-nav[data-theme="golf"] {
-  --nav-bg: transparent;
+  --nav-bg: rgba(21, 41, 36, 0.88);
   --nav-ink: #f4edda;
   --nav-soft: rgba(217, 239, 172, 0.17);
-  --nav-rule: transparent;
+  --nav-rule: rgba(244, 237, 218, 0.24);
   --nav-muted: #b9b2a0;
 }
 
