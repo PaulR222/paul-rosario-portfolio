@@ -136,7 +136,7 @@ h1 { margin: 0; font-family: var(--font-roboto), Arial, sans-serif; font-size: c
   isolation: isolate;
   overflow: clip;
   min-height: 100svh;
-  padding: 34px clamp(20px, 4vw, 56px) clamp(72px, 10vw, 140px);
+  padding: max(96px, calc(env(safe-area-inset-top) + 76px)) clamp(20px, 4vw, 56px) clamp(72px, 10vw, 140px);
   background: var(--photo-bg);
   font-family: var(--font-roboto), Arial, sans-serif;
 }

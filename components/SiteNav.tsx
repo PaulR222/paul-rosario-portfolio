@@ -6,7 +6,7 @@ const destinations = [
   { path: "/", label: "Home" },
   { path: "/portfolio", label: "Portfolio", comingSoon: true },
   { path: "/photography", label: "Photography" },
-  { path: "/blog", label: "Blog" },
+  { path: "/blog", label: "Blog", comingSoon: true },
   { path: "/golf", label: "Golf" },
 ] as const;
 
@@ -61,9 +61,9 @@ export function SiteNav({ current, theme = "paper" }: {
         {destinations.map((item) => (
           <li key={item.path}>
             {"comingSoon" in item ? (
-              <span className="site-nav-soon" role="link" aria-label="Portfolio" aria-disabled="true" aria-describedby="portfolio-soon" tabIndex={0}>
+              <span className="site-nav-soon" role="link" aria-label={item.label} aria-disabled="true" aria-describedby={`${item.label.toLowerCase()}-soon`} tabIndex={0}>
                 {item.label}
-                <span id="portfolio-soon" className="site-nav-tip" role="tooltip">Coming soon</span>
+                <span id={`${item.label.toLowerCase()}-soon`} className="site-nav-tip" role="tooltip">Coming soon</span>
               </span>
             ) : (
               <a href={item.path} aria-current={current === item.path ? "page" : undefined}>
