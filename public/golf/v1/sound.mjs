@@ -4,7 +4,7 @@ export function golfAudio() {
   let enabled=true;
   try { enabled=localStorage.getItem('landing-spot-sound')!=='off'; } catch { /* Storage is optional. */ }
   const sources=new Map(['drive','strike','chip','putt','cup'].map(name=>[
-    name,fetch(new URL('./audio/'+name+'.wav',import.meta.url))
+    name,fetch(new URL('./audio/'+name+'.wav'+(name==='cup'?'?v=long-roll':''),import.meta.url))
       .then(response=>response.ok?response.arrayBuffer():null)
       .catch(()=>null),
   ]));
