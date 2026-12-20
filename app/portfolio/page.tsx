@@ -7,7 +7,7 @@ import { SpendCounter } from "../../components/SpendCounter";
 import { hasSiteAccess, passwordMatches, SITE_ACCESS_COOKIE, siteAccessToken } from "../../src/lib/site-access";
 
 export const metadata: Metadata = {
-  title: "Portfolio — Paul Rosario",
+  title: "Portfolio",
   robots: { index: false, follow: false },
 };
 

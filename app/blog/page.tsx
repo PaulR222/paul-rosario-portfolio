@@ -5,7 +5,7 @@ import { SiteNav } from "../../components/SiteNav";
 import "./blog.css";
 
 export const metadata: Metadata = {
-  title: "Blog — Paul Rosario",
+  title: "Blog",
   description: "Writing by Paul Rosario.",
 };
 

@@ -4,7 +4,7 @@ import photosData from "../../src/data/photos.json";
 import type { Photo } from "../../src/types/photo";
 
 export const metadata: Metadata = {
-  title: "Photography — Paul Rosario",
+  title: "Photography",
   description: "A personal photography archive by Paul Rosario.",
 };
 

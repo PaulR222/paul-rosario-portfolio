@@ -1624,6 +1624,9 @@ try{
   const holePicker=$('select-hole');
   for(const {number,name} of frontNine)holePicker.append(new Option(number+' · '+name,number));
   holePicker.value=String(hole.number);
+  holePicker.addEventListener('change',()=>{
+    location.assign(roundUrl(options,{number:Number(holePicker.value)}));
+  });
   $('hole-picker').addEventListener('submit',event=>{
     event.preventDefault();
     location.assign(roundUrl(options,{number:Number(holePicker.value)}));
