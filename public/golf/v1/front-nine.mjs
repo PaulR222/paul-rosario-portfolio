@@ -21,7 +21,7 @@ export function readRound(options) {
     return {number:scores.length+1,scores};
   }
   const number=Number(options.get('hole'));
-  return {number:frontNine.some(hole=>hole.number===number)?number:7,scores:null};
+  return {number:frontNine.some(hole=>hole.number===number)?number:1,scores:null};
 }
 
 export function roundUrl(options,{number,scores}) {

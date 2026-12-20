@@ -9,12 +9,11 @@ import { golfAudio } from './sound.mjs';
 import { makeGolfer } from './golfer.mjs';
 import { makeGrass } from './grass.mjs';
 import { firstTreeHit, intersectTree, treeVelocity } from './tree-physics.mjs';
-import { paintTurf, turfStyles } from './turf.mjs';
+import { paintTurf } from './turf.mjs';
 
 const $=id=>document.getElementById(id);
 const canvas=$('course');
 const pinIndicator=$('pin-indicator');
-const pinReadout=$('distance');
 const pinProjection=new THREE.Vector3();
 const aimDistance=$('aim-distance');
 const aimProjection=new THREE.Vector3();
@@ -33,7 +32,6 @@ const cameraLook=new THREE.Vector3();
 const shotAudio=golfAudio();
 const cameraTarget=new THREE.Vector3();
 const ray=new THREE.Raycaster();
-const plane=new THREE.Plane(new THREE.Vector3(0,1,0));
 const ballRadius=.04267/2/metresPerUnit;
 const visibleBallRadius=ballRadius*2;
 // Match the regulation cup-to-ball ratio at the displayed ball size.
@@ -61,10 +59,59 @@ for(const view of Object.values(mapViews))view.width=view.depth*minimap.width/mi
 const state={x:0,z:0,vx:0,vz:0};
 let renderer, course, terrainMesh, cupLiner, cupFloor, ballMesh, shadow, flag, groundMaterial, grass;
 let strokes=0, clubIndex=0;
+const scorecardKey='landing-spot-front-nine-scorecard-v1';
+let scorecard={};
+try {
+  const saved=JSON.parse(localStorage.getItem(scorecardKey)||'{}');
+  if(saved&&typeof saved==='object'&&!Array.isArray(saved))scorecard=saved;
+} catch { /* Browser storage is optional. */ }
+
+function saveScorecard(completed=false) {
+  if(practicePutting)return;
+  scorecard[hole.number]={strokes,x:state.x,z:state.z,completed};
+  try {localStorage.setItem(scorecardKey,JSON.stringify(scorecard));} catch { /* Browser storage is optional. */ }
+}
+
+function clearCurrentScore() {
+  if(practicePutting)return;
+  delete scorecard[hole.number];
+  try {localStorage.setItem(scorecardKey,JSON.stringify(scorecard));} catch { /* Browser storage is optional. */ }
+}
+
+function showScorecard() {
+  const entries=frontNine.map(({number})=>{
+    if(number===hole.number&&!practicePutting)return {strokes,completed:phase==='holed',current:true};
+    const entry=scorecard[number];
+    return entry&&Number.isSafeInteger(entry.strokes)&&entry.strokes>0?entry:null;
+  });
+  const rows=[
+    ['Hole',...frontNine.map(h=>h.number),'Out'],
+    ['Yards',...frontNine.map(h=>h.yards),frontNine.reduce((sum,h)=>sum+h.yards,0)],
+    ['Par',...frontNine.map(h=>h.par),frontNine.reduce((sum,h)=>sum+h.par,0)],
+    ['Score',...entries.map(e=>e?e.strokes:'—'),entries.some(e=>e&&e.strokes>0)?entries.reduce((sum,e)=>sum+(e?.strokes||0),0):'—'],
+    ['Status',...entries.map(e=>e?(e.completed?'Done':'Playing'):'—'),''],
+  ];
+  $('scorecard-body').replaceChildren(...rows.map((values,rowIndex)=>{
+    const row=document.createElement('tr');
+    values.forEach((value,index)=>{
+      const cell=document.createElement(index===0||rowIndex===0?'th':'td');
+      if(index===0)cell.scope='row';
+      else if(rowIndex===0)cell.scope='col';
+      if(index===hole.number)cell.classList.add('current-hole');
+      if(rowIndex===4&&value==='Playing')cell.classList.add('in-progress');
+      cell.textContent=String(value);
+      row.append(cell);
+    });
+    return row;
+  }));
+  const completed=entries.filter(e=>e?.completed).length;
+  $('scorecard-summary').textContent=practicePutting?'Practice shots are not saved.':`${completed} of 9 holes complete. Score total includes holes in progress. Restart hole clears that hole’s score.`;
+  if(!$('scorecard-dialog').open)$('scorecard-dialog').showModal();
+}
 let mapTarget=null;
-let mapState='compact', visibleMapState='compact', mapView='hole';
+let mapView='hole';
 let markerDrag=null;
-let phase='ready', angle=0, power=0, drag=null, charging=false, aimStartedAt=0;
+let phase='ready', angle=0, power=0, drag=null, charging=false;
 let time=0, previousTime, accumulated=0, shot, shotAge=0, origin;
 let cameraDirty=true, snapCamera=true, cameraZoom=1;
 let orbitDrag=null, orbitYaw=0;
@@ -562,25 +609,9 @@ function setMapView(next) {
   mapView=next;
   const view=mapViews[next];
   if(!view.image)buildMap(view);
-  $('map-region').textContent=next==='green'?'Hole':'Green';
-  $('map-region').setAttribute('aria-label',next==='green'?'Back to hole map':'Zoom to green');
   $('map-control').title=next==='green'
     ? 'Tap to place the blue marker on or around the green.'
-    : 'Tap a spot to place the blue marker. Tap the green for a close-up on the expanded map.';
-}
-
-function setMapState(next) {
-  mapState=next;
-  if(next!=='hidden')visibleMapState=next;
-  $('map-panel').dataset.state=next;
-  $('map-control').hidden=next==='hidden';
-  $('map-size').hidden=next==='hidden';
-  $('map-size').textContent=next==='expanded'?'Shrink':'Expand';
-  $('map-size').setAttribute('aria-expanded',String(next==='expanded'));
-  $('map-visibility').textContent=next==='hidden'?'Show map':'Hide';
-  $('map-visibility').setAttribute('aria-expanded',String(next!=='hidden'));
-  $('map-region').hidden=next!=='expanded';
-  if(next==='compact'&&mapView!=='hole')setMapView('hole');
+    : 'Tap a spot to place the blue marker.';
 }
 
 function setMapTarget(point) {
@@ -602,10 +633,6 @@ function measureMap(event) {
   const view=mapViews[mapView];
   const x=clamp(view.x+(px/minimap.width-.5)*view.width,-hole.width/2,hole.width/2);
   const z=clamp(view.z+(pz/minimap.height-.5)*view.depth,-hole.length/2,hole.length/2);
-  if(mapState==='expanded'&&mapView==='hole'&&(surface(hole,x,z)==='green'||gap(x,z,hole.cup)<.65)){
-    setMapView('green');
-    return;
-  }
   const tapRadius=view.depth*.019;
   setMapTarget(mapTarget&&gap(x,z,mapTarget)<tapRadius?null:[x,z]);
 }
@@ -617,7 +644,8 @@ function buildMap(view) {
   camera.lookAt(view.x,0,view.z);
   const target=new THREE.WebGLRenderTarget(minimap.width,minimap.height,{colorSpace:THREE.SRGBColorSpace});
   const pixels=new Uint8Array(minimap.width*minimap.height*4);
-  const overlays=[guide,shotGuide,golfer.root,courseMark,windStreaks,ballMesh,shadow,trail,grass.group].filter(Boolean);
+  const greenView=view===mapViews.green;
+  const overlays=[guide,shotGuide,golfer.root,courseMark,windStreaks,ballMesh,shadow,trail,grass.group,...(greenView?[treeMeshes.trunks,treeMeshes.crown]:[])].filter(Boolean);
   const visibility=overlays.map(object=>object.visible);
   const obscuringTrees=treeMeshes.hiddenTrunks.flatMap((trunk,i)=>{
     const crown=treeMeshes.hiddenCrowns[i];
@@ -626,7 +654,7 @@ function buildMap(view) {
   for(const [index] of obscuringTrees)setTreeVisibility(index,false,false);
   for(const object of overlays)object.visible=false;
   const showContours=contourOverlay.value;
-  contourOverlay.value=false;
+  contourOverlay.value=greenView&&showContours;
   renderer.setRenderTarget(target);
   renderer.render(scene,camera);
   renderer.readRenderTargetPixels(target,0,0,minimap.width,minimap.height,pixels);
@@ -648,8 +676,9 @@ function buildMap(view) {
   target.dispose();
 }
 
-function drawMap(pinDistance) {
-  if(mapState==='hidden')return;
+function drawMap(pinDistance,onGreen) {
+  const desiredView=onGreen&&phase!=='flight'?'green':'hole';
+  if(mapView!==desiredView)setMapView(desiredView);
   map.drawImage(mapViews[mapView].image,0,0);
   const [x,z]=mapPoint(state.x,state.z);
   const [pinX,pinZ]=mapPoint(...hole.cup);
@@ -718,26 +747,24 @@ function lieLabel(lie) {
 }
 
 function updatePanel() {
-  $('hole-label').textContent='Augusta National · Hole '+hole.number+' · Par '+hole.par+' · '+hole.yards+' yd';
+  $('hole-label').textContent='Augusta National · Hole '+hole.number;
+  $('hole-details').textContent='Par '+hole.par+' · '+hole.yards+' yd';
   $('hole-name').textContent=hole.name;
-  $('strokes').textContent=strokes+(strokes===1?' stroke':' strokes');
   const lie=surface(hole,state.x,state.z);
-  pinReadout.textContent=pinDistanceText(lie==='green');
   $('lie').textContent=lieLabel(lie)??'–';
   const penalty=Math.round((1-lieStrength(lie,clubs[clubIndex]))*100);
   $('lie-strength').textContent=(penalty?'−':'')+penalty+'%';
   const [windX,windZ]=hole.wind;
   const windLabel=Math.round(Math.hypot(windX,windZ)*4)+' mph';
-  $('wind').textContent=$('course-wind-value').textContent=windLabel;
+  $('course-wind-value').textContent=windLabel;
   $('club').value=String(clubIndex);
   $('club').disabled=phase!=='ready'||Boolean(drag)||charging;
-  $('shot-distance-label').textContent=clubs[clubIndex].flight?'Est. carry':'Est. roll';
-  $('next').hidden=phase!=='holed'||practicePutting;
-  $('next').textContent=matchScores?'View match score':'View score';
   if(phase==='ready'&&rapier)prepareGroundPhysics();
 }
 
-function restartHole() {
+function restartHole({restore=false}={}) {
+  const saved=restore&&!practicePutting?scorecard[hole.number]:null;
+  if(!restore)clearCurrentScore();
   stopGroundPhysics();
   cup.reset();
   cancelAim();
@@ -764,17 +791,22 @@ function restartHole() {
   strokes=0;
   accumulated=0;
   phase='ready';
+  if(saved&&Number.isSafeInteger(saved.strokes)&&saved.strokes>0&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)&&Math.abs(saved.x)<=hole.width/2&&Math.abs(saved.z)<=hole.length/2){
+    state.x=saved.x;
+    state.z=saved.z;
+    strokes=saved.strokes;
+    if(saved.completed===true)phase='holed';
+  }
   clearTrail();
   clubIndex=suggestedClub(hole,state.x,state.z);
   resetHeading();
   updatePanel();
   snapCamera=cameraDirty=true;
-  $('message').textContent='Pull back from the ball to set power. Release to hit.';
+  $('message').textContent=phase==='holed'?'Hole complete. View the scorecard or choose another hole.':'Pull down on the course, then swipe up and release to hit.';
 }
 
 function setPower(value) {
   power=clamp(value,0,1);
-  $('fill').style.width=Math.round(100*power)+'%';
 }
 
 function showShotDistance(direction) {
@@ -783,7 +815,6 @@ function showShotDistance(direction) {
     ? (power>0?estimateShot(club,makeShot(hole,club,state,direction,power)):0)
     : shotYardage;
   const text=club.flight?Math.round(yards)+' yd':Math.round(yards*3)+' ft';
-  if($('strength').textContent!==text)$('strength').textContent=text;
   updateAimDistance(text,club.flight);
 }
 
@@ -827,10 +858,7 @@ function stopGroundPhysics() {
 }
 
 function shotDirection() {
-  if(!drag&&!charging)return angle;
-  const putter=clubs[clubIndex].flight===0;
-  const amplitude=(putter?.087:.163)*power**1.65;
-  return angle+amplitude*Math.sin((time-aimStartedAt)*(putter?6.5:8.1));
+  return angle;
 }
 
 function clearTrail() {
@@ -1001,6 +1029,7 @@ function finishShot(note) {
   stopGroundPhysics();
   cup.reset();
   phase='ready';
+  saveScorecard();
   clearTrail();
   clubIndex=suggestedClub(hole,state.x,state.z);
   aimAt(...hole.cup);
@@ -1018,6 +1047,7 @@ function finishShot(note) {
 function finishHole() {
   stopGroundPhysics();
   phase='holed';
+  saveScorecard(true);
   shotAudio.play('cup');
   updatePanel();
   if(practicePutting){
@@ -1025,7 +1055,7 @@ function finishHole() {
     return;
   }
   $('message').textContent=strokes===1?'Hole in one!':scoreText(strokes-hole.par)+' on this hole.';
-  $('next').focus({preventScroll:true});
+  $('view-scorecard').focus({preventScroll:true});
 }
 
 function checkHazard() {
@@ -1041,19 +1071,9 @@ function checkHazard() {
   return true;
 }
 
-function ballScreen() {
-  return new THREE.Vector3(state.x,ground(hole,state.x,state.z)+visibleBallRadius,state.z).project(camera);
-}
-
 function pointRay(event) {
   const rect=canvas.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2),camera);
-}
-
-function pointerWorld(event) {
-  pointRay(event);
-  plane.constant=-(ground(hole,state.x,state.z)+visibleBallRadius);
-  return ray.ray.intersectPlane(plane,new THREE.Vector3());
 }
 
 function markerHit(event,rect) {
@@ -1113,11 +1133,8 @@ canvas.addEventListener('pointerdown',event=>{
   }
   if(phase!=='ready'||drag||charging||orbitDrag||markerDrag||event.button!==0) return;
   const rect=canvas.getBoundingClientRect();
-  const point=ballScreen();
-  const x=rect.left+(point.x+1)*rect.width/2,y=rect.top+(1-point.y)*rect.height/2;
-  const ballHit=Math.hypot(event.clientX-x,event.clientY-y)<=(event.pointerType==='touch'?49:38);
-  if(!ballHit){
-    const movable=markerHit(event,rect);
+  const movable=markerHit(event,rect);
+  if(movable){
     event.preventDefault();
     canvas.focus({preventScroll:true});
     canvas.setPointerCapture(event.pointerId);
@@ -1125,26 +1142,26 @@ canvas.addEventListener('pointerdown',event=>{
     if(movable)canvas.dataset.movingMarker='';
     return;
   }
-  const start=pointerWorld(event);
-  if(!start) return;
   event.preventDefault();
   canvas.focus({preventScroll:true});
   canvas.setPointerCapture(event.pointerId);
   canvas.dataset.aiming='';
-  drag={id:event.pointerId,start,x:event.clientX,y:event.clientY,angle};
-  aimStartedAt=time;
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,angle,peak:0,peakX:event.clientX,peakY:event.clientY,forward:false};
   $('club').disabled=true;
 });
 canvas.addEventListener('contextmenu',event=>event.preventDefault());
 
 function moveDrag(event) {
   if(!drag||event.pointerId!==drag.id) return;
-  const point=pointerWorld(event);
-  if(!point) return;
-  const dx=drag.start.x-point.x,dz=drag.start.z-point.z;
-  if(Math.hypot(dx,dz)>.002) angle=Math.atan2(dz,dx);
-  const pixels=Math.hypot(event.clientX-drag.x,event.clientY-drag.y);
-  setPower((pixels-3)/clamp(canvas.clientHeight*.19,61,112));
+  const pixels=Math.max(0,event.clientY-drag.y);
+  const forward=drag.peakY-event.clientY;
+  if(!drag.forward && drag.peak>=8 && forward>=Math.max(8,drag.peak*.12)) drag.forward=true;
+  if(!drag.forward && pixels>drag.peak){
+    drag.peak=pixels;
+    drag.peakX=event.clientX;
+    drag.peakY=event.clientY;
+    setPower((pixels-3)/clamp(canvas.clientHeight*.19,61,112));
+  }
 }
 
 canvas.addEventListener('pointermove',event=>{
@@ -1169,14 +1186,18 @@ canvas.addEventListener('pointerup',event=>{
   if(orbitDrag?.id===event.pointerId){stopOrbit();return;}
   if(!drag||event.pointerId!==drag.id) return;
   moveDrag(event);
-  const direction=shotDirection();
-  if(power<.035){
-    angle=drag.angle;
-    if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<5){
+  const swingX=event.clientX-drag.peakX, swingY=event.clientY-drag.peakY;
+  const forward=-swingY;
+  if(power<.035 || !drag.forward || forward<Math.max(12,drag.peak*.22) || swingY>=-8){
+    if(drag.peak<5 && Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<5){
       const point=markerPoint(event);
       if(point&&gap(state.x,state.z,point)>.015)setMapTarget(point);
     }
+    cancelAim();
+    $('message').textContent='Pull down on the course, then swipe up and release to hit.';
+    return;
   }
+  const direction=shotDirection()+clamp(Math.atan2(swingX,-swingY)*.35,-.28,.28);
   drag=null;
   delete canvas.dataset.aiming;
   shoot(direction);
@@ -1216,7 +1237,6 @@ canvas.addEventListener('keydown',event=>{
     event.preventDefault();
     if(!event.repeat){
       charging=true;
-      aimStartedAt=time;
       $('club').disabled=true;
       setPower(.044);
     }
@@ -1575,12 +1595,11 @@ function frame(now) {
   clearTreeSightline();
   const onGreen=surface(hole,state.x,state.z)==='green';
   const pinDistance=pinDistanceText(onGreen);
-  if(pinReadout.textContent!==pinDistance)pinReadout.textContent=pinDistance;
   updatePinIndicator(pinDistance,onGreen);
   drawGolfer();
   drawWind();
   paintAim(direction,dt);
-  drawMap(pinDistance);
+  drawMap(pinDistance,onGreen);
   showShotDistance(direction);
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
@@ -1598,13 +1617,6 @@ try{
   await Promise.all([makeGroundMaterial(),rapierReady]);
   grass=makeGrass(matchMedia('(max-width: 650px)').matches);
   scene.add(grass.group);
-  for(const lie of ['fairway','firstCut','rough','tallRough','green','sand','water']){
-    const item=document.createElement('li');
-    const swatch=document.createElement('span');
-    swatch.style.backgroundColor='rgb('+turfStyles[lie].color.join(',')+')';
-    item.append(swatch,labels[lie]);
-    $('terrain-key').append(item);
-  }
   addSky();
   const backdropHeight=Math.min(-1.2,lowestTerrainHeight-.25);
   const backdrop=mesh(scene,new THREE.PlaneGeometry(250,250),material('#7a8a67'),0,backdropHeight,0);
@@ -1616,9 +1628,7 @@ try{
     event.preventDefault();
     location.assign(roundUrl(options,{number:Number(holePicker.value)}));
   });
-  $('match-play').href=roundUrl(options,{scores:[]});
   if(matchScores){
-    $('match-play').textContent='New match vs. par';
     $('match-status').textContent='Hole '+hole.number+' of 9 · '+matchSummary(matchScores);
     $('match-status').hidden=false;
   }
@@ -1630,22 +1640,12 @@ try{
       clubOptions.set(club.group,group);
       $('club').append(group);
     }
-    clubOptions.get(club.group).append(new Option(club.name+(club.carry?' · '+club.loft+'° · '+club.carry+' yd carry':''),i));
+    clubOptions.get(club.group).append(new Option(club.name+(club.carry?' · '+club.carry+' yd carry':''),i));
   }
   $('club').addEventListener('change',()=>{clubIndex=Number($('club').value);updatePanel();});
-  $('restart').addEventListener('click',restartHole);
-  if(!matchScores)$('play-again').addEventListener('click',restartHole);
-  $('next').addEventListener('click',()=>{if(phase==='holed')showResults();});
-  $('camera').addEventListener('change',()=>{
-    cancelAim();
-    stopOrbit();
-    stopMarkerDrag();
-    cameraMode=$('camera').value;
-    camera=cameraMode==='follow'?followCamera:angledCamera;
-    if(cameraMode==='follow')orbitYaw=0;
-    $('center-camera').disabled=overheadView();
-    cameraDirty=snapCamera=true;
-  });
+  $('restart').addEventListener('click',()=>restartHole());
+  if(!matchScores)$('play-again').addEventListener('click',()=>restartHole());
+  $('view-scorecard').addEventListener('click',showScorecard);
   $('center-camera').addEventListener('click',()=>{
     orbitYaw=0;
     cameraDirty=snapCamera=true;
@@ -1658,22 +1658,24 @@ try{
   updateSound();
   $('map-control').addEventListener('click',measureMap);
   $('map-control').addEventListener('keydown',event=>{if(event.key==='Escape')setMapTarget(null);});
-  $('map-size').addEventListener('click',()=>setMapState(mapState==='expanded'?'compact':'expanded'));
-  $('map-visibility').addEventListener('click',()=>setMapState(mapState==='hidden'?visibleMapState:'hidden'));
-  $('map-region').addEventListener('click',()=>setMapView(mapView==='hole'?'green':'hole'));
-  $('contour-colors').style.background=`linear-gradient(90deg, ${elevationColors.join(',')})`;
   $('green-contours').addEventListener('click',()=>{
     const next=!contourOverlay.value;
     contourOverlay.value=next;
     $('green-contours').setAttribute('aria-pressed',String(next));
-    $('contour-key').hidden=!next;
+    mapViews.green.image=null;
+    if(mapView==='green')buildMap(mapViews.green);
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key.toLowerCase()!=='v'||event.repeat||event.altKey||event.ctrlKey||event.metaKey||(event.target instanceof Element&&event.target.closest('input,select,textarea,[contenteditable="true"],dialog[open]')))return;
+    event.preventDefault();
+    $('green-contours').click();
   });
   new ResizeObserver(resize).observe(canvas);
-  restartHole();
+  restartHole({restore:true});
   resize();
   requestAnimationFrame(frame);
 }catch(error){
   console.error(error);
   $('graphics-error').hidden=false;
-  for(const id of ['restart','camera','center-camera','club','map-control','map-size','map-visibility','map-region','green-contours','sound']) $(id).disabled=true;
+  for(const id of ['restart','view-scorecard','center-camera','club','map-control','green-contours','sound']) $(id).disabled=true;
 }

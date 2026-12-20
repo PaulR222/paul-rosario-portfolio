@@ -84,7 +84,7 @@ export const clubs=clubGroups.flatMap(([group,options])=>
 export const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
 export const gap = (x,z,[px,pz]) => Math.hypot(x-px,z-pz);
 const blend = (a,b,t) => a+(b-a)*t;
-const measures={tee:1,fairway:1,firstCut:.94,rough:.84,tallRough:.67,green:1,sand:.56};
+const measures={tee:1,fairway:1,firstCut:.95,rough:.88,tallRough:.82,green:1,sand:.70};
 const flightPace=2.43;
 const descentBias=.65;
 const carryEase=.22;
@@ -180,8 +180,8 @@ export function greenProfile(hole) {
   return {low,high,left,right,north,south};
 }
 
-export function lieStrength(lie,club) {
-  return lie==='sand'&&club.label==='SW'?.81:measures[lie]??1;
+export function lieStrength(lie) {
+  return measures[lie]??1;
 }
 
 export function isFringe(lie,distanceToGreen) {
