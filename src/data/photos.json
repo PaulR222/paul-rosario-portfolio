@@ -8,6 +8,10 @@
     "alt": "Man seated beside an outdoor ice skating rink at night",
     "variants": [
       {
+        "src": "/photography/undated/2026-12-19-unknown-location-001-480w.webp",
+        "width": 480
+      },
+      {
         "src": "/photography/undated/2026-12-19-unknown-location-001-960w.webp",
         "width": 960
       },
@@ -31,190 +35,446 @@
   {
     "id": "photo_a292c9787d203a57",
     "archiveNumber": 49,
-    "frame": { "style": "pewter", "mat": "none", "accent": "#56818e", "width": 11, "matWidth": 0, "trim": "double", "corner": "square", "angle": 75 },
+    "frame": {
+      "style": "pewter",
+      "mat": "none",
+      "accent": "#56818e",
+      "width": 11,
+      "matWidth": 0,
+      "trim": "double",
+      "corner": "square",
+      "angle": 75
+    },
     "src": "/photography/undated/archive-49-glass-building-reflections-1280w.webp",
     "width": 1280,
     "height": 864,
     "rotateClockwise": true,
     "alt": "Reflections of nearby buildings in a curved glass facade",
     "variants": [
-      { "src": "/photography/undated/archive-49-glass-building-reflections-960w.webp", "width": 960 },
-      { "src": "/photography/undated/archive-49-glass-building-reflections-1280w.webp", "width": 1280 }
+      {
+        "src": "/photography/undated/archive-49-glass-building-reflections-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/undated/archive-49-glass-building-reflections-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "/photography/undated/archive-49-glass-building-reflections-1280w.webp",
+        "width": 1280
+      }
     ],
     "sourceHash": "a292c9787d203a570c02d2420359cd9a8326f040ab8ef94c96c9d509aa05e5dd"
   },
   {
     "id": "photo_f854c6355c4c8651",
     "archiveNumber": 48,
-    "frame": { "style": "limestone", "mat": "slate", "accent": "#707774", "width": 22, "matWidth": 17, "trim": "inlay", "corner": "cut", "angle": 130 },
+    "frame": {
+      "style": "limestone",
+      "mat": "slate",
+      "accent": "#707774",
+      "width": 22,
+      "matWidth": 17,
+      "trim": "inlay",
+      "corner": "cut",
+      "angle": 130
+    },
     "src": "/photography/undated/archive-48-civic-opera-building-1280w.webp",
     "width": 1280,
     "height": 864,
     "alt": "Facade of the Civic Opera Building seen from below",
     "variants": [
-      { "src": "/photography/undated/archive-48-civic-opera-building-960w.webp", "width": 960 },
-      { "src": "/photography/undated/archive-48-civic-opera-building-1280w.webp", "width": 1280 }
+      {
+        "src": "/photography/undated/archive-48-civic-opera-building-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/undated/archive-48-civic-opera-building-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "/photography/undated/archive-48-civic-opera-building-1280w.webp",
+        "width": 1280
+      }
     ],
     "sourceHash": "f854c6355c4c86519cf24d1fa9cd6fefd016f4553ef521ec7111458e91101040"
   },
   {
     "id": "photo_7974343c4cd2dc45",
     "archiveNumber": 47,
-    "frame": { "style": "brass", "mat": "none", "accent": "#3c5055", "width": 19, "matWidth": 0, "trim": "double", "corner": "soft", "angle": 111 },
+    "frame": {
+      "style": "brass",
+      "mat": "none",
+      "accent": "#3c5055",
+      "width": 19,
+      "matWidth": 0,
+      "trim": "double",
+      "corner": "soft",
+      "angle": 111
+    },
     "src": "/photography/undated/archive-47-chicago-street-lamps-864w.webp",
     "width": 864,
     "height": 1280,
     "alt": "Downtown street with a globe streetlamp between tall buildings",
     "variants": [
-      { "src": "/photography/undated/archive-47-chicago-street-lamps-640w.webp", "width": 640 },
-      { "src": "/photography/undated/archive-47-chicago-street-lamps-864w.webp", "width": 864 }
+      {
+        "src": "/photography/undated/archive-47-chicago-street-lamps-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/undated/archive-47-chicago-street-lamps-640w.webp",
+        "width": 640
+      },
+      {
+        "src": "/photography/undated/archive-47-chicago-street-lamps-864w.webp",
+        "width": 864
+      }
     ],
     "sourceHash": "7974343c4cd2dc456819fb926d87044f33347a6e570b45df91fb64ef80bba182"
   },
   {
     "id": "photo_6e68beba15fa0c63",
     "archiveNumber": 46,
-    "frame": { "style": "copper", "mat": "none", "accent": "#707769", "width": 14, "matWidth": 0, "trim": "double", "corner": "cut", "angle": 87 },
+    "frame": {
+      "style": "copper",
+      "mat": "none",
+      "accent": "#707769",
+      "width": 14,
+      "matWidth": 0,
+      "trim": "double",
+      "corner": "cut",
+      "angle": 87
+    },
     "src": "/photography/undated/archive-046-chicago-river-864w.webp",
     "width": 864,
     "height": 1280,
     "alt": "View from a boat on the Chicago River toward a bridge and city buildings",
     "variants": [
-      { "src": "/photography/undated/archive-046-chicago-river-640w.webp", "width": 640 },
-      { "src": "/photography/undated/archive-046-chicago-river-864w.webp", "width": 864 }
+      {
+        "src": "/photography/undated/archive-046-chicago-river-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/undated/archive-046-chicago-river-640w.webp",
+        "width": 640
+      },
+      {
+        "src": "/photography/undated/archive-046-chicago-river-864w.webp",
+        "width": 864
+      }
     ],
     "sourceHash": "6e68beba15fa0c6381fe5180ebd5e03a18f8ac602869d8aaa4d02cff4d88003f"
   },
   {
     "id": "photo_e097cdde87f820ec",
     "archiveNumber": 45,
-    "frame": { "style": "driftwood", "mat": "ivory", "accent": "#717365", "width": 16, "matWidth": 40, "trim": "bead", "corner": "cut", "angle": 81 },
+    "frame": {
+      "style": "driftwood",
+      "mat": "ivory",
+      "accent": "#717365",
+      "width": 16,
+      "matWidth": 40,
+      "trim": "bead",
+      "corner": "cut",
+      "angle": 81
+    },
     "src": "/photography/undated/archive-045-chicago-riverfront-1280w.webp",
     "width": 1280,
     "height": 864,
     "alt": "People along the Chicago River with the downtown skyline beyond",
     "variants": [
-      { "src": "/photography/undated/archive-045-chicago-riverfront-960w.webp", "width": 960 },
-      { "src": "/photography/undated/archive-045-chicago-riverfront-1280w.webp", "width": 1280 }
+      {
+        "src": "/photography/undated/archive-045-chicago-riverfront-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/undated/archive-045-chicago-riverfront-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "/photography/undated/archive-045-chicago-riverfront-1280w.webp",
+        "width": 1280
+      }
     ],
     "sourceHash": "e097cdde87f820ecb043adcdb1b92cc5bbc042baf87f216a462044c789aa4885"
   },
   {
     "id": "photo_c97144d6f2715557",
     "archiveNumber": 44,
-    "frame": { "style": "aluminum", "mat": "none", "accent": "#3c5558", "width": 7, "matWidth": 0, "trim": "none", "corner": "square", "angle": 85 },
+    "frame": {
+      "style": "aluminum",
+      "mat": "none",
+      "accent": "#3c5558",
+      "width": 7,
+      "matWidth": 0,
+      "trim": "none",
+      "corner": "square",
+      "angle": 85
+    },
     "src": "/photography/undated/archive-044-city-street-864w.webp",
     "width": 864,
     "height": 1280,
     "alt": "Downtown street framed by tall buildings under a blue sky",
     "variants": [
-      { "src": "/photography/undated/archive-044-city-street-640w.webp", "width": 640 },
-      { "src": "/photography/undated/archive-044-city-street-864w.webp", "width": 864 }
+      {
+        "src": "/photography/undated/archive-044-city-street-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/undated/archive-044-city-street-640w.webp",
+        "width": 640
+      },
+      {
+        "src": "/photography/undated/archive-044-city-street-864w.webp",
+        "width": 864
+      }
     ],
     "sourceHash": "c97144d6f27155575b1652d120819b846be7167a0435dc85f00ca3080cc0afb2"
   },
   {
     "id": "photo_a8ae0de82aadff18",
     "archiveNumber": 43,
-    "frame": { "style": "walnut", "mat": "linen", "accent": "#4c4c3e", "width": 20, "matWidth": 33, "trim": "inlay", "corner": "square", "angle": 124 },
+    "frame": {
+      "style": "walnut",
+      "mat": "linen",
+      "accent": "#4c4c3e",
+      "width": 20,
+      "matWidth": 33,
+      "trim": "inlay",
+      "corner": "square",
+      "angle": 124
+    },
     "src": "/photography/undated/archive-043-sandwich-window-1280w.webp",
     "width": 1280,
     "height": 864,
     "alt": "Sandwich held beside a cafe window",
     "variants": [
-      { "src": "/photography/undated/archive-043-sandwich-window-960w.webp", "width": 960 },
-      { "src": "/photography/undated/archive-043-sandwich-window-1280w.webp", "width": 1280 }
+      {
+        "src": "/photography/undated/archive-043-sandwich-window-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/undated/archive-043-sandwich-window-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "/photography/undated/archive-043-sandwich-window-1280w.webp",
+        "width": 1280
+      }
     ],
     "sourceHash": "a8ae0de82aadff18597ec865e5eb59e14d738d89a3dc21d2f0218335d7230b7c"
   },
   {
     "id": "photo_e516b2e693598f72",
     "archiveNumber": 42,
-    "frame": { "style": "champagne", "mat": "none", "accent": "#6e8a91", "width": 14, "matWidth": 0, "trim": "double", "corner": "soft", "angle": 127 },
+    "frame": {
+      "style": "champagne",
+      "mat": "none",
+      "accent": "#6e8a91",
+      "width": 14,
+      "matWidth": 0,
+      "trim": "double",
+      "corner": "soft",
+      "angle": 127
+    },
     "src": "/photography/undated/archive-042-rounded-building-1280w.webp",
     "width": 1280,
     "height": 864,
     "alt": "Rounded apartment building beneath a blue sky",
     "variants": [
-      { "src": "/photography/undated/archive-042-rounded-building-960w.webp", "width": 960 },
-      { "src": "/photography/undated/archive-042-rounded-building-1280w.webp", "width": 1280 }
+      {
+        "src": "/photography/undated/archive-042-rounded-building-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/undated/archive-042-rounded-building-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "/photography/undated/archive-042-rounded-building-1280w.webp",
+        "width": 1280
+      }
     ],
     "sourceHash": "e516b2e693598f727e997acee3ff040669d649a25a34485cc28e7f7c64e639b2"
   },
   {
     "id": "photo_3b5e14f6a8f90387",
     "archiveNumber": 41,
-    "frame": { "style": "oxblood", "mat": "none", "accent": "#402e38", "width": 9, "matWidth": 0, "trim": "none", "corner": "cut", "angle": 145 },
+    "frame": {
+      "style": "oxblood",
+      "mat": "none",
+      "accent": "#402e38",
+      "width": 9,
+      "matWidth": 0,
+      "trim": "none",
+      "corner": "cut",
+      "angle": 145
+    },
     "src": "/photography/undated/archive-041-football-sunset-1280w.webp",
     "width": 1280,
     "height": 960,
     "alt": "Football game playing on a large screen at sunset",
     "variants": [
-      { "src": "/photography/undated/archive-041-football-sunset-960w.webp", "width": 960 },
-      { "src": "/photography/undated/archive-041-football-sunset-1280w.webp", "width": 1280 }
+      {
+        "src": "/photography/undated/archive-041-football-sunset-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/undated/archive-041-football-sunset-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "/photography/undated/archive-041-football-sunset-1280w.webp",
+        "width": 1280
+      }
     ],
     "sourceHash": "3b5e14f6a8f903875ebb9ffc4da5344fea76f9ee31641d28872f35264e437569"
   },
   {
     "id": "photo_c86729371aab382f",
     "archiveNumber": 40,
-    "frame": { "style": "mahogany", "mat": "ivory", "accent": "#775f4c", "width": 25, "matWidth": 21, "trim": "bead", "corner": "cut", "angle": 66 },
+    "frame": {
+      "style": "mahogany",
+      "mat": "ivory",
+      "accent": "#775f4c",
+      "width": 25,
+      "matWidth": 21,
+      "trim": "bead",
+      "corner": "cut",
+      "angle": 66
+    },
     "src": "/photography/undated/archive-040-kitten-hiding-1280w.webp",
     "width": 1280,
     "height": 960,
     "alt": "Black and white kitten peeking out from under furniture",
     "variants": [
-      { "src": "/photography/undated/archive-040-kitten-hiding-960w.webp", "width": 960 },
-      { "src": "/photography/undated/archive-040-kitten-hiding-1280w.webp", "width": 1280 }
+      {
+        "src": "/photography/undated/archive-040-kitten-hiding-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/undated/archive-040-kitten-hiding-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "/photography/undated/archive-040-kitten-hiding-1280w.webp",
+        "width": 1280
+      }
     ],
     "sourceHash": "c86729371aab382f8b639e3c16d249fc257623b112e613de0e867c0eec16debd"
   },
   {
     "id": "photo_7d451df8c7f7236e",
     "archiveNumber": 39,
-    "frame": { "style": "sage", "mat": "linen", "accent": "#828c5b", "width": 13, "matWidth": 28, "trim": "none", "corner": "cut", "angle": 41 },
+    "frame": {
+      "style": "sage",
+      "mat": "linen",
+      "accent": "#828c5b",
+      "width": 13,
+      "matWidth": 28,
+      "trim": "none",
+      "corner": "cut",
+      "angle": 41
+    },
     "src": "/photography/undated/archive-039-golf-putt-1600w.webp",
     "width": 1600,
     "height": 2133,
     "alt": "Golfer putting on a green beneath a clear blue sky",
     "variants": [
-      { "src": "/photography/undated/archive-039-golf-putt-960w.webp", "width": 960 },
-      { "src": "/photography/undated/archive-039-golf-putt-1600w.webp", "width": 1600 }
+      {
+        "src": "/photography/undated/archive-039-golf-putt-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/undated/archive-039-golf-putt-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "/photography/undated/archive-039-golf-putt-1600w.webp",
+        "width": 1600
+      }
     ],
     "sourceHash": "7d451df8c7f7236ea2fdb731d199c0a81bcad70755220a194f26e9987cf90053"
   },
   {
     "id": "photo_b6cabc3f6f9bcc8f",
     "archiveNumber": 38,
-    "frame": { "style": "mahogany", "mat": "ivory", "accent": "#675b5f", "width": 24, "matWidth": 22, "trim": "inlay", "corner": "cut", "angle": 151 },
+    "frame": {
+      "style": "mahogany",
+      "mat": "ivory",
+      "accent": "#675b5f",
+      "width": 24,
+      "matWidth": 22,
+      "trim": "inlay",
+      "corner": "cut",
+      "angle": 151
+    },
     "src": "/photography/undated/archive-038-two-cats-1600w.webp",
     "width": 1600,
     "height": 2133,
     "alt": "One cat sleeping in the foreground while another yawns behind it",
     "variants": [
-      { "src": "/photography/undated/archive-038-two-cats-960w.webp", "width": 960 },
-      { "src": "/photography/undated/archive-038-two-cats-1600w.webp", "width": 1600 }
+      {
+        "src": "/photography/undated/archive-038-two-cats-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/undated/archive-038-two-cats-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "/photography/undated/archive-038-two-cats-1600w.webp",
+        "width": 1600
+      }
     ],
     "sourceHash": "b6cabc3f6f9bcc8fe19da8e8d155fd308d71366e6573097b7a4eb653af3c5122"
   },
   {
     "id": "photo_652ffeedaf4b7042",
     "archiveNumber": 37,
-    "frame": { "style": "graphite", "mat": "none", "accent": "#666359", "width": 5, "matWidth": 0, "trim": "none", "corner": "cut", "angle": 152 },
+    "frame": {
+      "style": "graphite",
+      "mat": "none",
+      "accent": "#666359",
+      "width": 5,
+      "matWidth": 0,
+      "trim": "none",
+      "corner": "cut",
+      "angle": 152
+    },
     "src": "/photography/undated/archive-037-garage-truck-1600w.webp",
     "width": 1600,
     "height": 2133,
     "alt": "Rear of a pickup truck parked close to a concrete garage wall",
     "variants": [
-      { "src": "/photography/undated/archive-037-garage-truck-960w.webp", "width": 960 },
-      { "src": "/photography/undated/archive-037-garage-truck-1600w.webp", "width": 1600 }
+      {
+        "src": "/photography/undated/archive-037-garage-truck-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/undated/archive-037-garage-truck-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "/photography/undated/archive-037-garage-truck-1600w.webp",
+        "width": 1600
+      }
     ],
     "sourceHash": "652ffeedaf4b7042e7e325b4a147dfbced93e671ecad0803ac0a32918c28e431"
   },
   {
     "id": "video_a2335b69e02f4933",
     "archiveNumber": 36,
-    "frame": { "style": "copper", "mat": "none", "accent": "#686659", "width": 18, "matWidth": 0, "trim": "double", "corner": "square", "angle": 118 },
+    "frame": {
+      "style": "copper",
+      "mat": "none",
+      "accent": "#686659",
+      "width": 18,
+      "matWidth": 0,
+      "trim": "double",
+      "corner": "square",
+      "angle": 118
+    },
     "src": "/photography/2026/2026-11-19-river-bridge-001-poster-720w.webp",
     "videoSrc": "/photography/2026/2026-11-19-river-bridge-001.mp4",
     "videoPortrait": true,
@@ -228,36 +488,86 @@
   {
     "id": "photo_ebbfdfc38b796dfa",
     "archiveNumber": 35,
-    "frame": { "style": "terracotta", "mat": "charcoal", "accent": "#a09b8f", "width": 12, "matWidth": 28, "trim": "bead", "corner": "soft", "angle": 91 },
+    "frame": {
+      "style": "terracotta",
+      "mat": "charcoal",
+      "accent": "#a09b8f",
+      "width": 12,
+      "matWidth": 28,
+      "trim": "bead",
+      "corner": "soft",
+      "angle": 91
+    },
     "src": "/photography/undated/2026-11-21-rice-bowl-001-2400w.webp",
     "width": 2400,
     "height": 1800,
     "alt": "Rice and seasoned meat with orange sauce in a glass dish",
     "variants": [
-      { "src": "/photography/undated/2026-11-21-rice-bowl-001-960w.webp", "width": 960 },
-      { "src": "/photography/undated/2026-11-21-rice-bowl-001-1600w.webp", "width": 1600 },
-      { "src": "/photography/undated/2026-11-21-rice-bowl-001-2400w.webp", "width": 2400 }
+      {
+        "src": "/photography/undated/2026-11-21-rice-bowl-001-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/undated/2026-11-21-rice-bowl-001-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "/photography/undated/2026-11-21-rice-bowl-001-1600w.webp",
+        "width": 1600
+      },
+      {
+        "src": "/photography/undated/2026-11-21-rice-bowl-001-2400w.webp",
+        "width": 2400
+      }
     ],
     "sourceHash": "ebbfdfc38b796dfadd0e4c6b22cb834911e81f649b9b3ff1a64e891d69ae6b9a"
   },
   {
     "id": "photo_61849e545f3de974",
     "archiveNumber": 34,
-    "frame": { "style": "aluminum", "mat": "charcoal", "accent": "#93979a", "width": 8, "matWidth": 21, "trim": "none", "corner": "soft", "angle": 37 },
+    "frame": {
+      "style": "aluminum",
+      "mat": "charcoal",
+      "accent": "#93979a",
+      "width": 8,
+      "matWidth": 21,
+      "trim": "none",
+      "corner": "soft",
+      "angle": 37
+    },
     "src": "/photography/undated/2026-11-21-hamburgers-roadside-001-1280w.webp",
     "width": 1280,
     "height": 960,
     "alt": "Hamburgers restaurant across a road beneath a cloudy sky",
     "variants": [
-      { "src": "/photography/undated/2026-11-21-hamburgers-roadside-001-960w.webp", "width": 960 },
-      { "src": "/photography/undated/2026-11-21-hamburgers-roadside-001-1280w.webp", "width": 1280 }
+      {
+        "src": "/photography/undated/2026-11-21-hamburgers-roadside-001-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/undated/2026-11-21-hamburgers-roadside-001-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "/photography/undated/2026-11-21-hamburgers-roadside-001-1280w.webp",
+        "width": 1280
+      }
     ],
     "sourceHash": "61849e545f3de974cbd736ac286cf6ed831eca6d287258d88f6bf4012904d748"
   },
   {
     "id": "video_0d0cd45fc766949a",
     "archiveNumber": 28,
-    "frame": { "style": "graphite", "mat": "none", "accent": "#332c1c", "width": 4, "matWidth": 0, "trim": "none", "corner": "soft", "angle": 85 },
+    "frame": {
+      "style": "graphite",
+      "mat": "none",
+      "accent": "#332c1c",
+      "width": 4,
+      "matWidth": 0,
+      "trim": "none",
+      "corner": "soft",
+      "angle": 85
+    },
     "src": "/photography/2026/2026-11-15-chicago-skyline-001-poster.webp",
     "videoSrc": "/photography/2026/2026-11-15-chicago-skyline-001.mp4",
     "width": 1280,
@@ -269,7 +579,16 @@
   {
     "id": "photo_415d1f01-78fc-4ab4-9188-4159ec37429b",
     "archiveNumber": 5,
-    "frame": { "style": "ebony", "mat": "ivory", "accent": "#7f7969", "width": 6, "matWidth": 27, "trim": "none", "corner": "square", "angle": 85 },
+    "frame": {
+      "style": "ebony",
+      "mat": "ivory",
+      "accent": "#7f7969",
+      "width": 6,
+      "matWidth": 27,
+      "trim": "none",
+      "corner": "square",
+      "angle": 85
+    },
     "src": "/photography/undated/2026-08-10-unknown-location-002-2250w.webp",
     "width": 2250,
     "height": 3000,
@@ -277,6 +596,10 @@
     "camera": "Apple iPhone 16 Pro",
     "alt": "Photograph from Paul Rosario's archive",
     "variants": [
+      {
+        "src": "/photography/undated/2026-08-10-unknown-location-002-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-08-10-unknown-location-002-960w.webp",
         "width": 960
@@ -295,7 +618,16 @@
   {
     "id": "photo_c2ac37ec-6082-47f6-b018-c712e323da6c",
     "archiveNumber": 1,
-    "frame": { "style": "aluminum", "mat": "none", "accent": "#8d8983", "width": 10, "matWidth": 0, "trim": "none", "corner": "soft", "angle": 16 },
+    "frame": {
+      "style": "aluminum",
+      "mat": "none",
+      "accent": "#8d8983",
+      "width": 10,
+      "matWidth": 0,
+      "trim": "none",
+      "corner": "soft",
+      "angle": 16
+    },
     "src": "/photography/2026/2026-04-16-unknown-location-001-1535w.webp",
     "width": 1535,
     "height": 2196,
@@ -303,6 +635,10 @@
     "camera": "FUJI PHOTO FILM CO., LTD. SP-3000",
     "alt": "Toyota Land Cruiser parked on a narrow urban street",
     "variants": [
+      {
+        "src": "/photography/2026/2026-04-16-unknown-location-001-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/2026/2026-04-16-unknown-location-001-960w.webp",
         "width": 960
@@ -317,7 +653,16 @@
   {
     "id": "photo_68206542-5877-4fd6-acee-915a9844bd26",
     "archiveNumber": 2,
-    "frame": { "style": "walnut", "mat": "ivory", "accent": "#888077", "width": 19, "matWidth": 15, "trim": "double", "corner": "cut", "angle": 93 },
+    "frame": {
+      "style": "walnut",
+      "mat": "ivory",
+      "accent": "#888077",
+      "width": 19,
+      "matWidth": 15,
+      "trim": "double",
+      "corner": "cut",
+      "angle": 93
+    },
     "src": "/photography/2026/2026-04-10-unknown-location-001-1536w.webp",
     "width": 1536,
     "height": 2048,
@@ -326,6 +671,10 @@
     "lens": "iPhone 16 Pro back triple camera 6.765mm f/1.78",
     "alt": "Hand holding two stacked cans of Kirin beer on a city street",
     "variants": [
+      {
+        "src": "/photography/2026/2026-04-10-unknown-location-001-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/2026/2026-04-10-unknown-location-001-960w.webp",
         "width": 960
@@ -340,12 +689,25 @@
   {
     "id": "photo_30a96d64-6d44-444e-b462-f81105dfba97",
     "archiveNumber": 30,
-    "frame": { "style": "limestone", "mat": "slate", "accent": "#7b7d88", "width": 21, "matWidth": 41, "trim": "inlay", "corner": "cut", "angle": 86 },
+    "frame": {
+      "style": "limestone",
+      "mat": "slate",
+      "accent": "#7b7d88",
+      "width": 21,
+      "matWidth": 41,
+      "trim": "inlay",
+      "corner": "cut",
+      "angle": 86
+    },
     "src": "/photography/undated/2026-11-19-unknown-location-004-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Street murals beside a DePaul University building",
     "variants": [
+      {
+        "src": "/photography/undated/2026-11-19-unknown-location-004-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-11-19-unknown-location-004-960w.webp",
         "width": 960
@@ -368,12 +730,25 @@
   {
     "id": "photo_413c14bd-a01f-4c28-9647-3365739cd493",
     "archiveNumber": 31,
-    "frame": { "style": "walnut", "mat": "ivory", "accent": "#9f8e76", "width": 18, "matWidth": 39, "trim": "double", "corner": "soft", "angle": 15 },
+    "frame": {
+      "style": "walnut",
+      "mat": "ivory",
+      "accent": "#9f8e76",
+      "width": 18,
+      "matWidth": 39,
+      "trim": "double",
+      "corner": "soft",
+      "angle": 15
+    },
     "src": "/photography/undated/2026-11-19-unknown-location-005-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Gnocchi with sausage and greens on a white plate",
     "variants": [
+      {
+        "src": "/photography/undated/2026-11-19-unknown-location-005-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-11-19-unknown-location-005-960w.webp",
         "width": 960
@@ -396,12 +771,25 @@
   {
     "id": "photo_48855638-9dc1-45aa-8ebd-76f617bc7021",
     "archiveNumber": 19,
-    "frame": { "style": "graphite", "mat": "none", "accent": "#94938f", "width": 6, "matWidth": 0, "trim": "none", "corner": "square", "angle": 161 },
+    "frame": {
+      "style": "graphite",
+      "mat": "none",
+      "accent": "#94938f",
+      "width": 6,
+      "matWidth": 0,
+      "trim": "none",
+      "corner": "square",
+      "angle": 161
+    },
     "src": "/photography/undated/2026-10-18-unknown-location-005-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Self-portrait reflected in a convex parking garage mirror",
     "variants": [
+      {
+        "src": "/photography/undated/2026-10-18-unknown-location-005-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-10-18-unknown-location-005-960w.webp",
         "width": 960
@@ -424,12 +812,25 @@
   {
     "id": "photo_550bd94a-8fca-426d-9a21-cc1003fafdd9",
     "archiveNumber": 4,
-    "frame": { "style": "bone", "mat": "linen", "accent": "#6c6459", "width": 13, "matWidth": 39, "trim": "bead", "corner": "square", "angle": 124 },
+    "frame": {
+      "style": "bone",
+      "mat": "linen",
+      "accent": "#6c6459",
+      "width": 13,
+      "matWidth": 39,
+      "trim": "bead",
+      "corner": "square",
+      "angle": 124
+    },
     "src": "/photography/undated/2026-08-10-unknown-location-001-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Photograph from Paul Rosario's archive",
     "variants": [
+      {
+        "src": "/photography/undated/2026-08-10-unknown-location-001-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-08-10-unknown-location-001-960w.webp",
         "width": 960
@@ -452,12 +853,25 @@
   {
     "id": "photo_5bce1196-6a2f-40bd-b5eb-8b379cf913a0",
     "archiveNumber": 26,
-    "frame": { "style": "ebony", "mat": "ivory", "accent": "#909288", "width": 8, "matWidth": 30, "trim": "none", "corner": "soft", "angle": 26 },
+    "frame": {
+      "style": "ebony",
+      "mat": "ivory",
+      "accent": "#909288",
+      "width": 8,
+      "matWidth": 30,
+      "trim": "none",
+      "corner": "soft",
+      "angle": 26
+    },
     "src": "/photography/undated/2026-11-19-unknown-location-001-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Self-portrait reflected in a parking garage mirror",
     "variants": [
+      {
+        "src": "/photography/undated/2026-11-19-unknown-location-001-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-11-19-unknown-location-001-960w.webp",
         "width": 960
@@ -480,12 +894,25 @@
   {
     "id": "photo_6938193f-62d5-4fe1-b0fb-ac22cf5ee94a",
     "archiveNumber": 17,
-    "frame": { "style": "limestone", "mat": "slate", "accent": "#857c6c", "width": 15, "matWidth": 38, "trim": "double", "corner": "soft", "angle": 137 },
+    "frame": {
+      "style": "limestone",
+      "mat": "slate",
+      "accent": "#857c6c",
+      "width": 15,
+      "matWidth": 38,
+      "trim": "double",
+      "corner": "soft",
+      "angle": 137
+    },
     "src": "/photography/undated/2026-10-18-unknown-location-003-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Long white industrial corridor leading into a dark passage",
     "variants": [
+      {
+        "src": "/photography/undated/2026-10-18-unknown-location-003-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-10-18-unknown-location-003-960w.webp",
         "width": 960
@@ -508,12 +935,25 @@
   {
     "id": "photo_846c07d4-1e1f-474f-b459-aa42a4ae5b85",
     "archiveNumber": 6,
-    "frame": { "style": "sage", "mat": "none", "accent": "#7e7871", "width": 10, "matWidth": 0, "trim": "none", "corner": "square", "angle": 86 },
+    "frame": {
+      "style": "sage",
+      "mat": "none",
+      "accent": "#7e7871",
+      "width": 10,
+      "matWidth": 0,
+      "trim": "none",
+      "corner": "square",
+      "angle": 86
+    },
     "src": "/photography/undated/2026-08-17-unknown-location-001-3072w.webp",
     "width": 3072,
     "height": 4096,
     "alt": "Hand holding a bottle of mineral water and a plastic cup in sunlight",
     "variants": [
+      {
+        "src": "/photography/undated/2026-08-17-unknown-location-001-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-08-17-unknown-location-001-960w.webp",
         "width": 960
@@ -536,12 +976,25 @@
   {
     "id": "photo_85b1727d-715d-4b03-8351-90e58ee86614",
     "archiveNumber": 16,
-    "frame": { "style": "sage", "mat": "none", "accent": "#797262", "width": 11, "matWidth": 0, "trim": "none", "corner": "cut", "angle": 94 },
+    "frame": {
+      "style": "sage",
+      "mat": "none",
+      "accent": "#797262",
+      "width": 11,
+      "matWidth": 0,
+      "trim": "none",
+      "corner": "cut",
+      "angle": 94
+    },
     "src": "/photography/undated/2026-10-18-unknown-location-002-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Can of peach prebiotic iced tea and sunglasses on a sidewalk cafe table",
     "variants": [
+      {
+        "src": "/photography/undated/2026-10-18-unknown-location-002-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-10-18-unknown-location-002-960w.webp",
         "width": 960
@@ -564,12 +1017,25 @@
   {
     "id": "photo_8a754a87-607a-4f04-b27a-901775877676",
     "archiveNumber": 3,
-    "frame": { "style": "slate", "mat": "none", "accent": "#655c58", "width": 5, "matWidth": 0, "trim": "none", "corner": "soft", "angle": 131 },
+    "frame": {
+      "style": "slate",
+      "mat": "none",
+      "accent": "#655c58",
+      "width": 5,
+      "matWidth": 0,
+      "trim": "none",
+      "corner": "soft",
+      "angle": 131
+    },
     "src": "/photography/undated/2026-08-05-unknown-location-001-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Sunlit hand wearing a silver watch on a steering wheel",
     "variants": [
+      {
+        "src": "/photography/undated/2026-08-05-unknown-location-001-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-08-05-unknown-location-001-960w.webp",
         "width": 960
@@ -592,12 +1058,25 @@
   {
     "id": "photo_9cf6cb7c-8442-455a-9c51-6494593495ef",
     "archiveNumber": 15,
-    "frame": { "style": "pewter", "mat": "none", "accent": "#7d7c73", "width": 19, "matWidth": 0, "trim": "none", "corner": "cut", "angle": 104 },
+    "frame": {
+      "style": "pewter",
+      "mat": "none",
+      "accent": "#7d7c73",
+      "width": 19,
+      "matWidth": 0,
+      "trim": "none",
+      "corner": "cut",
+      "angle": 104
+    },
     "src": "/photography/undated/2026-10-18-unknown-location-001-1280w.webp",
     "width": 1280,
     "height": 960,
     "alt": "Open pickup truck bed carrying two black travel bags on a residential street",
     "variants": [
+      {
+        "src": "/photography/undated/2026-10-18-unknown-location-001-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-10-18-unknown-location-001-960w.webp",
         "width": 960
@@ -612,12 +1091,25 @@
   {
     "id": "photo_9d955f1c-d773-4fe7-97ec-d40367ce6179",
     "archiveNumber": 33,
-    "frame": { "style": "slate", "mat": "none", "accent": "#4f6a88", "width": 12, "matWidth": 0, "trim": "hairline", "corner": "square", "angle": 26 },
+    "frame": {
+      "style": "slate",
+      "mat": "none",
+      "accent": "#4f6a88",
+      "width": 12,
+      "matWidth": 0,
+      "trim": "hairline",
+      "corner": "square",
+      "angle": 26
+    },
     "src": "/photography/undated/2026-11-19-unknown-location-007-1280w.webp",
     "width": 1280,
     "height": 960,
     "alt": "FedEx truck beside the Van Buren Street station in Chicago",
     "variants": [
+      {
+        "src": "/photography/undated/2026-11-19-unknown-location-007-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-11-19-unknown-location-007-960w.webp",
         "width": 960
@@ -632,12 +1124,25 @@
   {
     "id": "photo_a05fa12a-6f22-44d3-818e-8cab338b0679",
     "archiveNumber": 7,
-    "frame": { "style": "champagne", "mat": "charcoal", "accent": "#c7bebc", "width": 12, "matWidth": 27, "trim": "bead", "corner": "square", "angle": 144 },
+    "frame": {
+      "style": "champagne",
+      "mat": "charcoal",
+      "accent": "#c7bebc",
+      "width": 12,
+      "matWidth": 27,
+      "trim": "bead",
+      "corner": "square",
+      "angle": 144
+    },
     "src": "/photography/undated/2026-08-24-unknown-location-001-1280w.webp",
     "width": 1280,
     "height": 864,
     "alt": "Tan pickup truck parked beneath a sunlit gas station canopy",
     "variants": [
+      {
+        "src": "/photography/undated/2026-08-24-unknown-location-001-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-08-24-unknown-location-001-960w.webp",
         "width": 960
@@ -652,12 +1157,25 @@
   {
     "id": "photo_a69eef1d-5aa9-46eb-b011-2b78998037c1",
     "archiveNumber": 18,
-    "frame": { "style": "driftwood", "mat": "linen", "accent": "#807e6a", "width": 12, "matWidth": 33, "trim": "bead", "corner": "soft", "angle": 106 },
+    "frame": {
+      "style": "driftwood",
+      "mat": "linen",
+      "accent": "#807e6a",
+      "width": 12,
+      "matWidth": 33,
+      "trim": "bead",
+      "corner": "soft",
+      "angle": 106
+    },
     "src": "/photography/undated/2026-10-18-unknown-location-004-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Black cat sitting beneath a metal railing at the edge of a wooded area",
     "variants": [
+      {
+        "src": "/photography/undated/2026-10-18-unknown-location-004-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-10-18-unknown-location-004-960w.webp",
         "width": 960
@@ -680,12 +1198,25 @@
   {
     "id": "photo_a71ef31b-abaf-4cda-800a-afe85296160d",
     "archiveNumber": 22,
-    "frame": { "style": "aluminum", "mat": "ivory", "accent": "#5e5e5e", "width": 6, "matWidth": 18, "trim": "none", "corner": "square", "angle": 16 },
+    "frame": {
+      "style": "aluminum",
+      "mat": "ivory",
+      "accent": "#5e5e5e",
+      "width": 6,
+      "matWidth": 18,
+      "trim": "none",
+      "corner": "square",
+      "angle": 16
+    },
     "src": "/photography/undated/2026-10-18-unknown-location-008-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Raspberry Pi boot screen displayed above a convenience store checkout",
     "variants": [
+      {
+        "src": "/photography/undated/2026-10-18-unknown-location-008-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-10-18-unknown-location-008-960w.webp",
         "width": 960
@@ -708,12 +1239,25 @@
   {
     "id": "photo_aad32d3f-ed05-45ea-81b3-d5bbed22bf01",
     "archiveNumber": 32,
-    "frame": { "style": "brass", "mat": "none", "accent": "#6f6960", "width": 23, "matWidth": 0, "trim": "inlay", "corner": "square", "angle": 166 },
+    "frame": {
+      "style": "brass",
+      "mat": "none",
+      "accent": "#6f6960",
+      "width": 23,
+      "matWidth": 0,
+      "trim": "inlay",
+      "corner": "square",
+      "angle": 166
+    },
     "src": "/photography/undated/2026-11-19-unknown-location-006-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Chicago skyline viewed along a city street at dusk",
     "variants": [
+      {
+        "src": "/photography/undated/2026-11-19-unknown-location-006-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-11-19-unknown-location-006-960w.webp",
         "width": 960
@@ -736,12 +1280,25 @@
   {
     "id": "photo_ab79a4bd-ac75-4ba4-ab2c-87f740931617",
     "archiveNumber": 20,
-    "frame": { "style": "bone", "mat": "ivory", "accent": "#46585b", "width": 14, "matWidth": 38, "trim": "bead", "corner": "soft", "angle": 106 },
+    "frame": {
+      "style": "bone",
+      "mat": "ivory",
+      "accent": "#46585b",
+      "width": 14,
+      "matWidth": 38,
+      "trim": "bead",
+      "corner": "soft",
+      "angle": 106
+    },
     "src": "/photography/undated/2026-10-18-unknown-location-006-1280w.webp",
     "width": 1280,
     "height": 960,
     "alt": "Small long-haired dog perched on a vehicle dashboard",
     "variants": [
+      {
+        "src": "/photography/undated/2026-10-18-unknown-location-006-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-10-18-unknown-location-006-960w.webp",
         "width": 960
@@ -756,12 +1313,25 @@
   {
     "id": "photo_b2197529-5309-4f69-abd4-2fabd5514f13",
     "archiveNumber": 11,
-    "frame": { "style": "bone", "mat": "ivory", "accent": "#6d6459", "width": 10, "matWidth": 22, "trim": "bead", "corner": "soft", "angle": 164 },
+    "frame": {
+      "style": "bone",
+      "mat": "ivory",
+      "accent": "#6d6459",
+      "width": 10,
+      "matWidth": 22,
+      "trim": "bead",
+      "corner": "soft",
+      "angle": 164
+    },
     "src": "/photography/undated/2026-09-05-unknown-location-002-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Person in a cream linen shirt and light jeans taking a mirror photograph",
     "variants": [
+      {
+        "src": "/photography/undated/2026-09-05-unknown-location-002-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-09-05-unknown-location-002-960w.webp",
         "width": 960
@@ -784,12 +1354,25 @@
   {
     "id": "photo_b38db614-e199-4ad6-8216-a3ec8a93f476",
     "archiveNumber": 13,
-    "frame": { "style": "walnut", "mat": "ivory", "accent": "#433b34", "width": 15, "matWidth": 25, "trim": "double", "corner": "soft", "angle": 66 },
+    "frame": {
+      "style": "walnut",
+      "mat": "ivory",
+      "accent": "#433b34",
+      "width": 15,
+      "matWidth": 25,
+      "trim": "double",
+      "corner": "soft",
+      "angle": 66
+    },
     "src": "/photography/undated/2026-10-02-unknown-location-001-1280w.webp",
     "width": 1280,
     "height": 960,
     "alt": "Calico cat resting across a person's lap on a brown leather couch",
     "variants": [
+      {
+        "src": "/photography/undated/2026-10-02-unknown-location-001-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-10-02-unknown-location-001-960w.webp",
         "width": 960
@@ -804,12 +1387,25 @@
   {
     "id": "photo_bb13f3d9-b451-49dc-bd1e-d2c52188383b",
     "archiveNumber": 24,
-    "frame": { "style": "slate", "mat": "charcoal", "accent": "#7a818a", "width": 10, "matWidth": 24, "trim": "hairline", "corner": "square", "angle": 33 },
+    "frame": {
+      "style": "slate",
+      "mat": "charcoal",
+      "accent": "#7a818a",
+      "width": 10,
+      "matWidth": 24,
+      "trim": "hairline",
+      "corner": "square",
+      "angle": 33
+    },
     "src": "/photography/undated/2026-10-21-unknown-location-001-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Hand holding a black Oklahoma City Thunder cap above a paperback book",
     "variants": [
+      {
+        "src": "/photography/undated/2026-10-21-unknown-location-001-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-10-21-unknown-location-001-960w.webp",
         "width": 960
@@ -832,12 +1428,25 @@
   {
     "id": "photo_bef28781-0c8f-4d25-91de-c636429b472e",
     "archiveNumber": 12,
-    "frame": { "style": "ebony", "mat": "charcoal", "accent": "#514e46", "width": 13, "matWidth": 30, "trim": "none", "corner": "cut", "angle": 35 },
+    "frame": {
+      "style": "ebony",
+      "mat": "charcoal",
+      "accent": "#514e46",
+      "width": 13,
+      "matWidth": 30,
+      "trim": "none",
+      "corner": "cut",
+      "angle": 35
+    },
     "src": "/photography/undated/2026-09-15-unknown-location-001-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Black cat lying on a patterned rug beside a dark upholstered seat",
     "variants": [
+      {
+        "src": "/photography/undated/2026-09-15-unknown-location-001-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-09-15-unknown-location-001-960w.webp",
         "width": 960
@@ -860,12 +1469,25 @@
   {
     "id": "photo_c866c0fc-6768-4759-9337-d5796d310d0c",
     "archiveNumber": 14,
-    "frame": { "style": "terracotta", "mat": "ivory", "accent": "#786d5c", "width": 20, "matWidth": 25, "trim": "double", "corner": "square", "angle": 122 },
+    "frame": {
+      "style": "terracotta",
+      "mat": "ivory",
+      "accent": "#786d5c",
+      "width": 20,
+      "matWidth": 25,
+      "trim": "double",
+      "corner": "square",
+      "angle": 122
+    },
     "src": "/photography/undated/2026-10-02-unknown-location-002-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Breaded cutlet over rice with sauces, scallions, lemon, and roasted vegetables",
     "variants": [
+      {
+        "src": "/photography/undated/2026-10-02-unknown-location-002-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-10-02-unknown-location-002-960w.webp",
         "width": 960
@@ -888,12 +1510,25 @@
   {
     "id": "photo_d8221ec6-427d-4129-8805-8a476b3d799a",
     "archiveNumber": 9,
-    "frame": { "style": "mahogany", "mat": "ivory", "accent": "#a0a09d", "width": 23, "matWidth": 23, "trim": "inlay", "corner": "soft", "angle": 126 },
+    "frame": {
+      "style": "mahogany",
+      "mat": "ivory",
+      "accent": "#a0a09d",
+      "width": 23,
+      "matWidth": 23,
+      "trim": "inlay",
+      "corner": "soft",
+      "angle": 126
+    },
     "src": "/photography/undated/2026-08-24-unknown-location-002-1818w.webp",
     "width": 1818,
     "height": 1228,
     "alt": "Black-and-white cat crouching beneath a bed beside colorful spring toys",
     "variants": [
+      {
+        "src": "/photography/undated/2026-08-24-unknown-location-002-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-08-24-unknown-location-002-960w.webp",
         "width": 960
@@ -912,12 +1547,25 @@
   {
     "id": "photo_de51fcbf-711f-4dde-87bf-d0cd6055b901",
     "archiveNumber": 29,
-    "frame": { "style": "bone", "mat": "ivory", "accent": "#726454", "width": 13, "matWidth": 33, "trim": "bead", "corner": "soft", "angle": 167 },
+    "frame": {
+      "style": "bone",
+      "mat": "ivory",
+      "accent": "#726454",
+      "width": 13,
+      "matWidth": 33,
+      "trim": "bead",
+      "corner": "soft",
+      "angle": 167
+    },
     "src": "/photography/undated/2026-11-19-unknown-location-003-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Donation box and Send Help sign on a counter",
     "variants": [
+      {
+        "src": "/photography/undated/2026-11-19-unknown-location-003-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-11-19-unknown-location-003-960w.webp",
         "width": 960
@@ -940,12 +1588,25 @@
   {
     "id": "photo_e516b8c6-212b-45e5-ae6a-1bdc34a82689",
     "archiveNumber": 10,
-    "frame": { "style": "driftwood", "mat": "linen", "accent": "#888377", "width": 17, "matWidth": 15, "trim": "double", "corner": "square", "angle": 140 },
+    "frame": {
+      "style": "driftwood",
+      "mat": "linen",
+      "accent": "#888377",
+      "width": 17,
+      "matWidth": 15,
+      "trim": "double",
+      "corner": "square",
+      "angle": 140
+    },
     "src": "/photography/undated/2026-09-05-unknown-location-001-1280w.webp",
     "width": 1280,
     "height": 960,
     "alt": "White-and-tabby cat resting on weathered blue porch steps",
     "variants": [
+      {
+        "src": "/photography/undated/2026-09-05-unknown-location-001-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-09-05-unknown-location-001-960w.webp",
         "width": 960
@@ -960,12 +1621,25 @@
   {
     "id": "photo_e770542e-28db-48c3-8ffb-6c43bf5cdc0a",
     "archiveNumber": 21,
-    "frame": { "style": "copper", "mat": "none", "accent": "#756e5e", "width": 16, "matWidth": 0, "trim": "double", "corner": "square", "angle": 160 },
+    "frame": {
+      "style": "copper",
+      "mat": "none",
+      "accent": "#756e5e",
+      "width": 16,
+      "matWidth": 0,
+      "trim": "double",
+      "corner": "square",
+      "angle": 160
+    },
     "src": "/photography/undated/2026-10-18-unknown-location-007-1280w.webp",
     "width": 1280,
     "height": 960,
     "alt": "Distant city skyline silhouetted against an orange evening sky",
     "variants": [
+      {
+        "src": "/photography/undated/2026-10-18-unknown-location-007-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-10-18-unknown-location-007-960w.webp",
         "width": 960
@@ -980,12 +1654,25 @@
   {
     "id": "photo_f1308685-2197-446f-8216-e892b84de0d3",
     "archiveNumber": 8,
-    "frame": { "style": "graphite", "mat": "none", "accent": "#324648", "width": 7, "matWidth": 0, "trim": "none", "corner": "cut", "angle": 39 },
+    "frame": {
+      "style": "graphite",
+      "mat": "none",
+      "accent": "#324648",
+      "width": 7,
+      "matWidth": 0,
+      "trim": "none",
+      "corner": "cut",
+      "angle": 39
+    },
     "src": "/photography/undated/2026-08-24-unknown-location-003-1818w.webp",
     "width": 1818,
     "height": 1228,
     "alt": "Bag and tangled earphones illuminated by blue-green light inside a car",
     "variants": [
+      {
+        "src": "/photography/undated/2026-08-24-unknown-location-003-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-08-24-unknown-location-003-960w.webp",
         "width": 960
@@ -1004,12 +1691,25 @@
   {
     "id": "photo_f47c55c2-e3b8-457e-8f5b-912852ec7ae6",
     "archiveNumber": 27,
-    "frame": { "style": "champagne", "mat": "none", "accent": "#6e6558", "width": 18, "matWidth": 0, "trim": "double", "corner": "cut", "angle": 115 },
+    "frame": {
+      "style": "champagne",
+      "mat": "none",
+      "accent": "#6e6558",
+      "width": 18,
+      "matWidth": 0,
+      "trim": "double",
+      "corner": "cut",
+      "angle": 115
+    },
     "src": "/photography/undated/2026-11-19-unknown-location-002-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "City lights at night seen through an airplane window",
     "variants": [
+      {
+        "src": "/photography/undated/2026-11-19-unknown-location-002-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-11-19-unknown-location-002-960w.webp",
         "width": 960
@@ -1032,12 +1732,25 @@
   {
     "id": "photo_fb2cb6f0-45a8-44b6-a98e-65fd6be1bf6e",
     "archiveNumber": 25,
-    "frame": { "style": "mahogany", "mat": "linen", "accent": "#998d78", "width": 23, "matWidth": 40, "trim": "inlay", "corner": "cut", "angle": 93 },
+    "frame": {
+      "style": "mahogany",
+      "mat": "linen",
+      "accent": "#998d78",
+      "width": 23,
+      "matWidth": 40,
+      "trim": "inlay",
+      "corner": "cut",
+      "angle": 93
+    },
     "src": "/photography/undated/2026-10-21-unknown-location-002-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Pair of worn brown leather cowboy boots arranged on a white countertop",
     "variants": [
+      {
+        "src": "/photography/undated/2026-10-21-unknown-location-002-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-10-21-unknown-location-002-960w.webp",
         "width": 960
@@ -1060,12 +1773,25 @@
   {
     "id": "photo_fec598ff-4035-49cd-8053-c23e20255516",
     "archiveNumber": 23,
-    "frame": { "style": "pewter", "mat": "none", "accent": "#62615b", "width": 8, "matWidth": 0, "trim": "none", "corner": "cut", "angle": 160 },
+    "frame": {
+      "style": "pewter",
+      "mat": "none",
+      "accent": "#62615b",
+      "width": 8,
+      "matWidth": 0,
+      "trim": "none",
+      "corner": "cut",
+      "angle": 160
+    },
     "src": "/photography/undated/2026-10-18-unknown-location-009-2880w.webp",
     "width": 2880,
     "height": 3840,
     "alt": "Three closed Apple laptops arranged beside a backpack on a couch",
     "variants": [
+      {
+        "src": "/photography/undated/2026-10-18-unknown-location-009-480w.webp",
+        "width": 480
+      },
       {
         "src": "/photography/undated/2026-10-18-unknown-location-009-960w.webp",
         "width": 960

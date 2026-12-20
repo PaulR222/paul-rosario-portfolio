@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Roboto, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
-import "./portfolio.css";
-import "./photo-frames.css";
 import "../public/site-nav.css";
 
 const roboto = Roboto({

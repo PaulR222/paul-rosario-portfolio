@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "../portfolio.css";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SiteNav } from "../../components/SiteNav";

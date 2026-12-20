@@ -3,11 +3,14 @@ export function golfAudio() {
   let recordings;
   let enabled=true;
   try { enabled=localStorage.getItem('landing-spot-sound')!=='off'; } catch { /* Storage is optional. */ }
-  const sources=new Map(['drive','strike','chip','putt','cup'].map(name=>[
-    name,fetch(new URL('./audio/'+name+'.wav'+(name==='cup'?'?v=long-roll':''),import.meta.url))
-      .then(response=>response.ok?response.arrayBuffer():null)
-      .catch(()=>null),
-  ]));
+  let sources;
+  function loadSources(){
+    return new Map(['drive','strike','chip','putt','cup'].map(name=>[
+      name,fetch(new URL('./audio/'+name+'.wav'+(name==='cup'?'?v=long-roll':''),import.meta.url))
+        .then(response=>response.ok?response.arrayBuffer():null)
+        .catch(()=>null),
+    ]));
+  }
 
   function unlock() {
     if(!enabled)return;
@@ -21,6 +24,7 @@ export function golfAudio() {
       noise=context.createBuffer(1,Math.floor(context.sampleRate*.34),context.sampleRate);
       const samples=noise.getChannelData(0);
       for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1;
+      sources ||= loadSources();
       recordings=new Map(Array.from(sources,([name,source])=>[
         name,source.then(bytes=>bytes?context.decodeAudioData(bytes):null).catch(()=>null),
       ]));
