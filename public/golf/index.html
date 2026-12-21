@@ -9,9 +9,6 @@
 <link rel="canonical" href="https://www.paulrosario.com/golf">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/site-nav.css">
-<link rel="modulepreload" href="/golf/v1/game.mjs">
-<link rel="modulepreload" href="/golf/v1/vendor/three.module.min.js">
-<link rel="modulepreload" href="/golf/v1/vendor/three.core.min.js">
 <style>
 #course-loading{position:absolute;inset:0;z-index:9;display:grid;place-content:center;gap:12px;text-align:center;background:radial-gradient(ellipse at 30% 10%,#345b49,#112b22 80%);color:#f4edda}
 #course-loading small{letter-spacing:.22em;font-size:11px;color:var(--lime)}
@@ -199,6 +196,7 @@ dialog button{width:100%}
 #scorecard-body .score-row>.current-hole{background:#ffdb87;box-shadow:inset 0 0 0 1px #fff0c1}
 </style>
 <link rel="stylesheet" href="/golf/v1/bag.css">
+<link rel="stylesheet" href="/golf/v1/courses.css">
 </head>
 <body>
 <div class="golf-menu">
@@ -218,9 +216,43 @@ dialog button{width:100%}
   </ul>
 </nav>
 </div>
-<main>
+<main id="courses" hidden>
+  <div class="course-list">
+    <h1>
+      <svg class="course-emblem" viewBox="0 0 54 62" fill="none" aria-hidden="true">
+        <ellipse cx="25" cy="52" rx="23" ry="7" stroke="#c9de97" stroke-width="2"/>
+        <ellipse cx="25" cy="52" rx="6" ry="2" fill="#c9de97"/>
+        <path d="M25 52V4" stroke="#fff3ce" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M26 6Q33 3 41 7T53 8L48 16L53 24Q45 26 39 22T26 21Z" fill="#ff8757"/>
+      </svg>
+      The Landing Spot
+    </h1>
+    <h2 id="course-heading">Choose a course</h2>
+    <ul aria-labelledby="course-heading">
+      <li class="playable">
+        <a id="augusta" href="?hole=1">
+          <span class="course-info">
+            <span class="course-location">Augusta, Georgia</span>
+            <strong>Augusta National</strong>
+            <span class="course-stats"></span>
+          </span>
+          <span class="course-action">Play course
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+          </span>
+        </a>
+      </li>
+      <li class="future-course coast">Coming soon</li>
+      <li class="future-course mountains">Coming soon</li>
+    </ul>
+  </div>
+</main>
+<main id="round" hidden>
 <div class="play-area">
   <div class="round-controls">
+    <a id="course-return" class="round-link" href="/golf" aria-label="Back to courses" title="Back to courses">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+      <span>Courses</span>
+    </a>
     <form class="round-picker" id="hole-picker" method="get">
       <label for="select-hole" class="label">Hole</label>
       <select id="select-hole" name="hole"></select>

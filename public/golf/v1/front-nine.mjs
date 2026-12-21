@@ -24,6 +24,14 @@ export const backNine = [
 
 export const courseHoles = [...frontNine,...backNine];
 
+// A direct hole, match, putting session or performance run has already
+// chosen Augusta. A normal visit, including quality preferences, has not.
+export function startsRound(options) {
+  return courseHoles.some(hole=>hole.number===Number(options.get('hole')))||
+    options.get('mode')==='match'||options.get('practice')==='putting'||
+    options.get('debug')==='performance';
+}
+
 export function readRound(options) {
   if(options.get('mode')==='match'&&options.get('practice')!=='putting'){
     const recorded=(options.get('scores')??'').split(',').filter(Boolean).map(Number);
