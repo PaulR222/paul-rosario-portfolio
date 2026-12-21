@@ -72,3 +72,12 @@ test("signed-out visitors see the gate and private files are not static assets",
     assert.match(response.headers.get("cache-control"), /no-store/);
   }
 });
+
+test("server-renders the interactive desk with its controls", async () => {
+  const response = await render("/desk");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<canvas[^>]*aria-label="Interactive 3D desk/);
+  assert.match(html, />Play loop<\/button>/);
+  assert.match(html, />Reset view<\/button>/);
+});
