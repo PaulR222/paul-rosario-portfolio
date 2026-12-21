@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import vinext from "vinext";
 import { defineConfig } from "vite";
 import hostingConfig from "./.openai/hosting.json";
@@ -47,6 +48,11 @@ export default defineConfig(async () => {
     server: isCodexSeatbeltSandbox
       ? { watch: { useFsEvents: false, usePolling: true } }
       : undefined,
+    resolve: {
+      alias: {
+        "@/src/lib/portfolio-bytes": fileURLToPath(new URL("./worker/portfolio-bytes.ts", import.meta.url)),
+      },
+    },
     plugins: [
       vinext(),
       sites(),

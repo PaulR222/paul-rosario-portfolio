@@ -10,9 +10,23 @@ function lastCommitTime(): string {
 }
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   env: { NEXT_PUBLIC_SITE_UPDATED_AT: lastCommitTime() },
   async headers() {
-    return [{ source: "/starfield-pattern-v1.svg", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }];
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+      {
+        source: "/starfield-pattern-v1.svg",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
   },
   async rewrites() {
     return [{ source: "/golf", destination: "/golf/index.html" }];

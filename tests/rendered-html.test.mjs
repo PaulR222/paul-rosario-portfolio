@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const photos = JSON.parse(readFileSync(new URL("../src/data/photos.json", import.meta.url), "utf8"));
 
@@ -53,4 +53,22 @@ test("server-renders the photography archive", async () => {
   assert.doesNotMatch(html, /photo-zoom-trigger|photo-lightbox/);
   assert.doesNotMatch(html, /Date unknown|Camera unknown|Unknown location/i);
   assert.doesNotMatch(html, /latitude|longitude/i);
+});
+
+test("signed-out visitors see the gate and private files are not static assets", async () => {
+  const page = await render("/portfolio");
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /id="site-password"/);
+  assert.doesNotMatch(html, /class="portfolio-showcase"/);
+
+  for (const file of ["paul-illustration.png", "paul-rosario-resume.pdf"]) {
+    for (const directory of ["public", "dist/client"]) {
+      assert.equal(existsSync(new URL(`../${directory}/${file}`, import.meta.url)), false);
+    }
+    const response = await render(`/${file}`);
+    assert.equal(response.status, 307);
+    assert.equal(new URL(response.headers.get("location"), "http://localhost").pathname, "/portfolio");
+    assert.match(response.headers.get("cache-control"), /no-store/);
+  }
 });
