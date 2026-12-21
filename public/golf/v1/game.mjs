@@ -1992,7 +1992,8 @@ function frame(now, renderFrame=true, scheduleNext=true) {
     if(traveled>0&&traveled<.4)ballMesh.rotateOnWorldAxis(rollAxis.set(dz,0,-dx).normalize(),traveled/visibleBallRadius);
   }
   ballMesh.position.set(state.x,height+visibleBallRadius-ballRadius,state.z);
-  if(phase==='flight'||(phase==='rolling'&&swing?.club.group==='Irons')){
+  const traceRoll=swing?.club.group==='Irons'||swing?.club.label==='DR';
+  if(phase==='flight'||(phase==='rolling'&&traceRoll)){
     sampleTrail(ballMesh.position);
   }
   const groundY=ground(hole,state.x,state.z);
