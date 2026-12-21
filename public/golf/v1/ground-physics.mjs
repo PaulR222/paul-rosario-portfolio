@@ -1,5 +1,5 @@
 import { Vector3 } from './vendor/three.module.min.js';
-import { flightAcceleration, flightVelocity, ground, metresPerUnit, slopeAt, surface, yardsPerUnit } from './course.mjs';
+import { flightAcceleration, flightVelocity, ground, metresPerUnit, slopeAt, surface } from './course.mjs';
 
 import { firstTreeHit, treeVelocity } from './tree-physics.mjs';
 
@@ -7,7 +7,6 @@ const gravity=9.81;
 const ballMass=.046;
 const tick=1/120;
 const pace=.28;
-const speedScale=metresPerUnit*pace;
 const restSpeed=.085;
 // Braking uses metres per second squared and increases with ground speed.
 const turf={
@@ -30,27 +29,6 @@ function dragFactor(lie,speed,dt) {
   const {braking,speedBraking}=turf[lie]??turf.sand;
   const deceleration=braking+speedBraking*Math.max(0,speed-1);
   return speed>0?Math.max(0,1-deceleration*dt/speed):0;
-}
-
-export function estimatePuttYards(hole,shot) {
-  let {x,z,vx,vz}=shot;
-  vx*=speedScale;
-  vz*=speedScale;
-  const dt=1/40;
-  for(let i=0;i<600;i++){
-    const lie=surface(hole,x,z);
-    if(lie==='out'||lie==='water')break;
-    const speed=Math.hypot(vx,vz);
-    if(speed<restSpeed)break;
-    const factor=dragFactor(lie,speed,dt);
-    const slope=slopeAt(hole,x,z);
-    const acceleration=gravity/(1.4*(1+slope.x*slope.x+slope.z*slope.z));
-    vx=vx*factor-slope.x*acceleration*dt;
-    vz=vz*factor-slope.z*acceleration*dt;
-    x+=vx*dt/metresPerUnit;
-    z+=vz*dt/metresPerUnit;
-  }
-  return Math.hypot(x-shot.x,z-shot.z)*yardsPerUnit;
 }
 
 export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,radius,trees=[],monitor) {
@@ -141,7 +119,12 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
   }
 
   function startPutt(shot) {
-    startBall(shot.x,shot.z,{vx:shot.vx*speedScale,vy:0,vz:shot.vz*speedScale},1,.12);
+    // Level-green launch speed in m/s, calibrated against the 120 Hz solver.
+    // The linear term compensates for stronger braking at higher speeds.
+    const speed=(.55*Math.sqrt(shot.puttFeet)+.0363*shot.puttFeet)*shot.lieFactor;
+    startBall(shot.x,shot.z,{
+      vx:Math.cos(shot.heading)*speed,vy:0,vz:Math.sin(shot.heading)*speed,
+    },1,.12);
   }
 
   function startFlight(shot) {
