@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function DeskPage() {
   return (
     <>
-      <SiteNav />
+      <SiteNav current="/desk" />
       <main className={styles.page} aria-label="Desk">
         <DeskDiorama className={styles.diorama} />
       </main>

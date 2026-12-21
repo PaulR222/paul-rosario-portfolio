@@ -57,8 +57,7 @@
   list-style: none;
 }
 
-.site-nav a,
-.site-nav-soon {
+.site-nav :is(a, .site-nav-soon, summary) {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -72,7 +71,9 @@
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.site-nav a:hover {
+.site-nav :is(a, summary):hover,
+.site-nav-archive[open] summary,
+.site-nav-archive:has([aria-current="page"]) summary {
   background: var(--nav-soft);
 }
 
@@ -80,7 +81,7 @@
   background: var(--nav-soft);
 }
 
-.site-nav :is(a, .site-nav-soon):focus-visible {
+.site-nav :is(a, .site-nav-soon, summary):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
@@ -112,6 +113,55 @@
   transform: translateX(-50%) translateY(0);
 }
 
+.site-nav-archive {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.site-nav-archive summary {
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.site-nav-archive summary::-webkit-details-marker { display: none; }
+
+.site-nav-archive summary::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+.site-nav-archive[open] summary::after {
+  transform: translateY(1px) rotate(225deg);
+}
+
+.site-nav-submenu {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: -4px;
+  min-width: 112px;
+  padding: 5px;
+  background: var(--nav-bg);
+  border: 1px solid var(--nav-rule);
+  border-radius: 22px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.09);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.site-nav-submenu a {
+  width: 100%;
+  justify-content: center;
+}
+
 @media (max-width: 540px) {
   .site-nav {
     max-width: calc(100vw - 16px);
@@ -122,9 +172,14 @@
 
   .site-nav-links { gap: 2px; }
 
-  .site-nav a,
-  .site-nav-soon {
+  .site-nav :is(a, .site-nav-soon, summary) {
     min-height: 30px;
-    padding: 6px clamp(8px, 2.3vw, 12px);
+    padding: 6px clamp(3px, 8vw - 22px, 12px);
   }
+}
+
+@media (max-width: 359px) {
+  .site-nav { font-size: 11px; }
+  .site-nav-links { gap: 1px; }
+  .site-nav-archive summary { gap: 4px; }
 }

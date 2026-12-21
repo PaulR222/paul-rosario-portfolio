@@ -21,7 +21,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${roboto.variable} ${inter.variable} ${sourceSerif.variable}`}>{children}</body>
+      <body className={`${roboto.variable} ${inter.variable} ${sourceSerif.variable}`}>
+        {children}
+        <script defer src="/site-nav.js" />
+      </body>
     </html>
   );
 }

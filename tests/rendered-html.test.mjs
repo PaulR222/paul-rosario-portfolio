@@ -81,3 +81,12 @@ test("server-renders the interactive desk with its controls", async () => {
   assert.match(html, />Play loop<\/button>/);
   assert.match(html, />Reset view<\/button>/);
 });
+
+test("Archive follows Golf and links to Desk across both navigation templates", async () => {
+  const golf = readFileSync(new URL("../public/golf/index.html", import.meta.url), "utf8");
+  for (const html of [await (await render("/")).text(), golf]) {
+    const nav = html.match(/<nav\b[^>]*>.*?<\/nav>/s)?.[0];
+    assert.match(nav, /href="\/golf".*<summary>Archive<\/summary>.*href="\/desk">Desk<\/a>/s);
+    assert.match(html, /src="\/site-nav.js"/);
+  }
+});
