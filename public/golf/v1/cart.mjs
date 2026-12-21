@@ -1,8 +1,9 @@
 import * as THREE from './vendor/three.module.min.js';
-import {makeClubHead,headSize} from './club-models.mjs';
+import {makeClubHead,headSize,clubParts} from './club-models.mjs';
 
 // The cart has its own small on-demand viewport. Nothing animates when closed.
-export function createCart(canvas,clubs,choose,hover){
+export function createCart(canvas,clubs,choose,hover,lightweight=false){
+  const parts=clubParts(lightweight);
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
   const scene=new THREE.Scene(),cart=new THREE.Group();
   scene.add(cart);
@@ -18,8 +19,9 @@ export function createCart(canvas,clubs,choose,hover){
   rim.position.set(2,3,-4);
   scene.add(light,rim,new THREE.HemisphereLight('#f1fbff','#b7aa8c',1.65));
 
-  const cube=new THREE.BoxGeometry(),sphere=new THREE.SphereGeometry(1,24,14);
-  const cylinder=new THREE.CylinderGeometry(1,1,1,32);
+  const cube=new THREE.BoxGeometry(),sphere=parts.oval;
+  const cylinder=new THREE.CylinderGeometry(1,1,1,lightweight?16:32);
+  const rod=new THREE.CylinderGeometry(1,1,1,lightweight?6:10);
   function mesh(parent,geo,finish,x,y,z,w=1,h=1,d=1){
     const m=new THREE.Mesh(geo,finish);
     m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;
@@ -31,7 +33,7 @@ export function createCart(canvas,clubs,choose,hover){
     const path=new THREE.Shape();
     const a=w/2-r,b=h/2-r;
     path.moveTo(-a,-b);path.lineTo(a,-b);path.lineTo(a,b);path.lineTo(-a,b);path.closePath();
-    const geo=new THREE.ExtrudeGeometry(path,{depth:d-2*r,bevelThickness:r,bevelSize:r,bevelSegments:5});
+    const geo=new THREE.ExtrudeGeometry(path,{depth:d-2*r,bevelThickness:r,bevelSize:r,bevelSegments:lightweight?2:5});
     geo.translate(0,0,-d/2+r);
     return mesh(cart,geo,mat,x,y,z);
   }
@@ -43,10 +45,10 @@ export function createCart(canvas,clubs,choose,hover){
   }
   const bark=mat('#665339'),trees=[mat('#2d6040'),mat('#326b46'),mat('#538344')];
   const crown=new THREE.IcosahedronGeometry(1,1);
-  for(let i=0;i<32;i++){
+  for(let i=0;i<(lightweight?16:32);i++){
     const x=(i%2?1:-1)*(.8+(i%8)*.55),z=-6-i%7;
     const y=1.65+.54*Math.sin(i*15.3);
-    mesh(scene,cylinder,bark,x,y*.5,z,.045,y,.045);
+    mesh(scene,rod,bark,x,y*.5,z,.045,y,.045);
     mesh(scene,crown,trees[i%3],x,y+.33,z,.51,.68,.49);
   }
 
@@ -110,7 +112,7 @@ export function createCart(canvas,clubs,choose,hover){
     for(const offset of [.03,.1])box(pine,x-.046,offset-i*.022,fold.position.z+.057,.151,.028,.007);
   }
 
-  const heads=[],pickable=[];
+  const heads=[];
   // Bring the selected head into the foreground. Reuse its casting and metals.
   const detail=new THREE.Group();
   detail.position.set(.95,.66,2.35);
@@ -125,19 +127,18 @@ export function createCart(canvas,clubs,choose,hover){
       const x=side*(count===5?.64:.65);
       const y=3.48-row*.367-.028*side*side;
       const z=-.13+row*.238;
-      const model=makeClubHead(club,true);
+      const model=makeClubHead(club,true,parts);
       model.scale.setScalar((row===0?.586:.514)/width);
       model.rotation.order='YXZ';
       model.rotation.z=Math.PI+.09*side-.10;
       model.rotation.y=-side*.13+.16;
       model.rotation.x=-.15;
       group.add(model);
-      model.traverse(item=>{if(item.isMesh){item.userData.index=index;pickable.push(item);}});
       model.updateMatrix();
       const top=new THREE.Vector3(width*-.37-.004,.025,0).applyMatrix4(model.matrix);
       const bottom=new THREE.Vector3(x*.26-x,-y+1.21,(bagZ-z)*.83);
       const delta=top.clone().sub(bottom);
-      const shaft=mesh(group,cylinder,row===0?dark:steel,0,0,0,.022,delta.length(),.022);
+      const shaft=mesh(group,rod,row===0?dark:steel,0,0,0,.022,delta.length(),.022);
       shaft.position.copy(top).lerp(bottom,.5);
       shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
       group.position.set(x,y,z);
@@ -150,7 +151,7 @@ export function createCart(canvas,clubs,choose,hover){
           // A smaller, enamel club number on the enlarged back of the head.
           piece.material=piece.material.clone();
           piece.material.map=model.userData.normal;
-          piece.scale.setScalar(.76);
+          piece.scale.multiplyScalar(.76);
         }
         close.add(piece);
       }
@@ -161,41 +162,62 @@ export function createCart(canvas,clubs,choose,hover){
       close.updateMatrix();
       const joint=new THREE.Vector3(width*-.37-.004,.025,0).applyMatrix4(close.matrix);
       const stem=new THREE.Vector3(.32,-1,.04).normalize();
-      const grip=mesh(detail,cylinder,row===0?dark:steel,0,0,0,.049,3,.049);
+      const grip=mesh(detail,rod,row===0?dark:steel,0,0,0,.049,3,.049);
       grip.position.copy(joint).addScaledVector(stem,1.5);
       grip.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),stem);
-      heads.push({group,model,y,z,close,grip});
+      heads.push({group,model,x,y,z,close,grip,hit:new THREE.Vector3()});
     }
   }
-  const picker=new THREE.Raycaster(),mouse=new THREE.Vector2();
+  let selected,preview,frame=0,active=false,motion=false;
+  let entryStart,shiftStart,width,height;
+  // The heads are laid out in rows. Pick the nearest visible head without
+  // raycasting every triangle in the model on each mouse move.
   function pick(event){
-    mouse.set(event.offsetX/canvas.clientWidth*2-1,1-event.offsetY/canvas.clientHeight*2);
-    picker.setFromCamera(mouse,camera);
-    return picker.intersectObjects(pickable,false)[0]?.object.userData.index;
+    let closest,best=1;
+    const unit=width*camera.zoom/(camera.right-camera.left);
+    for(const [i,{hit}] of heads.entries()){
+      const dx=(event.offsetX-(hit.x+1)*width/2)/Math.max(13,.32*unit);
+      const dy=(event.offsetY-(1-hit.y)*height/2)/Math.max(10,.21*unit);
+      const d=dx*dx+dy*dy;
+      if(d<best){closest=i;best=d;}
+    }
+    return closest;
   }
-  let selected,preview,frame=0,active=false;
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function draw(){
+  function progress(now,start,duration){
+    if(!motion||start===undefined)return 1;
+    return Math.min(1,Math.max(0,(now-start)/duration));
+  }
+  function draw(now){
     frame=0;
     if(!active)return;
-    let moving=false;
-    for(const [i,{group,model,y,z,close,grip}] of heads.entries()){
+    const entry=progress(now,entryStart,215);
+    const shift=progress(now,shiftStart,145);
+    const approach=(1-entry)**3;
+    camera.position.set(-1.2*approach,3.5+.75*approach,10);
+    camera.lookAt(0,1.97,0);
+    camera.zoom=1-.12*approach;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    const current=preview??selected;
+    const nudge=Math.sin(shift*Math.PI);
+    detail.rotation.y=-.28*(1-shift);
+    for(const [i,{group,model,x,y,z,close,grip,hit}] of heads.entries()){
       const chosen=i===selected,over=i===preview;
-      close.visible=grip.visible=i===(preview??selected);
-      const lift=over?.069:chosen?.05:0;
-      const delta=y+lift-group.position.y;
-      const settle=reduced||Math.abs(delta)<.002;
-      group.position.y=settle?y+lift:group.position.y+delta*.30;
-      group.position.z=z+(over?.08:chosen?.04:0);
+      close.visible=grip.visible=i===current;
+      const lift=over?.10:chosen?.075:0;
+      const side=Math.sign(x-heads[current].x);
+      const neighbor=Math.abs(i-current)===1&&Math.abs(y-heads[current].y)<.2;
+      group.position.set(x+(neighbor?side*.038*nudge:0),
+        y+lift+(i===current?.055*nudge:0),z+lift);
       model.userData.label.map=over||chosen?model.userData.highlight:model.userData.normal;
-      moving||=!settle;
+      hit.copy(group.position).project(camera);
     }
     renderer.render(scene,camera);
-    if(moving)frame=requestAnimationFrame(draw);
+    if(entry<1||shift<1)request();
   }
   function request(){if(active&&!frame)frame=requestAnimationFrame(draw);}
   canvas.onpointermove=e=>{
-    if(e.pointerType!=='mouse')return;
+    if(e.pointerType!=='mouse'||!active)return;
     const index=pick(e);
     canvas.style.cursor=index===undefined?'default':'pointer';
     hover(index);
@@ -203,21 +225,38 @@ export function createCart(canvas,clubs,choose,hover){
   canvas.onpointerleave=()=>hover(undefined);
   canvas.onclick=e=>{
     const index=pick(e);
-    if(index!==undefined)choose(index);
+    if(index!==undefined)choose(index,e);
   };
   return {
     resize(){
       const w=canvas.clientWidth,h=canvas.clientHeight;
-      if(!w||!h)return;
-      active=true;
+      if(!active||!w||!h)return;
+      const ratio=Math.min(lightweight?1.25:2,window.devicePixelRatio);
+      if(w===width&&h===height&&ratio===renderer.getPixelRatio())return;
+      width=w;height=h;
       const zoom=Math.min(w/3.72,h/5.4)*2;
       camera.left=-w/zoom;camera.right=w/zoom;camera.top=h/zoom;camera.bottom=-h/zoom;
-      camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(2,window.devicePixelRatio));
-      renderer.setSize(w,h,false);
+      renderer.setDrawingBufferSize(w,h,ratio);
       request();
     },
-    highlight(index,over){selected=index;preview=over;request();},
+    show(index,over,animate){
+      active=true;
+      selected=index;preview=over;motion=animate;
+      entryStart=shiftStart=performance.now();
+      this.resize();
+      request();
+    },
+    setMotion(animate){
+      motion=animate;
+      entryStart=shiftStart=undefined;
+      request();
+    },
+    highlight(index,over){
+      if(!active||(index===selected&&over===preview))return;
+      if((over??index)!==(preview??selected))shiftStart=performance.now();
+      selected=index;preview=over;
+      request();
+    },
     pause(){active=false;cancelAnimationFrame(frame);frame=0;},
     dispose(){
       this.pause();

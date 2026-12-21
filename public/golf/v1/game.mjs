@@ -951,10 +951,14 @@ const plannerBase=document.createElement('canvas');
 plannerBase.width=minimap.width;
 plannerBase.height=minimap.height;
 const planner=createBag({
-  state,teeControl,lieLabel,
-  choose(index){clubIndex=index;updatePanel();},
-  aim(x,z){aimAt(x,z);orbitYaw=0;},
-  focusCourse(){
+  state,teeControl,lieLabel,updateTee,
+  lightweight:()=>!qualitySettings.effects||navigator.deviceMemory<=4,
+  rattle(){shotAudio.unlock();shotAudio.play('clubs');},
+  choose(index){clubIndex=index;orbitYaw=0;updatePanel();},
+  aim:aimAt,
+  focusCourse(animate){
+    if(animate)canvas.animate([{transform:'scale(1.045)'},{transform:'scale(1)'}],
+      {duration:145,easing:'ease-out'});
     canvas.focus({preventScroll:true});
     cameraDirty=snapCamera=true;
     previousTime=undefined;
@@ -971,6 +975,11 @@ function openBag(){
   planner.show(clubIndex,angle,strokes+1,lieLabel(lie),lieAdjustment(lie,clubs[clubIndex]));
 }
 $('open-bag').onclick=openBag;
+document.addEventListener('keydown',event=>{
+  if(event.key.toLowerCase()!=='b'||event.repeat||event.altKey||event.ctrlKey||event.metaKey||
+    event.target.closest('input,select,textarea,[contenteditable],dialog,nav'))return;
+  openBag();
+});
 
 function lockShotControls(locked) {
   $('open-bag').disabled=locked;
@@ -978,9 +987,9 @@ function lockShotControls(locked) {
   teeControl.disabled=locked;
 }
 
-function updateTee() {
+function updateTee(index=clubIndex) {
   const addressing=phase==='ready'||phase==='swing';
-  const tee=addressing?teeSetup(hole,clubs[clubIndex],state,teeLevel()):null;
+  const tee=addressing?teeSetup(hole,clubs[index],state,teeLevel()):null;
   teeHeight=tee?.height??0;
   teeControl.hidden=!tee;
   teeMesh.visible=Boolean(tee);
@@ -2119,10 +2128,11 @@ function frame(now, renderFrame=true, scheduleNext=true) {
     progress(4,'Ready');
     $('course-loading').hidden=true;
     if(!debugPerformance&&!practicePutting)warmNext(hole.number);
+    if(!benchmarkMode)planner.preload();
   }
   if(showBagNextFrame){
     showBagNextFrame=false;
-    if(!onGreen&&!benchmarkMode&&planner.automatic)openBag();
+    if(!benchmarkMode&&planner.automatic(onGreen))openBag();
   }
   if(scheduleNext){
     quality.sample(now,{eligible:!benchmarkCourseViewPaused&&(debugPerformance||now-lastActivity<=2200),
@@ -2271,7 +2281,7 @@ try{
     }
     clubOptions.get(club.group).append(new Option(club.name+(club.carry?' · '+club.carry+' yd carry':''),i));
   }
-  teeControl.addEventListener('change',updateTee);
+  teeControl.addEventListener('change',()=>updateTee(planner.open?planner.selection:clubIndex));
   $('club').addEventListener('change',()=>{clubIndex=Number($('club').value);updatePanel();});
   $('restart').addEventListener('click',()=>restartHole());
   if(!matchScores)$('play-again').addEventListener('click',()=>restartHole());

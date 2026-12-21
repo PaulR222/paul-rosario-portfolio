@@ -30,3 +30,14 @@ test('bag map preserves distance and direction for hole and rotated green views'
     }
   }
 });
+
+test('automatic bag modes respect the green and the exact teeing spot',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>new Response(await readFile(url)));
+  const {autoOpenBag}=await import('../public/golf/v1/bag.mjs');
+  const tee=[2,11],start={x:2,z:11},nearby={x:2,z:10.99};
+  for(const mode of ['on','tee','off']){
+    assert.equal(autoOpenBag(mode,start,tee,false),mode!=='off');
+    assert.equal(autoOpenBag(mode,nearby,tee,false),mode==='on');
+    assert.equal(autoOpenBag(mode,{x:0,z:-8},tee,true),false);
+  }
+});

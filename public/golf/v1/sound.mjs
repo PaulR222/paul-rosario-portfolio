@@ -86,6 +86,14 @@ export function golfAudio({persistent=true,muted=false}={}) {
           source.connect(level).connect(master);
           source.start();
         });
+      }else if(event==='clubs'){
+        // Two quiet contacts with short, inharmonic steel resonances.
+        for(const [delay,pitch,level] of [[0,1210,.09],[.053,1540,.055]]){
+          const at=now+delay;
+          crunch(at,4200,1350,.041,level*1.6);
+          tone(at,pitch,pitch*.99,.125,level,'sine',.001);
+          tone(at,pitch*2.62,pitch*2.59,.078,level*.48,'sine',.001);
+        }
       }else if(event==='sand'){
         crunch(now,800,270,.22,.28,'lowpass');
         tone(now,125,65,.08,.08);

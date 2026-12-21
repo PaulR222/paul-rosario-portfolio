@@ -26,15 +26,56 @@ export function planProjection(view,ball,pin,width,height){
   };
 }
 
-export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel}){
+export function autoOpenBag(mode,ball,tee,onGreen){
+  if(onGreen)return false;
+  return mode==='on'||(mode==='tee'&&ball.x===tee[0]&&ball.z===tee[1]);
+}
+
+export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,updateTee,lightweight,rattle}){
   const dialog=$('bag'),auto=$('auto-bag'),map=$('bag-map'),scene=$('bag-scene');
   const teeHome=teeControl.parentElement,teeAfter=teeControl.nextElementSibling;
   const buttons=[];
-  let selected,preview,target,model,modelLoading,projection,background,view,heading;
-  try{auto.checked=localStorage.getItem(preference)!=='off';}catch{/* Storage is optional. */}
-  auto.onchange=()=>{
-    try{localStorage.setItem(preference,auto.checked?'on':'off');}catch{/* Use the in-memory choice. */}
+  const motion=$('bag-motion'),expand=$('bag-expand'),rack=$('bag-clubs');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const motionPreference='landing-spot-bag-motion';
+  let selected,preview,target,model,cartModule,projection,background,view,heading;
+  let initialClub,initialTee,lastPick,disposed=false;
+  let enableMotion=true;
+  try{
+    const saved=localStorage.getItem(preference);
+    if(saved==='off'||saved==='tee')auto.value=saved;
+    enableMotion=localStorage.getItem(motionPreference)!=='off';
+  }catch{/* Storage is optional. */}
+  function save(key,value){
+    try{localStorage.setItem(key,value);}catch{/* Use the in-memory choice. */}
+  }
+  auto.onchange=()=>save(preference,auto.value);
+  function updateMotion(){
+    motion.disabled=reduced.matches;
+    motion.checked=enableMotion&&!reduced.matches;
+    dialog.classList.toggle('still',!motion.checked);
+    model?.setMotion(!dialog.classList.contains('still'));
+  }
+  motion.onchange=()=>{
+    enableMotion=motion.checked;
+    save(motionPreference,enableMotion?'on':'off');
+    updateMotion();
   };
+  reduced.addEventListener('change',updateMotion);
+  updateMotion();
+
+  function centerSelection(){
+    if(!dialog.open||rack.scrollWidth<=rack.clientWidth)return;
+    const tile=buttons[selected];
+    rack.scrollLeft=tile.offsetLeft+(tile.offsetWidth-rack.clientWidth)/2;
+  }
+  function expandRack(all){
+    dialog.classList.toggle('all-clubs',all);
+    expand.setAttribute('aria-expanded',String(all));
+    expand.textContent=all?'Show less':'All clubs';
+    if(!all)centerSelection();
+  }
+  expand.onclick=()=>expandRack(!dialog.classList.contains('all-clubs'));
 
   function describe(index){
     const club=clubs[index];
@@ -52,13 +93,28 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel}){
   }
   function select(index){
     selected=index;
-    choose(index);
+    updateTee(index);
     buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selected)));
     hover(undefined);
     describe(index);
     model?.highlight(index);
     $('bag-use').textContent='Use '+clubs[index].name;
     draw();
+  }
+  // The 3D rack and the list have identical click and touch behavior.
+  function pick(index,event){
+    const now=event.timeStamp;
+    const twice=event.detail>0&&lastPick?.index===index&&lastPick.source===event.currentTarget&&
+      (event.detail===2||now-lastPick.time<330);
+    const changed=index!==selected;
+    if(changed)select(index);
+    if(twice){
+      close(true);
+      return;
+    }
+    lastPick=event.detail>0?{index,time:now,source:event.currentTarget}:undefined;
+    if(changed)rattle();
+    if(event.currentTarget===scene)centerSelection();
   }
   for(const [title,...types] of groups){
     const group=document.createElement('div'),label=document.createElement('h3'),row=document.createElement('div');
@@ -75,7 +131,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel}){
       const yards=document.createElement('small');
       yards.textContent=range(club);
       button.append(club.label,yards);
-      button.onclick=()=>select(i);
+      button.onclick=event=>pick(i,event);
       button.onpointerenter=e=>{if(e.pointerType==='mouse')hover(i);};
       button.onpointerleave=()=>hover(undefined);
       button.onfocus=()=>{if(button.matches(':focus-visible'))hover(i);};
@@ -180,24 +236,70 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel}){
     }
   };
   $('bag-clear').onclick=()=>{target=undefined;draw();};
-  const resize=new ResizeObserver(()=>{if(dialog.open){draw();model?.resize();}});
+  const resize=new ResizeObserver(()=>{
+    if(dialog.open){draw();centerSelection();model?.resize();}
+  });
   resize.observe(map);resize.observe(scene);
   function close(apply){
+    if(!dialog.open)return;
     hover(undefined);
-    if(apply&&target)aim(...target);
+    if(apply){
+      choose(selected);
+      if(target)aim(...target);
+      if(!lastPick||performance.now()-lastPick.time>350)rattle();
+    }else{
+      initialTee.checked=true;
+      updateTee(initialClub);
+    }
     dialog.close();
     teeHome.insertBefore(teeControl,teeAfter);
     model?.pause();
     target=undefined;
-    focusCourse();
+    focusCourse(apply&&!dialog.classList.contains('still'));
   }
   $('bag-close').onclick=()=>close(false);
   $('bag-use').onclick=()=>close(true);
   dialog.oncancel=event=>{event.preventDefault();close(false);};
 
+  function confirmKey(event){
+    if(!dialog.open||event.key!=='Enter'||event.altKey||event.ctrlKey||event.metaKey||event.isComposing)return;
+    // Keep native actions for the settings, clear, disclosure and cancel controls.
+    if(event.target.closest('select,#bag-close,#bag-clear,#bag-expand'))return;
+    event.preventDefault();
+    if(event.repeat)return;
+    const index=buttons.indexOf(event.target);
+    if(index!==-1)select(index);
+    close(true);
+  }
+  document.addEventListener('keydown',confirmKey);
+
+  // Fetch the small cart module after the first course frame. Only allocate a
+  // second graphics context when the player actually opens the bag.
+  function preload(){
+    return cartModule??=import('./cart.mjs').catch(error=>{
+      console.warn('Cart unavailable, using club list.',error);
+      scene.hidden=true;
+    });
+  }
+  async function showCart(){
+    if(!model){
+      const cart=await preload();
+      if(!cart||disposed||!dialog.open||model)return;
+      try{model=cart.createCart(scene,clubs,pick,hover,lightweight());}
+      catch(error){
+        console.warn('Cart unavailable, using club list.',error);
+        scene.hidden=true;
+        return;
+      }
+    }
+    model.show(selected,preview,!dialog.classList.contains('still'));
+  }
+
   return {
+    preload,
+    get selection(){return selected;},
     get open(){return dialog.open;},
-    get automatic(){return auto.checked;},
+    automatic(onGreen){return autoOpenBag(auto.value,state,hole.tee,onGreen);},
     setMap(image,viewport){
       background=image;
       view={...viewport};
@@ -205,28 +307,30 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel}){
     },
     show(index,angle,stroke,lie,penalty){
       if(dialog.open)return;
+      initialClub=index;
+      initialTee=teeControl.querySelector('input:checked');
+      lastPick=undefined;
       heading=angle;
       $('bag-hole').textContent='Hole '+hole.number+'  ·  Par '+hole.par+'  ·  Shot '+stroke;
       $('bag-title').textContent=hole.name;
       const pin=document.createElement('strong');pin.id='bag-pin';
       $('bag-situation').replaceChildren(pin,lie+(penalty?' · '+penalty:''));
+      // Keep the hit targets in place across two taps, even when switching
+      // to the putter removes the tee controls.
+      $('bag-tee').classList.toggle('at-tee',state.x===hole.tee[0]&&state.z===hole.tee[1]);
       $('bag-tee').append(teeControl);
       dialog.showModal();
       dialog.querySelector('.bag-body').scrollTop=0;
       select(index);
-      if(model){
-        model.resize();
-      }else if(!modelLoading){
-        modelLoading=true;
-        import('./cart.mjs').then(({createCart})=>{
-          model=createCart(scene,clubs,select,hover);
-          if(dialog.open){model.resize();model.highlight(selected,preview);}
-        }).catch(error=>{
-          console.warn('Cart unavailable, using club list.',error);
-          scene.hidden=true;
-        });
-      }
+      expandRack(false);
+      showCart();
     },
-    dispose(){resize.disconnect();model?.dispose();},
+    dispose(){
+      disposed=true;
+      document.removeEventListener('keydown',confirmKey);
+      reduced.removeEventListener('change',updateMotion);
+      resize.disconnect();
+      model?.dispose();
+    },
   };
 }
