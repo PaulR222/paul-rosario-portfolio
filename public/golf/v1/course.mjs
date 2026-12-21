@@ -3,26 +3,22 @@ import { courseHoles, readRound } from './front-nine.mjs';
 export const yardsPerUnit = 14;
 export const metresPerUnit = yardsPerUnit*.9144;
 
-async function terrainFile(name) {
-  const response=await fetch(new URL('./terrain/'+name,import.meta.url));
-  if(!response.ok)throw new Error('Could not load '+name);
-  return response;
-}
+import {terrainFile,terrainUrl} from './assets.mjs';
 
 const options=new URLSearchParams(globalThis.location?.search);
 const {number}=readRound(options);
 const diagnostics=options.get('debug')==='performance';
 const terrainStarted=diagnostics?performance.now():0;
-const terrainPrefix=number===7?'pampas':'hole-'+number;
-export const aerialUrl=new URL('./terrain/'+terrainPrefix+'-aerial.webp',import.meta.url);
-const [layout,heightFile,lieFile]=await Promise.all([
-  terrainFile(terrainPrefix+'-layout.json'),terrainFile(terrainPrefix+'-heights.bin'),terrainFile(terrainPrefix+'-lies.bin'),
-]);
+const asset=file=>terrainFile(terrainUrl(number,file));
+export const aerialData=typeof document==='undefined'?null:asset('aerial.webp').then(r=>r.blob()).catch(()=>null);
+const [layout,heightFile,lieFile]=await Promise.all(['layout.json','heights.bin','lies.bin'].map(asset));
 const terrainHeaders=diagnostics?performance.now():0;
 const [data,heights,lies]=await Promise.all([
   layout.json(),heightFile.arrayBuffer().then(bytes=>new Float32Array(bytes)),
   lieFile.arrayBuffer().then(bytes=>new Uint8Array(bytes)),
 ]);
+if(heights.length!==data.elevationWidth*data.elevationHeight||lies.length!==data.maskWidth*data.maskHeight)
+  throw Error('Incomplete terrain for hole '+number);
 const terrainDecoded=diagnostics?performance.now():0;
 const surfaces=['tee','fairway','firstCut','rough','tallRough','green','sand','water'];
 const greenCode=surfaces.indexOf('green');

@@ -31,6 +31,7 @@ export function paintTurf(lie,x,z,r,g,b,sandLip=0) {
     shade=.70+.30*light-.14*sandLip+.026*mottling(x,z);
   }else{
     shade+=.13*mottling(x,z);
+    if(lie==='tallRough')shade+=.055*Math.sin(x*3.4+z*1.2)*Math.cos(z*4.1);
   }
   const mix=(base,i)=>base*(1-style.blend)+style.color[i]*shade*style.blend;
   return [mix(r,0),mix(g,1),mix(b,2),style.grain];

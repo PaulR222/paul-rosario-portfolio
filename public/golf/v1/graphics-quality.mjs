@@ -18,9 +18,10 @@ export function chooseGraphics(options,isolated) {
   return 'auto';
 }
 
-export function createQuality({selected='auto',locked=false,isolated=false,apply}) {
+export function createQuality({selected='auto',locked=false,isolated=false,compact=false,apply}) {
   const levels=Object.keys(presets);
-  let effective=selected==='auto'?'high':selected;
+  const initial=compact?'balanced':'high';
+  let effective=selected==='auto'?initial:selected;
   let scale=1, previous, warmUntil=0, lastDecision=0, slowFor=0, fastFor=0, floor=0;
   let samples=[],cpuSamples=[], consecutiveStalls=0, probe, limit='Unknown';
   const history=[];
@@ -43,7 +44,7 @@ export function createQuality({selected='auto',locked=false,isolated=false,apply
   function select(value,now,{save=false}={}) {
     if(!valid(value))return;
     selected=value;
-    effective=value==='auto'?'high':value;
+    effective=value==='auto'?initial:value;
     scale=1;floor=0;limit='Unknown';
     reset(now);
     if(save&&!isolated){

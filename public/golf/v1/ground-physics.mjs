@@ -121,6 +121,9 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
     const y=ground(hole,x,z)+radius;
     ball.setRestitution(restitution);
     ball.setRestitutionCombineRule(restitution===0?Rapier.CoefficientCombineRule.Min:Rapier.CoefficientCombineRule.Average);
+    // Flush contacts while the ball is disabled. Otherwise a previous trunk
+    // impact can affect an identical shot after restarting the hole.
+    world.step();
     body.setEnabled(true);
     body.resetForces(true);
     flight=null;

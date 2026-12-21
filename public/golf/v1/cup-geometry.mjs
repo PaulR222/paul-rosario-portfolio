@@ -38,23 +38,31 @@ export function cutCup(terrain,[cx,cz],radius,depth,sampleHeight) {
     rimHeights.push(rimY);
   }
 
-  const indices=[];
+  // Copy contiguous rows, skipping only the cells replaced by the cup rim.
   const grid=terrain.index.array;
-  for(let row=0;row<heightSegments;row++){
-    for(let col=0;col<widthSegments;col++){
-      if(row>=firstRow&&row<lastRow&&col>=firstCol&&col<lastCol)continue;
-      const index=(row*widthSegments+col)*6;
-      for(let i=0;i<6;i++)indices.push(grid[index+i]);
-    }
-  }
   const resolve=i=>i<outline.length?outlineIndices[i]:points.count+i-outline.length;
-  for(const [a,b,c] of THREE.ShapeUtils.triangulateShape(outline,[ring])){
-    indices.push(resolve(a),resolve(c),resolve(b));
+  const rim=THREE.ShapeUtils.triangulateShape(outline,[ring]);
+  const baseCount=grid.length-6*(lastRow-firstRow)*(lastCol-firstCol);
+  const indices=new Uint32Array(baseCount+rim.length*3);
+  let read=0,write=0;
+  for(let row=firstRow;row<lastRow;row++){
+    const start=(row*widthSegments+firstCol)*6;
+    indices.set(grid.subarray(read,start),write);
+    write+=start-read;
+    read=(row*widthSegments+lastCol)*6;
   }
+  indices.set(grid.subarray(read),write);
+  write=baseCount;
+  for(const [a,b,c] of rim){
+    indices[write++]=resolve(a);
+    indices[write++]=resolve(c);
+    indices[write++]=resolve(b);
+  }
+  terrain.userData.cup={firstCol,lastCol,firstRow,lastRow,baseCount};
   terrain.setAttribute('position',new THREE.BufferAttribute(positions,3));
   terrain.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
   terrain.deleteAttribute('normal');
-  terrain.setIndex(indices);
+  terrain.setIndex(new THREE.BufferAttribute(indices,1));
   terrain.computeVertexNormals();
 
   const lipY=sampleHeight(cx,cz),floorY=lipY-depth;

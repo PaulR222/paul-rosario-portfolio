@@ -10,7 +10,7 @@ const grassTypes={
   tallRough:[.269,.179,.97,'#426439','#83964e'],
 };
 // A 3x3 pool guarantees one full tile of coverage in every direction.
-const nearSize=.90, midSize=3.0;
+const nearSize=.90, midSize=3.65;
 
 function bladeGeometry(mid) {
   const points=[],indices=[],colors=[];
@@ -44,10 +44,13 @@ function bladeGeometry(mid) {
 
 export function makeGrass(compact) {
   const group=new THREE.Group();
-  const near=makeLayer(group,compact,false);
-  const mid=makeLayer(group,compact,true);
+  const breeze={value:0};
+  const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const near=makeLayer(group,compact,false,breeze);
+  const mid=makeLayer(group,compact,true,breeze);
   return {group,
-    update(x,z,visible,altitude=0){
+    update(x,z,visible,altitude=0,now=0){
+      breeze.value=still?0:now*.001;
       group.visible=visible&&altitude<1.35;
       if(!group.visible)return;
       near.update(x,z,altitude);
@@ -60,7 +63,7 @@ export function makeGrass(compact) {
   };
 }
 
-function makeLayer(group,compact,mid){
+function makeLayer(group,compact,mid,breeze){
   const tileSize=mid?midSize:nearSize;
   const fadeEnd=tileSize-.02;
   const geometry=bladeGeometry(mid);
@@ -69,17 +72,23 @@ function makeLayer(group,compact,mid){
   const heightFade={value:1};
   // A broad upward normal keeps thin blades lit on both faces.
   material.onBeforeCompile=shader=>{
-    shader.uniforms.grassBand={value:new THREE.Vector3(mid?1.44:.10,fadeEnd*fadeEnd,mid?1:0)};
+    shader.uniforms.breeze=breeze;
+    shader.uniforms.grassBand={value:new THREE.Vector3(mid?2.1:.10,fadeEnd*fadeEnd,mid?1:0)};
     shader.uniforms.grassFocus={value:focus};
     shader.uniforms.grassHeightFade=heightFade;
     // Collapse each clump at its root before its tile is recycled. Opaque
     // geometry keeps depth writes and avoids transparent sorting or dithering.
-    shader.vertexShader='uniform vec3 grassBand; uniform vec2 grassFocus; uniform float grassHeightFade;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    shader.vertexShader='uniform float breeze; uniform vec3 grassBand; uniform vec2 grassFocus; uniform float grassHeightFade;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       vec2 grassDelta=instanceMatrix[3].xz-grassFocus;
       float d2=dot(grassDelta,grassDelta);
       float grassFade=1.0-smoothstep(grassBand.x,grassBand.y,d2);
       grassFade*=mix(1.0,smoothstep(.18,.78,d2),grassBand.z);
+      // Only the tips of longer blades move. This is purely cosmetic.
+      if(breeze>0. && instanceMatrix[1].y>.006){
+        float wave=sin(breeze*1.55+dot(instanceMatrix[3].xz,vec2(6.,3.)));
+        transformed.x+=wave*.065*position.y*position.y;
+      }
       transformed*=grassFade*grassHeightFade;
     `).replace('#include <beginnormal_vertex>',`
       #include <beginnormal_vertex>
@@ -91,7 +100,7 @@ function makeLayer(group,compact,mid){
   const types=Object.fromEntries(Object.entries(grassTypes).map(([lie,[height,width,density,base,tip]])=>[
     lie,{height:height/metresPerUnit,width:width/metresPerUnit,density,base:new THREE.Color(base),tip:new THREE.Color(tip)},
   ]));
-  const fullCells=mid?(compact?21:32):(compact?30:40);
+  const fullCells=mid?(compact?24:37):(compact?30:40);
   const capacity=fullCells*fullCells;
   let budget=capacity;
   const slots=Array.from({length:9},()=>{
@@ -127,7 +136,7 @@ function makeLayer(group,compact,mid){
       low=Math.min(low,y);
       high=Math.max(high,y+style.height*1.5);
       const yaw=random()*Math.PI*2;
-      const width=style.width*(.83+random()*.78)*(mid?2.1:1);
+      const width=style.width*(.83+random()*.78)*(mid?2.25:1);
       const height=style.height*(.56+random()*.85);
       // Combine yaw, scale and translation without a quaternion per clump.
       const c=Math.cos(yaw)*width,s=Math.sin(yaw)*width;

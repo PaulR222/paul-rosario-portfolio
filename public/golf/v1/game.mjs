@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import { hole, terrainTiming, aerialUrl, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, suggestedClub, lieStrength, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
+import { hole, terrainTiming, aerialData, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, suggestedClub, lieStrength, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
 import { frontNine, backNine, courseHoles, matchSummary, readRound, roundUrl } from './front-nine.mjs';
 import { aimStep, beginStrike, fullPullPixels, releaseWindowMs, shotLabel, swipeShot } from './swing.mjs';
 import { makeCup } from './cup-physics.mjs';
@@ -14,6 +14,9 @@ import { chooseGraphics, createQuality, pixelRatio } from './graphics-quality.mj
 import { createMinimapCache } from './minimap-cache.mjs';
 import { paintTurf } from './turf.mjs';
 
+import {terrainDetail} from './terrain-detail.mjs';
+import {treeDetail} from './tree-detail.mjs';
+import {warmNext} from './assets.mjs';
 const options=new URLSearchParams(location.search);
 const debugPerformance=options.get('debug')==='performance';
 const benchmarkMode=debugPerformance&&options.get('benchmark')==='1';
@@ -25,6 +28,12 @@ let benchmarkCourseViewPaused=false;
 const startup=[];
 const startupMark=(name,start)=>{ if(debugPerformance)startup.push({name,start,end:performance.now()}); };
 const $=id=>document.getElementById(id);
+const compact=matchMedia('(max-width: 720px), (pointer: coarse)').matches;
+function progress(step,text){
+  $('load-progress').value=step;
+  $('load-status').textContent=text;
+}
+progress(1,'Preparing graphics and physics…');
 const canvas=$('course');
 const pinIndicator=$('pin-indicator');
 const pinProjection=new THREE.Vector3();
@@ -35,6 +44,7 @@ const shotFeedback=$('shot-feedback');
 let feedbackTimer;
 const minimap=$('map');
 const map=minimap.getContext('2d');
+let turfPreview;
 let mapPaintKey='';
 const mapCache=createMinimapCache(buildMap,()=>{mapPaintKey='';},(name,start)=>monitor?.mark(name,start),
   ()=>!document.hidden&&!contextLost);
@@ -43,7 +53,7 @@ let contextLost=false, frameRequest=0, recoveryTimer;
 let resizeObserver;
 const recoveryHistory=[];
 const quality=createQuality({
-  selected:chooseGraphics(options,benchmarkMode),locked:benchmarkMode,isolated:benchmarkMode,apply:applyQuality,
+  compact,selected:chooseGraphics(options,benchmarkMode),locked:benchmarkMode,isolated:benchmarkMode,apply:applyQuality,
 });
 let qualitySettings=quality.settings();
 const qualityDescriptions={
@@ -56,7 +66,7 @@ const qualityDescriptions={
 const scene=new THREE.Scene();
 const holeResources=new Set();
 scene.background=new THREE.Color('#b5c9d2');
-scene.fog=new THREE.Fog('#b5c9d2',38,106);
+scene.fog=new THREE.Fog('#c4d6d5',10,78);
 const angledCamera=new THREE.OrthographicCamera(-1,1,1,-1,.1,160);
 const followCamera=new THREE.PerspectiveCamera(48,1,.025,160);
 let camera=followCamera;
@@ -178,8 +188,7 @@ let shotYardage=0;
 let swing=null;
 let treeMeshes, treeNotice='', deflected=null, landedOnce=false;
 const canopiesHit=new Set();
-const hiddenTreeMatrix=new Float32Array(16);
-hiddenTreeMatrix[15]=1;
+let terrainView;
 const shotFrustum=new THREE.Frustum();
 const shotViewMatrix=new THREE.Matrix4();
 const cameraForward=new THREE.Vector3();
@@ -199,6 +208,20 @@ const leaves=makeShared('#fff', {flatShading:true});
 const ballSurface=makeShared('#fffdf2',{roughness:.43});
 const golfer=makeGolfer(metresPerUnit);
 scene.add(golfer.root);
+// Soft contact under shoes and ball, independent of the course shadow resolution.
+const contactCanvas=document.createElement('canvas');
+contactCanvas.width=contactCanvas.height=64;
+const contactContext=contactCanvas.getContext('2d');
+const falloff=contactContext.createRadialGradient(32,32,3,32,32,32);
+falloff.addColorStop(0,'#ffffff');
+falloff.addColorStop(1,'#ffffff00');
+contactContext.fillStyle=falloff;
+contactContext.fillRect(0,0,64,64);
+const contactMaterial=new THREE.MeshBasicMaterial({
+  map:new THREE.CanvasTexture(contactCanvas),transparent:true,color:'#102016',opacity:.66,depthWrite:false,
+});
+const feet=disk(golfer.root,.42,contactMaterial,-.81,.009,.27);
+feet.scale.x=.7;
 const windCount=22;
 const windVertices=new Float32Array(windCount*6);
 const windGeometry=new THREE.BufferGeometry();
@@ -218,14 +241,15 @@ const trail=new THREE.Line(trailGeometry,new THREE.LineBasicMaterial({color:'#ff
 trail.frustumCulled=false;
 scene.add(trail);
 let trailCount=0, trailSample=0;
-const sun=new THREE.DirectionalLight('#fff0cd',2.5);
+const sun=new THREE.DirectionalLight('#ffebc6',2.38);
 sun.position.set(-13,21,1);
 sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-22,right:22,top:25,bottom:-25,near:.1,far:66});
-sun.shadow.normalBias=.018;
+sun.shadow.normalBias=.014;
+sun.shadow.radius=1.7;
 sun.shadow.bias=-.00018;
-scene.add(new THREE.HemisphereLight('#dbeaff','#7c8660',1.60),sun);
+scene.add(new THREE.HemisphereLight('#dbeaff','#8d966d',1.78),sun);
 
 function mesh(parent,shape,finish,x,y,z) {
   const result=new THREE.Mesh(shape,finish);
@@ -273,8 +297,9 @@ function buildTerrain() {
   }
   const {liner,floorY,segments}=cutCup(geometry,hole.cup,cupOpening,cupDepth,(x,z)=>ground(hole,x,z));
   monitor?.mark('Terrain and cup mesh generation',started);
-  terrainMesh=mesh(course,geometry,groundMaterial,0,0,0);
-  terrainMesh.receiveShadow=true;
+  terrainMesh=new THREE.Mesh(geometry,groundMaterial); // Physics only, never decimated.
+  terrainView=terrainDetail(geometry,hole);
+  mesh(course,terrainView.geometry,groundMaterial,0,0,0).receiveShadow=true;
 
   const [tx,tz]=hole.tee;
   const markerRadius=.05/metresPerUnit,markerHeight=.07/metresPerUnit;
@@ -301,7 +326,13 @@ function buildTerrain() {
 }
 
 function addTrees() {
-  const places=hole.trees;
+  // The exported Azalea grove covers the tee and the middle of its launch lane.
+  // Filter once before building both instanced trees and colliders.
+  const places=hole.number!==13?hole.trees:hole.trees.filter(([x,z,scale])=>{
+    const ahead=hole.tee[1]-z;
+    if(ahead<-.6||ahead>6)return true;
+    return Math.abs(x-fairwayX(hole,z))>.54*scale+.32+Math.max(0,ahead)*.13;
+  });
   const transform=new THREE.Object3D();
   const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.017,.038,1.0,8),trunk,places.length);
   const crownGeometry=new THREE.IcosahedronGeometry(1,1);
@@ -312,8 +343,16 @@ function addTrees() {
     coordinates.setXYZ(i,x*roughness,y*roughness,z*roughness);
   }
   crownGeometry.computeVertexNormals();
+  // A tint gradient across each cluster adds depth without extra geometry.
+  const shades=[];
+  for(let i=0;i<coordinates.count;i++){
+    const light=.87+.26*coordinates.getY(i);
+    shades.push(light,light,light);
+  }
+  crownGeometry.setAttribute('color',new THREE.Float32BufferAttribute(shades,3));
+  leaves.vertexColors=true;
   const crown=new THREE.InstancedMesh(crownGeometry,leaves,places.length*7);
-  const palette=['#345238','#466940','#537649','#5b7441','#3c6043'].map(color=>new THREE.Color(color));
+  const palette=['#32513c','#4c7048','#597c4a','#607744','#395f47','#677f4b','#486d4f'].map(color=>new THREE.Color(color));
   const collisionTrees=[];
   places.forEach(([x,z,scale],i)=>{
     const y=ground(hole,x,z);
@@ -337,7 +376,8 @@ function addTrees() {
       });
       transform.updateMatrix();
       crown.setMatrixAt(i*7+n,transform.matrix);
-      crown.setColorAt(i*7+n,palette[(i+n*3)%palette.length]);
+      const foliage=palette[(i+n*3)%palette.length].clone();
+      crown.setColorAt(i*7+n,foliage.multiplyScalar(n===0?1.17:.72+n*.063));
     }
     tree.overhangsGreen=tree.crowns.some(volume=>{
       const reach=Math.max(volume.rx,volume.rz)*1.18;
@@ -349,29 +389,11 @@ function addTrees() {
   trunks.castShadow=crown.castShadow=true;
   trunks.receiveShadow=crown.receiveShadow=true;
   course.add(trunks,crown);
-  treeMeshes={
-    trunks,crown,collisionTrees,
-    hiddenTrunks:Array(places.length).fill(false),hiddenCrowns:Array(places.length).fill(false),
-    trunkMatrices:trunks.instanceMatrix.array.slice(),crownMatrices:crown.instanceMatrix.array.slice(),
-  };
+  treeMeshes=treeDetail(course,trunks,crown,collisionTrees);
 }
 
 function setTreeVisibility(index,hideTrunk,hideCrown) {
-  const {trunks,crown,trunkMatrices,crownMatrices,hiddenTrunks,hiddenCrowns}=treeMeshes;
-  if(hiddenTrunks[index]!==hideTrunk){
-    hiddenTrunks[index]=hideTrunk;
-    const offset=index*16;
-    trunks.instanceMatrix.array.set(hideTrunk?hiddenTreeMatrix:trunkMatrices.subarray(offset,offset+16),offset);
-    trunks.instanceMatrix.needsUpdate=true;
-  }
-  if(hiddenCrowns[index]!==hideCrown){
-    hiddenCrowns[index]=hideCrown;
-    for(let i=0;i<7;i++){
-      const offset=(index*7+i)*16;
-      crown.instanceMatrix.array.set(hideCrown?hiddenTreeMatrix:crownMatrices.subarray(offset,offset+16),offset);
-    }
-    crown.instanceMatrix.needsUpdate=true;
-  }
+  treeMeshes.visibility(index,hideTrunk,hideCrown);
 }
 
 function canopyInForeground(tree,cameraDepth,maxDepth) {
@@ -473,14 +495,21 @@ function sandCoverage(width,height) {
 
 async function makeGroundMaterial() {
   const aerialStart=debugPerformance?performance.now():0;
-  const aerial=await new THREE.TextureLoader().loadAsync(aerialUrl.href);
+  const bytes=await aerialData;
+  let aerial;
+  if(bytes){
+    const url=URL.createObjectURL(bytes);
+    try{aerial=await new THREE.TextureLoader().loadAsync(url);}catch{ /* Lie colors work without photography. */ }
+    finally{URL.revokeObjectURL(url);}
+  }
   if(monitor)monitor.mark('Aerial request and decode',aerialStart);
   const materialStart=debugPerformance?performance.now():0;
   const turf=document.createElement('canvas');
   turf.width=520;
   turf.height=Math.round(turf.width*hole.length/hole.width);
   const ctx=turf.getContext('2d');
-  ctx.drawImage(aerial.image,0,0,turf.width,turf.height);
+  if(aerial)ctx.drawImage(aerial.image,0,0,turf.width,turf.height);
+  else{ctx.fillStyle='#9d9d9d';ctx.fillRect(0,0,turf.width,turf.height);}
   const colors=ctx.getImageData(0,0,turf.width,turf.height);
   const strengths=new Uint8Array(turf.width*turf.height*4);
   const sandMask=sandCoverage(turf.width,turf.height);
@@ -518,7 +547,8 @@ async function makeGroundMaterial() {
     }
   }
   ctx.putImageData(colors,0,0);
-  aerial.dispose();
+  aerial?.dispose();
+  turfPreview=turf;
   const colorMap=new THREE.CanvasTexture(turf);
   colorMap.colorSpace=THREE.SRGBColorSpace;
   colorMap.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
@@ -563,13 +593,13 @@ async function makeGroundMaterial() {
       float nap=napSample.r;
       float coarse=texture2D(bumpMap,vec2(napUV.y,-napUV.x)*.236).b-.5;
       float field=smoothstep(.15,.32,masks.r)*(1.-masks.a);
-      float canopy=(napSample.b*.55+coarse*.45)*(.18+.64*roughMask)*field;
-      float turfGrain = detail.r * masks.r + canopy + nap*(.12+.58*roughMask)*(1.-masks.a);
+      float fieldGrain=(napSample.b*.55+coarse*.45)*(.18+.64*roughMask)*field;
+      float turfGrain = detail.r * masks.r + fieldGrain + nap*(.12+.58*roughMask)*(1.-masks.a);
       // Broad overlapping rake passes remain readable once fine grooves filter out.
       float sweep=grooves*.068+1.8*sin(groundPoint.z*4.+groundPoint.x*2.);
       float ridges=cos(sweep)*(1.-smoothstep(.8,3.,fwidth(sweep)));
       float sandGrain=detail.g*.42+napSample.g*.15+coarse*.21+raking*.065
-        +passes*.052+ridges*.042-.19*masks.b;
+        +passes*.052+ridges*.058-.26*masks.b;
       float relief = mix(turfGrain, detail.g * .39 + raking * .11, masks.g);
       diffuseColor.rgb *= 1.0 + mix(turfGrain * 1.5, sandGrain, masks.g);
     `).replace('#include <normal_fragment_maps>',`
@@ -622,7 +652,9 @@ function addSky() {
       void main(){
         vec3 d=normalize(direction);
         float altitude=max(d.y,0.);
-        vec3 sky=mix(vec3(.63,.74,.80),vec3(.22,.42,.66),smoothstep(0.,.85,altitude));
+        vec3 sky=mix(vec3(.76,.84,.85),vec3(.15,.36,.64),smoothstep(0.,.85,altitude));
+        float sunlight=max(dot(d,normalize(vec3(-.82,.41,.19))),0.);
+        sky+=vec3(.25,.18,.09)*pow(sunlight,7.);
         vec2 p=d.xz/(.28+altitude)*3.2;
         float cloud=.57*noise(p)+.28*noise(p*2.03)+.15*noise(p*4.13);
         sky=mix(sky,vec3(.89,.91,.86),smoothstep(.54,.76,cloud)*smoothstep(.015,.25,altitude)*.67);
@@ -680,17 +712,20 @@ async function buildMap(view) {
   const target=new THREE.WebGLRenderTarget(view.pixelWidth,view.pixelHeight,{colorSpace:THREE.SRGBColorSpace});
   const pixels=new Uint8Array(view.pixelWidth*view.pixelHeight*4);
   const greenView=view.kind==='green';
-  const overlays=[golfer.root,windStreaks,ballMesh,shadow,trail,grass.group,...(greenView?[treeMeshes.trunks,treeMeshes.crown]:[])].filter(Boolean);
+  const overlays=[golfer.root,windStreaks,ballMesh,shadow,trail,grass.group,...(greenView?[treeMeshes.trunks,...treeMeshes.bands]:[])].filter(Boolean);
   const visibility=overlays.map(object=>object.visible);
   const obscuringTrees=treeMeshes.hiddenTrunks.flatMap((trunk,i)=>{
     const crown=treeMeshes.hiddenCrowns[i];
     return trunk||crown?[[i,trunk,crown]]:[];
   });
   for(const [index] of obscuringTrees)setTreeVisibility(index,false,false);
+  treeMeshes.update();
   for(const object of overlays)object.visible=false;
   const showContours=contourOverlay.value;
   contourOverlay.value=view.contours;
   const previousTarget=renderer.getRenderTarget();
+  const near=scene.fog.near;
+  scene.fog.near=60;
   let readback;
   try{
     try{
@@ -701,9 +736,11 @@ async function buildMap(view) {
       }else renderer.readRenderTargetPixels(target,0,0,view.pixelWidth,view.pixelHeight,pixels);
     }finally{
       renderer.setRenderTarget(previousTarget);
+      scene.fog.near=near;
       contourOverlay.value=showContours;
       overlays.forEach((object,i)=>{object.visible=visibility[i];});
       for(const [index,trunk,crown] of obscuringTrees)setTreeVisibility(index,trunk,crown);
+      treeMeshes.update();
     }
     await readback;
     const background=document.createElement('canvas');
@@ -741,6 +778,15 @@ function drawMap(pinDistance,onGreen) {
   else{
     map.fillStyle='#243e36';
     map.fillRect(0,0,minimap.width,minimap.height);
+    if(turfPreview){
+      const scale=minimap.height/view.depth;
+      map.save();
+      map.translate(minimap.width/2,minimap.height/2);
+      map.rotate(Math.atan2(-view.upX,-view.upZ));
+      map.scale(scale,scale);
+      map.drawImage(turfPreview,-hole.width/2-view.x,-hole.length/2-view.z,hole.width,hole.length);
+      map.restore();
+    }
   }
   const [x,z]=mapPoint(state.x,state.z);
   if(aiming){
@@ -887,7 +933,7 @@ function restartHole({restore=false}={}) {
     else buildTerrain();
     renderer.shadowMap.needsUpdate=true;
     setMapView('hole');
-    shadow=disk(course,visibleBallRadius*1.5,new THREE.MeshBasicMaterial({color:'#304831',transparent:true,opacity:.42}),0,0,0);
+    shadow=disk(course,visibleBallRadius*1.85,contactMaterial,0,0,0);
     const ballStart=monitor?performance.now():0;
     ballMesh=mesh(course,makeBallGeometry(),ballSurface,0,0,0);
     monitor?.mark('Dimpled ball geometry',ballStart);
@@ -1412,10 +1458,30 @@ function resize(resetTiming=true) {
   if(resetTiming)quality.reset(performance.now());
 }
 
+// Keep input listeners active at full speed. Skip expensive redraws once the view settles.
+let lastActivity=performance.now(),lastPaint=0;
+function wakeView(){lastActivity=performance.now();}
+for(const event of ['pointerdown','pointerup','keydown','wheel','change','click','resize','pageshow'])
+  window.addEventListener(event,wakeView,{capture:true,passive:true});
 function scheduleFrame(){
   if(!labMode&&!frameRequest&&!document.hidden&&!contextLost)frameRequest=requestAnimationFrame(now=>{
     frameRequest=0;
-    frame(now);
+    if(!debugPerformance){
+      if((phase!=='ready'&&phase!=='holed')||turnKey||drag||charging||orbitDrag||cameraDirty||snapCamera)lastActivity=now;
+      if(now-lastActivity>2200&&now-lastPaint<100){
+        previousTime=now;
+        scheduleFrame();
+        return;
+      }
+    }
+    lastPaint=now;
+    try{frame(now);}
+    catch(error){
+      console.error(error);
+      $('course-loading').hidden=true;
+      $('graphics-message').textContent='Graphics stopped. Retry this hole or use Performance graphics.';
+      $('graphics-error').hidden=false;
+    }
   });
 }
 
@@ -1803,7 +1869,7 @@ function diagnosticState(){
     engine:rapier?'Rapier':'Classic',stepHz:120,bodies:physics?.bodies??null,colliders:physics?.colliders??null,
     ball:[state.x.toFixed(3),state.z.toFixed(3)],lie:surface(hole,state.x,state.z),
     grassInstances:grass?.group.children.reduce((sum,mesh)=>sum+(mesh.count??0),0)??null,
-    treeInstances:treeMeshes?treeMeshes.trunks.count+treeMeshes.crown.count:null,
+    treeInstances:treeMeshes?treeMeshes.trunks.count+treeMeshes.bands.reduce((n,m)=>n+m.count,0):null,
     shadowResolution:shadowLight?[shadowLight.shadow.mapSize.x,shadowLight.shadow.mapSize.y]:null,
     antialias:renderer.getContext().getContextAttributes()?.antialias,
     minimap:mapCache.snapshot(),courseReuses,shadowDisposals,recoveryHistory:[...recoveryHistory],
@@ -1886,7 +1952,9 @@ function frame(now, renderFrame=true, scheduleNext=true) {
     if(traveled>0&&traveled<.4)ballMesh.rotateOnWorldAxis(rollAxis.set(dz,0,-dx).normalize(),traveled/visibleBallRadius);
   }
   ballMesh.position.set(state.x,height+visibleBallRadius-ballRadius,state.z);
-  shadow.position.set(state.x,ground(hole,state.x,state.z)+ballRadius*.4,state.z);
+  const groundY=ground(hole,state.x,state.z);
+  shadow.position.set(state.x,groundY+.0004,state.z);
+  shadow.scale.setScalar(Math.max(.5,1-Math.max(0,height-groundY-ballRadius)*.5));
   ballMesh.visible=phase!=='holed';
   shadow.visible=phase!=='holed'&&cup.drop<ballRadius*.15
     &&(!groundPhysicsRunning||ballMesh.position.y>=ground(hole,state.x,state.z)+visibleBallRadius-.001);
@@ -1902,10 +1970,12 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   const eye=camera.position;
   const dx=cameraTarget.x-eye.x,dz=cameraTarget.z-eye.z;
   const ahead=Math.min(.6,.36/Math.max(.001,Math.hypot(dx,dz)));
-  grass.update(eye.x+dx*ahead,eye.z+dz*ahead,cameraMode==='follow',eye.y-ground(hole,eye.x,eye.z));
+  grass.update(eye.x+dx*ahead,eye.z+dz*ahead,cameraMode==='follow',eye.y-ground(hole,eye.x,eye.z),qualitySettings.effects?now:0);
   monitor?.end();
   monitor?.begin('Tree visibility');
   clearTreeSightline();
+  treeMeshes.update(eye.x,eye.z);
+  terrainView.update(state.x,state.z);
   monitor?.end();
   monitor?.begin('HUD updates');
   const onGreen=surface(hole,state.x,state.z)==='green';
@@ -1929,8 +1999,13 @@ function frame(now, renderFrame=true, scheduleNext=true) {
     monitor.end();
     monitor.endFrame(now);
   }else renderer.render(scene,camera);
+  if(!$('course-loading').hidden){
+    progress(4,'Ready');
+    $('course-loading').hidden=true;
+    if(!debugPerformance&&!practicePutting)warmNext(hole.number);
+  }
   if(scheduleNext){
-    quality.sample(now,{eligible:!benchmarkCourseViewPaused,
+    quality.sample(now,{eligible:!benchmarkCourseViewPaused&&(debugPerformance||now-lastActivity<=2200),
       safe:phase==='ready'&&!drag&&!charging&&!orbitDrag,
       cpu:performance.now()-cpuStart,gpu:monitor?.recentGraphicsTime()});
     scheduleFrame();
@@ -1963,7 +2038,8 @@ try{
   if(rapierError)monitor?.failure('physicsFallbacks',rapierError);
   monitor?.mark('Aerial / material and Rapier parallel gate',parallelStart);
   const grassStart=debugPerformance?performance.now():0;
-  grass=makeGrass(matchMedia('(max-width: 650px)').matches);
+  progress(2,'Building the course…');
+  grass=makeGrass(compact);
   applyQuality(qualitySettings);
   $('graphics-quality').disabled=benchmarkMode;
   $('graphics-reset').disabled=benchmarkMode;
@@ -2094,6 +2170,7 @@ try{
   restartHole({restore:true});
   resize();
   monitor?.mark('Course initialization',initStart);
+  progress(3,'Setting up the first view…');
   if(benchmarkMode)await setupBenchmark();
   monitor?.mark('Game ready for input',0);
   quality.reset(performance.now());
