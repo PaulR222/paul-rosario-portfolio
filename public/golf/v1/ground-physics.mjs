@@ -95,8 +95,9 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
   let canopyHit=false;
   const canopiesHit=new Set();
 
-  function startBall(x,z,{vx,vy,vz},spin,restitution) {
-    const y=ground(hole,x,z)+radius;
+  function startBall(shot,{vx,vy,vz},spin,restitution) {
+    const {x,z,startY}=shot;
+    const y=startY+radius;
     ball.setRestitution(restitution);
     ball.setRestitutionCombineRule(restitution===0?Rapier.CoefficientCombineRule.Min:Rapier.CoefficientCombineRule.Average);
     // Flush contacts while the ball is disabled. Otherwise a previous trunk
@@ -122,14 +123,14 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
     // Level-green launch speed in m/s, calibrated against the 120 Hz solver.
     // The linear term compensates for stronger braking at higher speeds.
     const speed=(.55*Math.sqrt(shot.puttFeet)+.0363*shot.puttFeet)*shot.lieFactor;
-    startBall(shot.x,shot.z,{
+    startBall(shot,{
       vx:Math.cos(shot.heading)*speed,vy:0,vz:Math.sin(shot.heading)*speed,
     },1,.12);
   }
 
   function startFlight(shot) {
     const launch=flightVelocity(shot,0);
-    startBall(shot.x,shot.z,{vx:launch.vx*metresPerUnit,vy:launch.vy*metresPerUnit,vz:launch.vz*metresPerUnit},0,.12);
+    startBall(shot,{vx:launch.vx*metresPerUnit,vy:launch.vy*metresPerUnit,vz:launch.vz*metresPerUnit},0,.12);
     body.setAngvel({x:-launch.vz*10,y:0,z:launch.vx*10},true);
     flight={shot,age:0,deflected:false};
   }

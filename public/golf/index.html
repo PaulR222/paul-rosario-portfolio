@@ -81,6 +81,18 @@ canvas[data-aiming],canvas[data-orbiting]{cursor:grabbing}
 #map{display:block;width:100%;height:auto;aspect-ratio:260/360}
 #map-yardage{display:block;border-top:1px solid #72917a;padding:5px 2px;font-size:.72rem;font-variant-numeric:tabular-nums}
 .club-control{display:grid;gap:5px;margin:10px 0}
+#tee-control{margin:10px 0;padding:0;border:0;min-width:0}
+#tee-control legend{width:100%;padding:0;margin-bottom:5px}
+#tee-launch{float:right;color:var(--muted);font-size:.76rem;font-variant-numeric:tabular-nums}
+.tee-options{display:flex;gap:3px;padding:3px;border:1px solid var(--line);background:#162e24;border-radius:8px}
+.tee-options label{position:relative;flex:1;cursor:pointer}
+.tee-options input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
+.tee-options span{display:flex;gap:6px;align-items:center;justify-content:center;min-height:34px;font-size:.78rem;font-weight:600;border-radius:5px}
+.tee-options input:checked+span{background:var(--lime);color:#152924}
+.tee-options input:focus-visible+span{outline:2px solid #fff;outline-offset:1px}
+.tee-options input:disabled+span{opacity:.65}
+.tee-options span::before{content:"";width:9px;height:16px;background:radial-gradient(circle at 50% 4px,currentColor 3.5px,transparent 4px) center bottom / 100% var(--height) no-repeat,linear-gradient(currentColor,currentColor) center bottom / 2px var(--height) no-repeat}
+@media(pointer:coarse){.tee-options span{min-height:40px}}
 .lie-penalty{color:#d9efac;font-variant-numeric:tabular-nums}
 .attribution{margin-top:16px;color:var(--muted);font-size:.68rem}
 .attribution a{color:inherit}
@@ -263,6 +275,14 @@ dialog button{width:100%}
         <div><dt>Lie penalty</dt><dd id="lie-strength" class="lie-penalty" title="Percentage taken off the selected club’s shot because of the lie."></dd></div>
       </dl>
       <label class="club-control"><span class="label">Club</span><select id="club"></select></label>
+      <fieldset id="tee-control" hidden>
+        <legend><span class="label">Tee height</span><output id="tee-launch"></output></legend>
+        <div class="tee-options">
+          <label><input type="radio" name="tee-height" value="-1"><span style="--height:9px">Low</span></label>
+          <label><input type="radio" name="tee-height" value="0" checked><span style="--height:12px">Mid</span></label>
+          <label><input type="radio" name="tee-height" value="1"><span style="--height:16px">High</span></label>
+        </div>
+      </fieldset>
       <p id="message" role="status">Pull down on the course, then swipe up and release to hit.</p>
       <div class="score-buttons">
         <button id="view-scorecard" type="button">View scorecard</button>

@@ -142,6 +142,21 @@ function sampleHeight(hole,x,z) {
   return blend(a,b,v-iz);
 }
 
+// Firethorn's elevation grid climbs almost five metres along the tee box.
+// Extend the level front of the box back to the markers, feathering the edges
+// into the hillside before building either the visual or collision mesh.
+function firethornTee() {
+  const [tx,tz]=hole.tee;
+  const front=tz-20/yardsPerUnit;
+  const level=sampleHeight(hole,tx,front);
+  return (x,z,height)=>{
+    const yards=Math.hypot(x-tx,z-clamp(z,front,tz))*yardsPerUnit;
+    const t=clamp((yards-4)/15,0,1);
+    return blend(level,height,t*t*(3-2*t));
+  };
+}
+const levelTee=hole.number===15?firethornTee():null;
+
 // Ground contact uses the same triangles as the rendered terrain.
 const terrainVertices=new Float32Array(heights.length);
 let lowestTerrainVertex=Infinity;
@@ -149,7 +164,8 @@ for(let row=0;row<hole.elevationHeight;row++){
   for(let col=0;col<hole.elevationWidth;col++){
     const x=(col/(hole.elevationWidth-1)-.5)*hole.width;
     const z=(row/(hole.elevationHeight-1)-.5)*hole.length;
-    const height=sampleHeight(hole,x,z);
+    let height=sampleHeight(hole,x,z);
+    if(levelTee)height=levelTee(x,z,height);
     terrainVertices[row*hole.elevationWidth+col]=height;
     lowestTerrainVertex=Math.min(lowestTerrainVertex,height);
   }
@@ -221,13 +237,32 @@ export function lieAdjustment(lie,club) {
   return percent===0?'':(percent<0?'−':'+')+Math.abs(percent)+'%';
 }
 
-export function makeShot(hole,club,start,heading,power,curve=0) {
+// Only the actual teeing spot allows a tee, including a replay after a penalty.
+// Heights use the same 2x display scale as the ball. Irons sit closer to the turf.
+export function teeSetup(hole,club,start,level=0) {
+  if(!club.flight||start.x!==hole.tee[0]||start.z!==hole.tee[1])return null;
+  const driver=club.label==='DR';
+  const wood=club.group==='Driver and woods'||club.group==='Hybrids';
+  const step=driver ? 4 : wood ? 3 : 2;
+  const midHeight=driver ? .048 : wood ? .032 : .020;
+  const setting=clamp(level,-1,1);
+  return {
+    height:midHeight*(1+setting*.7)/metresPerUnit,
+    launch:club.launch+setting*step,
+    // Keep rated carry, trading a faster, running shot for more time aloft.
+    timeScale:1+setting*step*.0225,
+  };
+}
+
+export function makeShot(hole,club,start,heading,power,curve=0,teeLevel=0) {
+  const tee=teeSetup(hole,club,start,teeLevel);
+  const timeScale=tee?.timeScale??1;
   const lie=surface(hole,start.x,start.z);
   const lieFactor=lieStrength(lie,club);
   const direction={x:Math.cos(heading),z:Math.sin(heading)};
   const carry=baseCarry(club,power)/yardsPerUnit*lieFactor;
-  const launchRise=(1+carryEase)*carry*Math.tan(club.launch*Math.PI/180);
-  const flightTime=club.flight*(.52+.48*power);
+  const launchRise=(1+carryEase)*carry*Math.tan((tee?.launch??club.launch)*Math.PI/180);
+  const flightTime=club.flight*(.52+.48*power)*timeScale;
   const duration=flightTime*flightPace;
   const windFactor=flightTime*power*.43;
   // Approximate Magnus lift by turning the air-relative velocity, keeping
@@ -240,11 +275,11 @@ export function makeShot(hole,club,start,heading,power,curve=0) {
   const endZ=start.z+offset.z;
   const puttFeet=club.flight?0:basePuttFeet(power);
   // The classic solver has constant deceleration on a level green.
-  const rollSpeed=club.flight?club.roll*power**1.17*rollPace
+  const rollSpeed=club.flight?club.roll*power**1.17*rollPace/timeScale
     :Math.sqrt(2*rollingResistance('green')*puttFeet/(3*yardsPerUnit));
   return {
     x:start.x,z:start.z,endX,endZ,
-    startY:ground(hole,start.x,start.z),
+    startY:ground(hole,start.x,start.z)+(tee?.height??0),
     endY:ground(hole,endX,endZ),
     ...path,launchRise,puttFeet,lieFactor,
     airGravity:duration>0?(2+descentBias)*launchRise/duration**2:0,

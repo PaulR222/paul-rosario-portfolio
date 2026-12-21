@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import { hole, terrainTiming, aerialData, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, suggestedClub, lieAdjustment, basePuttFeet, baseCarry, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
+import { hole, terrainTiming, aerialData, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, suggestedClub, lieAdjustment, basePuttFeet, baseCarry, teeSetup, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
 import { frontNine, backNine, courseHoles, matchSummary, readRound, roundUrl } from './front-nine.mjs';
 import { aimStep, beginStrike, fullPullPixels, releaseWindowMs, shotLabel, swipeShot } from './swing.mjs';
 import { makeCup } from './cup-physics.mjs';
@@ -109,6 +109,9 @@ for(const view of Object.values(mapViews))view.width=view.depth*minimap.width/mi
 const state={x:0,z:0,vx:0,vz:0};
 let renderer, course, terrainMesh, cupLiner, cupFloor, ballMesh, shadow, flag, groundMaterial, grass;
 let strokes=0, clubIndex=0;
+let teeMesh, teeHeight=0;
+const teeControl=$('tee-control');
+const teeLevel=()=>Number(teeControl.querySelector('input:checked').value);
 const scorecardKey='landing-spot-front-nine-scorecard-v1';
 let scorecard={};
 try {
@@ -327,6 +330,10 @@ function buildTerrain() {
   mesh(course,terrainView.geometry,groundMaterial,0,0,0).receiveShadow=true;
 
   const [tx,tz]=hole.tee;
+  // A single reusable shaft with a flared cup. The base stays on the turf.
+  const teeProfile=[[.10,0],[.13,.68],[.22,.89],[.39,1.06],[.27,1.06],[0,1]];
+  const teeShape=new THREE.LatheGeometry(teeProfile.map(([r,y])=>new THREE.Vector2(r*visibleBallRadius,y)),16);
+  teeMesh=mesh(course,teeShape,cream,tx,ground(hole,tx,tz),tz);
   const markerRadius=.05/metresPerUnit,markerHeight=.07/metresPerUnit;
   for(const x of [tx-.21,tx+.21]){
     mesh(course,new THREE.CylinderGeometry(markerRadius*.86,markerRadius,markerHeight,12),cream,x,ground(hole,x,tz)+markerHeight/2,tz+.04).castShadow=true;
@@ -737,7 +744,7 @@ async function buildMap(view) {
   const target=new THREE.WebGLRenderTarget(view.pixelWidth,view.pixelHeight,{colorSpace:THREE.SRGBColorSpace});
   const pixels=new Uint8Array(view.pixelWidth*view.pixelHeight*4);
   const greenView=view.kind==='green';
-  const overlays=[golfer.root,windStreaks,ballMesh,shadow,trail,grass.group,...(greenView?[treeMeshes.trunks,...treeMeshes.bands]:[])].filter(Boolean);
+  const overlays=[golfer.root,windStreaks,ballMesh,teeMesh,shadow,trail,grass.group,...(greenView?[treeMeshes.trunks,...treeMeshes.bands]:[])].filter(Boolean);
   const visibility=overlays.map(object=>object.visible);
   const obscuringTrees=treeMeshes.hiddenTrunks.flatMap((trunk,i)=>{
     const crown=treeMeshes.hiddenCrowns[i];
@@ -932,6 +939,23 @@ $('card-next').addEventListener('click',()=>{
   location.assign(roundUrl(options,matchScores?{scores:[...matchScores,strokes]}:{number:hole.number+1}));
 });
 
+function lockShotControls(locked) {
+  $('club').disabled=locked;
+  teeControl.disabled=locked;
+}
+
+function updateTee() {
+  const addressing=phase==='ready'||phase==='swing';
+  const tee=addressing?teeSetup(hole,clubs[clubIndex],state,teeLevel()):null;
+  teeHeight=tee?.height??0;
+  teeControl.hidden=!tee;
+  teeMesh.visible=Boolean(tee);
+  if(tee){
+    teeMesh.scale.y=teeHeight;
+    $('tee-launch').textContent=tee.launch+'° launch';
+  }
+}
+
 function updatePanel() {
   speedHint.hidden=phase!=='flight'&&phase!=='rolling';
   if(speedHint.hidden)resetSpeed();
@@ -946,7 +970,8 @@ function updatePanel() {
   $('course-wind-value').textContent=windLabel;
   $("course-wind-direction").hidden=!windX&&!windZ;
   $('club').value=String(clubIndex);
-  $('club').disabled=phase!=='ready'||Boolean(drag)||charging;
+  lockShotControls(phase!=='ready'||Boolean(drag)||charging);
+  updateTee();
   if(phase==='ready'&&rapier)prepareGroundPhysics();
 }
 
@@ -988,6 +1013,7 @@ function restartHole({restore=false}={}) {
   [state.x,state.z]=practicePutting?[hole.cup[0]-.22,hole.cup[1]-.22]:hole.tee;
   state.vx=state.vz=0;
   strokes=0;
+  teeControl.querySelector('input[value="0"]').checked=true;
   accumulated=0;
   phase='ready';
   if(saved&&Number.isSafeInteger(saved.strokes)&&saved.strokes>0&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)&&Math.abs(saved.x)<=hole.width/2&&Math.abs(saved.z)<=hole.length/2){
@@ -1114,7 +1140,7 @@ function cancelAim() {
   delete canvas.dataset.aiming;
   clearSwipe();
   setPower(0);
-  $('club').disabled=phase!=='ready';
+  lockShotControls(phase!=='ready');
 }
 
 function shoot(direction,curve=0) {
@@ -1135,8 +1161,8 @@ function shoot(direction,curve=0) {
   origin={x:state.x,z:state.z};
   const club=clubs[clubIndex];
   const putt=!club.flight;
-  swing={club,direction,age:0,contact:putt?.16:.25,end:putt?.44:.84,power};
-  shot=makeShot(hole,club,state,direction,power,curve);
+  swing={club,direction,teeHeight,age:0,contact:putt?.16:.25,end:putt?.44:.84,power};
+  shot=makeShot(hole,club,state,direction,power,curve,teeLevel());
   shotYardage=club.flight?estimatedYards(hole,shot):0;
   phase='swing';
   $('message').textContent=putt?'Putting…':'Swinging…';
@@ -1196,7 +1222,7 @@ function drawGolfer() {
   }
   golfer.pose({
     x:position.x,y:bodyGround,z:position.z,direction,club,sweep,
-    ballHeight:(ballGround-bodyGround+visibleBallRadius)/golferScale,
+    ballHeight:(ballGround-bodyGround+visibleBallRadius+(finishing?swing.teeHeight:teeHeight))/golferScale,
     ballRadius:visibleBallRadius/golferScale,
   });
 }
@@ -1289,7 +1315,7 @@ canvas.addEventListener('pointerdown',event=>{
     fullPull:fullPullPixels(rect.height,rect.bottom-event.clientY),
     strike:null,moved:false,
   };
-  $('club').disabled=true;
+  lockShotControls(true);
   $('message').textContent=`Adjust distance, then swipe up and release within ${releaseWindowMs/1000} seconds.`;
 });
 canvas.addEventListener('contextmenu',event=>event.preventDefault());
@@ -1452,7 +1478,7 @@ canvas.addEventListener('keydown',event=>{
     event.preventDefault();
     if(!event.repeat){
       charging=true;
-      $('club').disabled=true;
+      lockShotControls(true);
       setPower(.044);
     }
   }
@@ -1570,7 +1596,9 @@ function view(dt) {
   const aspect=canvas.clientWidth/canvas.clientHeight;
   if(cameraMode==='follow'){
     if((drag||charging)&&!cameraDirty)return;
-    const lift=Math.max(0,ballMesh.position.y-ground(hole,state.x,state.z)-visibleBallRadius);
+    // Hold the camera steady as the player moves the ball up and down.
+    const focusY=ballMesh.position.y-teeHeight;
+    const lift=Math.max(0,focusY-ground(hole,state.x,state.z)-visibleBallRadius);
     const usingPutter=phase==='ready'?!clubs[clubIndex].flight:shot?.duration===0;
     const putting=usingPutter&&surface(hole,state.x,state.z)==='green';
     const tracking=!putting&&(phase==='flight'||phase==='rolling'||phase==='sinking');
@@ -1592,7 +1620,7 @@ function view(dt) {
     }
     const cameraY=Math.max(orbitFloor+.075,ground(hole,state.x,state.z)+eyeHeight+lift*.83);
     cameraPosition.set(cameraX,cameraY,cameraZ);
-    cameraLook.set(state.x+headingX*ahead,ballMesh.position.y+(tracking?.09:putting?.022:.052),state.z+headingZ*ahead);
+    cameraLook.set(state.x+headingX*ahead,focusY+(tracking?.09:putting?.022:.052),state.z+headingZ*ahead);
     // Leave room for a curved shot to move across the screen instead of
     // locking the ball to the centre. Bound the framing shift on narrow screens.
     if(tracking&&shot?.turn){
@@ -1982,7 +2010,7 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   if(elapsed>0&&(phase==='flight'||phase==='rolling'||phase==='sinking')){
     height=monitor&&!groundPhysicsRunning?monitor.physics(()=>advance(elapsed),phase==='flight'):advance(elapsed);
   }
-  height??=ground(hole,state.x,state.z)+ballRadius;
+  height??=ground(hole,state.x,state.z)+ballRadius+teeHeight;
   monitor?.end();
   if(benchmarkWatch)benchmarkWatch.sample(state,height,phase,shotAge);
   if(!renderFrame)return;
@@ -2196,6 +2224,7 @@ try{
     }
     clubOptions.get(club.group).append(new Option(club.name+(club.carry?' · '+club.carry+' yd carry':''),i));
   }
+  teeControl.addEventListener('change',updateTee);
   $('club').addEventListener('change',()=>{clubIndex=Number($('club').value);updatePanel();});
   $('restart').addEventListener('click',()=>restartHole());
   if(!matchScores)$('play-again').addEventListener('click',()=>restartHole());
