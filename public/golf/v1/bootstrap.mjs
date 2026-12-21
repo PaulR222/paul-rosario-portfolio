@@ -36,7 +36,8 @@ async function startRound(){
   const slow=setTimeout(()=>{
     if(!loading.hidden)document.getElementById('load-status').textContent='Still preparing the course…';
   },12000);
-  const modules=['./game.mjs','./vendor/three.module.min.js','./vendor/three.core.min.js'];
+  const game='./game.mjs?v=dispersion-1';
+  const modules=[game,'./vendor/three.module.min.js','./vendor/three.core.min.js'];
   if(options.get('physics')!=='classic')modules.push('./vendor/rapier-0.19.3.mjs');
   for(const file of modules){
     const link=document.createElement('link');
@@ -47,7 +48,7 @@ async function startRound(){
   try{
     number=readRound(options).number;
     document.getElementById('load-hole').textContent='Hole '+number+' · '+courseHoles[number-1].name;
-    await Promise.all([import('./course.mjs'),import('./game.mjs')]);
+    await Promise.all([import('./course.mjs'),import(game)]);
   }catch(error){
     console.error(error);
     message.textContent='The course couldn’t load. Check your connection and retry.';

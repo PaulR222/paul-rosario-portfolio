@@ -54,6 +54,17 @@ export function swipeShot(drag,x,y,airborne){
   return {direction:angle,curve:strength===0?0:Math.sign(tilt)*strength};
 }
 
+// Maximum sideways miss as a fraction of carry, before wind and ground contact.
+const spread={tee:.012,fairway:.015,firstCut:.020,rough:.025,tallRough:.033,sand:.040,green:.012};
+
+export function launchHeading(aim,lie,airborne,random=Math.random){
+  if(!airborne)return aim;
+  // Sample once per swing. A triangular distribution favors the intended line
+  // equally on either side. Rotate the launch direction without changing spin.
+  const miss=(random()-random())*(spread[lie]??spread.fairway);
+  return aim+Math.asin(miss);
+}
+
 // Describe the input at release, before wind, terrain or collisions.
 export function shotLabel({curve,direction},aim,airborne){
   if(!airborne){

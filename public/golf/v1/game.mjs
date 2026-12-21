@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { hole, terrainTiming, aerialData, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, suggestedClub, lieAdjustment, basePuttFeet, baseCarry, teeSetup, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
 import { frontNine, backNine, courseHoles, matchSummary, readRound, roundUrl } from './front-nine.mjs';
-import { aimStep, beginStrike, fullPullPixels, releaseWindowMs, shotLabel, swipeShot } from './swing.mjs';
+import { aimStep, beginStrike, fullPullPixels, launchHeading, releaseWindowMs, shotLabel, swipeShot } from './swing.mjs?v=dispersion-1';
 import { makeCup } from './cup-physics.mjs';
 import { cutCup } from './cup-geometry.mjs';
 import { elevationColors } from './green-contours.mjs';
@@ -1206,7 +1206,8 @@ function shoot(direction,curve=0) {
   const club=clubs[clubIndex];
   const putt=!club.flight;
   swing={club,direction,teeHeight,age:0,contact:putt?.16:.25,end:putt?.44:.84,power};
-  shot=makeShot(hole,club,state,direction,power,curve,teeLevel());
+  const heading=benchmarkMode?direction:launchHeading(direction,surface(hole,state.x,state.z),club.flight);
+  shot=makeShot(hole,club,state,heading,power,curve,teeLevel());
   shotYardage=club.flight?estimatedYards(hole,shot):0;
   phase='swing';
   $('message').textContent=putt?'Putting…':'Swinging…';
