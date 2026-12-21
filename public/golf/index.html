@@ -198,6 +198,7 @@ dialog button{width:100%}
 #scorecard-body .score-row>*,#match-scorecard tr>:nth-child(3){background:#c9e1aa;color:#152e24;font-weight:750;font-variant-numeric:tabular-nums}
 #scorecard-body .score-row>.current-hole{background:#ffdb87;box-shadow:inset 0 0 0 1px #fff0c1}
 </style>
+<link rel="stylesheet" href="/golf/v1/bag.css">
 </head>
 <body>
 <div class="golf-menu">
@@ -233,7 +234,8 @@ dialog button{width:100%}
       <p id="graphics-description"></p>
     </details>
     <p id="match-status" hidden></p>
-    <header><button id="center-camera" type="button" title="Center the view behind the shot line">Center</button><button id="sound" type="button" aria-pressed="true">Sound on</button><button id="restart" type="button">Restart hole</button>
+    <header><button type="button" id="open-bag" aria-haspopup="dialog" disabled>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 10h12l-1 12H7zM9 10 7 3H3v2h4m5 5V2h4v2h-4m3 6 3-5h3v2h-4M7 15h10"/></svg>Bag</button><button id="center-camera" type="button" title="Center the view behind the shot line">Center</button><button id="sound" type="button" aria-pressed="true">Sound on</button><button id="restart" type="button">Restart hole</button>
       <button id="expand-course" type="button" aria-controls="shot-panel" aria-expanded="true" title="Hide shot panel" aria-label="Hide shot panel">
         <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="2.5" width="17" height="15" rx="2"/><path d="M13 3v14M6 7l3 3-3 3"/></svg>
       </button>
@@ -294,6 +296,35 @@ dialog button{width:100%}
 </div>
 <footer class="attribution">Aerial imagery and elevation by <a href="https://www.usgs.gov/the-national-map-data-delivery/gis-data-download">USDA/USGS</a>. Course outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Golf recordings by <a href="https://freesound.org/people/laurent/sounds/59297/">laurent</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, trimmed), <a href="https://freesound.org/people/Mikes-MultiMedia/sounds/402994/">Mikes-MultiMedia</a> <a href="https://freesound.org/people/lmbubec/sounds/119451/">lmbubec</a> and <a href="https://freesound.org/people/inbeeld/sounds/21878/">inbeeld</a> (CC0), and <a href="https://freesound.org/people/Bluesy1905/sounds/349322/">Bluesy1905, HSN golf chip.wav</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, trimmed, filtered, and normalized).</footer>
 </main>
+<dialog id="bag" aria-labelledby="bag-title">
+  <div class="bag-header">
+    <svg width="32" height="40" viewBox="0 0 32 40" aria-hidden="true"><ellipse cx="15" cy="33" rx="13" ry="4" fill="none" stroke="#d9efac" stroke-width="1.5"/><path d="M14 33V3" stroke="#fff4cf" stroke-width="2"/><path fill="#ff8c60" d="M15 3 31 9 15 16Z"/></svg>
+    <div><div class="label" id="bag-hole"></div><h2 id="bag-title"></h2></div>
+    <div id="bag-situation"></div>
+    <button id="bag-close" type="button" title="Return to the course" aria-label="Close bag">×</button>
+  </div>
+  <div class="bag-body">
+    <div id="bag-view">
+      <canvas id="bag-scene" aria-label="Choose a club from the back of the cart, or use the adjacent club list"></canvas>
+      <div id="bag-caption"><span class="label" id="bag-caption-label">Selected club</span><strong id="bag-name"></strong><span id="bag-range"></span></div>
+    </div>
+    <section id="bag-rack" aria-label="Club selection">
+      <div id="bag-clubs"></div>
+      <div id="bag-tee"></div>
+    </section>
+    <section id="bag-plan" aria-label="Shot planner">
+      <div class="bag-map-frame">
+        <canvas id="bag-map" width="520" height="720" tabindex="0" aria-label="Target map. Tap to aim or use arrow keys to move the target. Delete clears it."></canvas>
+        <button id="bag-clear" type="button" hidden>Clear ×</button>
+      </div>
+      <div id="bag-measure" aria-live="polite"></div>
+    </section>
+  </div>
+  <div class="bag-footer">
+    <label><input type="checkbox" id="auto-bag" checked>Open before each shot</label>
+    <button id="bag-use" type="button" class="primary" autofocus>Use driver</button>
+  </div>
+</dialog>
 <dialog id="scorecard-dialog" aria-labelledby="scorecard-title">
   <h2 id="scorecard-title">Augusta National · 18 holes</h2>
   <div class="scorecard-scroll" tabindex="0" aria-label="Scrollable scorecard"><table class="scorecard-table" aria-label="18-hole scorecard"><tbody id="scorecard-body"></tbody></table></div>

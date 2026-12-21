@@ -1,3 +1,4 @@
+import {headSize,makeClubHead} from './club-models.mjs';
 import * as THREE from './vendor/three.module.min.js';
 
 const vector=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -24,7 +25,6 @@ export function makeGolfer(metresPerUnit) {
   const hair=material('#5c3b30');
   const steel=material('#bfcbd1');
   const graphite=material('#253340');
-  const clubFace=material('#536370');
 
   function mesh(parent,geometry,finish,x=0,y=0,z=0){
     const item=new THREE.Mesh(geometry,finish);
@@ -88,13 +88,7 @@ export function makeGolfer(metresPerUnit) {
   actor.add(clubHead);
   const headScale=1.6/metresPerRigUnit;
   clubHead.scale.setScalar(headScale);
-  const woods=oval(clubHead,graphite,0,0,0,.061,.030,.050);
-  const iron=new THREE.Group();
-  clubHead.add(iron);
-  mesh(iron,new THREE.BoxGeometry(.082,.043,.022),steel);
-  mesh(iron,new THREE.BoxGeometry(.076,.035,.003),clubFace,0,.003,-.012);
-  const putter=mesh(clubHead,new THREE.BoxGeometry(.105,.026,.058),graphite);
-  const putterLine=mesh(clubHead,new THREE.BoxGeometry(.004,.001,.043),cream,0,.0135,0);
+  const heads=new Map();
   const shoulders=new THREE.Vector3();
   const hand=new THREE.Vector3();
   const elbow=new THREE.Vector3();
@@ -108,18 +102,19 @@ export function makeGolfer(metresPerUnit) {
 
   function equip(club){
     if(selected===club)return;
+    if(selected)heads.get(selected).visible=false;
     selected=club;
-    const isWood=club.group==='Driver and woods'||club.group==='Hybrids';
-    const isPutter=club.label==='PT';
-    woods.visible=isWood;
-    iron.visible=!isWood&&!isPutter;
-    putter.visible=putterLine.visible=isPutter;
-    woods.scale.set(club.label==='DR'?.061:.049,club.label==='DR'?.030:.021,club.label==='DR'?.050:.036);
-    const loft=club.loft*Math.PI/180;
-    iron.rotation.x=loft;
-    headHalfHeight=isWood?woods.scale.y:isPutter?.013:.0215*Math.cos(loft)+.012*Math.sin(loft);
-    headHalfDepth=isWood?woods.scale.z:isPutter?.029:.0215*Math.sin(loft)+.0135*Math.cos(loft);
-    hoselOffset=isWood?.041:isPutter?.038:.031;
+    if(!heads.has(club)){
+      const model=makeClubHead(club);
+      heads.set(club,model);
+      clubHead.add(model);
+    }
+    heads.get(club).visible=true;
+    const [width,height,depth]=headSize(club);
+    const loft=club.group==='Irons'||club.group==='Wedges'?club.loft*Math.PI/180:0;
+    headHalfHeight=(height*Math.cos(loft)+depth*Math.sin(loft))/2;
+    headHalfDepth=(depth*Math.cos(loft)+height*Math.sin(loft))/2;
+    hoselOffset=width*.37;
     shaftLength=(clubInches[club.label]*.0254-headHalfHeight*1.5)*1.12/metresPerRigUnit;
   }
 

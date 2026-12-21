@@ -8,6 +8,7 @@ import { elevationColors } from './green-contours.mjs';
 import { loadRapier, makeGroundPhysics } from './ground-physics.mjs';
 import { golfAudio } from './sound.mjs';
 import { makeGolfer } from './golfer.mjs';
+import { createBag } from './bag.mjs';
 import { makeGrass } from './grass.mjs';
 import { firstTreeHit, intersectTree, treeVelocity } from './tree-physics.mjs';
 import { chooseGraphics, createQuality, pixelRatio } from './graphics-quality.mjs';
@@ -48,7 +49,7 @@ const minimap=$('map');
 const map=minimap.getContext('2d');
 let turfPreview;
 let mapPaintKey='';
-const mapCache=createMinimapCache(buildMap,()=>{mapPaintKey='';},(name,start)=>monitor?.mark(name,start),
+const mapCache=createMinimapCache(buildMap,()=>{mapPaintKey='';scheduleFrame();},(name,start)=>monitor?.mark(name,start),
   ()=>!document.hidden&&!contextLost);
 let courseReuses=0, shadowDisposals=0;
 let contextLost=false, frameRequest=0, recoveryTimer;
@@ -820,6 +821,12 @@ function drawMap(pinDistance,onGreen) {
       map.restore();
     }
   }
+  // Reuse the real overhead raster before drawing the small HUD markers.
+  if(plannerBase.dataset.key!==key+Boolean(image)){
+    plannerBase.getContext('2d').drawImage(minimap,0,0);
+    plannerBase.dataset.key=key+Boolean(image);
+    planner.setMap(plannerBase,view);
+  }
   const [x,z]=mapPoint(state.x,state.z);
   if(aiming){
     const club=clubs[clubIndex];
@@ -901,8 +908,8 @@ function resetHeading() {
   }else aimAt(...hole.cup);
 }
 
-function lieLabel(lie) {
-  return isFringe(lie,yardsToGreen(hole,state.x,state.z))?'Fringe':labels[lie];
+function lieLabel(lie,x=state.x,z=state.z) {
+  return isFringe(lie,yardsToGreen(hole,x,z))?'Fringe':labels[lie];
 }
 
 const speedHint=$('shot-speed');
@@ -939,7 +946,34 @@ $('card-next').addEventListener('click',()=>{
   location.assign(roundUrl(options,matchScores?{scores:[...matchScores,strokes]}:{number:hole.number+1}));
 });
 
+let showBagNextFrame=false;
+const plannerBase=document.createElement('canvas');
+plannerBase.width=minimap.width;
+plannerBase.height=minimap.height;
+const planner=createBag({
+  state,teeControl,lieLabel,
+  choose(index){clubIndex=index;updatePanel();},
+  aim(x,z){aimAt(x,z);orbitYaw=0;},
+  focusCourse(){
+    canvas.focus({preventScroll:true});
+    cameraDirty=snapCamera=true;
+    previousTime=undefined;
+    wakeView();
+    scheduleFrame();
+  },
+});
+
+function openBag(){
+  if(phase!=='ready'||charging||drag||contextLost||document.querySelector('dialog[open]'))return;
+  turnKey=null;
+  stopOrbit();
+  const lie=surface(hole,state.x,state.z);
+  planner.show(clubIndex,angle,strokes+1,lieLabel(lie),lieAdjustment(lie,clubs[clubIndex]));
+}
+$('open-bag').onclick=openBag;
+
 function lockShotControls(locked) {
+  $('open-bag').disabled=locked;
   $('club').disabled=locked;
   teeControl.disabled=locked;
 }
@@ -1027,6 +1061,7 @@ function restartHole({restore=false}={}) {
   resetHeading();
   updatePanel();
   snapCamera=cameraDirty=true;
+  showBagNextFrame=phase==='ready';
   monitor?.mark(restore?'Initial hole setup':'Hole restart',start);
   $('message').textContent=phase==='holed'?'Hole complete. View the scorecard or choose another hole.':'Pull down on the course, then swipe up and release to hit.';
 }
@@ -1241,6 +1276,7 @@ function finishShot(note) {
   if(cameraMode==='follow')snapCamera=true;
   setPower(0);
   updatePanel();
+  showBagNextFrame=true;
   $('message').textContent=treeNotice?treeNotice+' '+note:note;
   treeNotice='';
   deflected=null;
@@ -1988,6 +2024,11 @@ function frame(now, renderFrame=true, scheduleNext=true) {
     return;
   }
   if(renderFrame&&(contextLost||document.hidden))return;
+  // Keep the course still behind the cart. A pending map may finish while open.
+  if(planner.open){
+    drawMap(formatShotDistance(gap(state.x,state.z,hole.cup)*yardsPerUnit),surface(hole,state.x,state.z)==='green');
+    return;
+  }
   const cpuStart=renderFrame?performance.now():0;
   if(renderFrame)monitor?.beginFrame(now);
   const dt=Math.min(.070,(now-(previousTime??now))/1000);
@@ -2079,6 +2120,10 @@ function frame(now, renderFrame=true, scheduleNext=true) {
     $('course-loading').hidden=true;
     if(!debugPerformance&&!practicePutting)warmNext(hole.number);
   }
+  if(showBagNextFrame){
+    showBagNextFrame=false;
+    if(!benchmarkMode&&planner.automatic)openBag();
+  }
   if(scheduleNext){
     quality.sample(now,{eligible:!benchmarkCourseViewPaused&&(debugPerformance||now-lastActivity<=2200),
       safe:phase==='ready'&&!drag&&!charging&&!orbitDrag,
@@ -2147,6 +2192,7 @@ try{
   canvas.addEventListener('webglcontextlost',event=>{
     event.preventDefault();
     contextLost=true;
+    if(planner.open)$('bag-close').click();
     canvas.inert=true;
     suspendFrame();
     mapCache.clear();
@@ -2175,6 +2221,7 @@ try{
     if(!event.persisted){
       mapCache.clear();
       resizeObserver?.disconnect();
+      planner.dispose();
       disposeHole();
     }
   });
@@ -2245,7 +2292,7 @@ try{
     $('green-contours').setAttribute('aria-pressed',String(next));
   });
   document.addEventListener('keydown',event=>{
-    if(event.key.toLowerCase()!=='v'||event.repeat||event.altKey||event.ctrlKey||event.metaKey||(event.target instanceof Element&&event.target.closest('input,select,textarea,[contenteditable="true"],dialog[open]')))return;
+    if(planner.open||event.key.toLowerCase()!=='v'||event.repeat||event.altKey||event.ctrlKey||event.metaKey||(event.target instanceof Element&&event.target.closest('input,select,textarea,[contenteditable="true"],dialog[open]')))return;
     event.preventDefault();
     $('green-contours').click();
   });
