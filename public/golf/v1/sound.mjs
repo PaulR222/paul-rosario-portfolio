@@ -1,12 +1,12 @@
-export function golfAudio() {
+export function golfAudio({persistent=true,muted=false}={}) {
   let context, master, noise;
   let recordings;
-  let enabled=true;
-  try { enabled=localStorage.getItem('landing-spot-sound')!=='off'; } catch { /* Storage is optional. */ }
+  let enabled=!muted;
+  try { if(persistent)enabled=localStorage.getItem('landing-spot-sound')!=='off'; } catch { /* Storage is optional. */ }
   let sources;
   function loadSources(){
     return new Map(['drive','strike','chip','putt','cup'].map(name=>[
-      name,fetch(new URL('./audio/'+name+'.wav'+(name==='cup'?'?v=long-roll':''),import.meta.url))
+      name,fetch(new URL('./audio/'+name+'.wav',import.meta.url))
         .then(response=>response.ok?response.arrayBuffer():null)
         .catch(()=>null),
     ]));
@@ -67,7 +67,7 @@ export function golfAudio() {
     unlock,
     toggle(){
       enabled=!enabled;
-      try {localStorage.setItem('landing-spot-sound',enabled?'on':'off');} catch { /* Storage is optional. */ }
+      try {if(persistent)localStorage.setItem('landing-spot-sound',enabled?'on':'off');} catch { /* Storage is optional. */ }
       if(enabled)unlock();
       if(master)master.gain.setTargetAtTime(enabled ? .49 : 0,context.currentTime,.018);
       return enabled;

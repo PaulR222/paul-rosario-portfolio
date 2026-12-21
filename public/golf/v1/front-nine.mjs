@@ -10,6 +10,20 @@ export const frontNine = [
   {number:9,name:'Carolina Cherry',par:4,yards:460},
 ];
 
+export const backNine = [
+  {number:10,name:'Camellia',par:4,yards:495},
+  {number:11,name:'White Dogwood',par:4,yards:520},
+  {number:12,name:'Golden Bell',par:3,yards:155},
+  {number:13,name:'Azalea',par:5,yards:545},
+  {number:14,name:'Chinese Fir',par:4,yards:440},
+  {number:15,name:'Firethorn',par:5,yards:550},
+  {number:16,name:'Redbud',par:3,yards:170},
+  {number:17,name:'Nandina',par:4,yards:440},
+  {number:18,name:'Holly',par:4,yards:465},
+];
+
+export const courseHoles = [...frontNine,...backNine];
+
 export function readRound(options) {
   if(options.get('mode')==='match'&&options.get('practice')!=='putting'){
     const recorded=(options.get('scores')??'').split(',').filter(Boolean).map(Number);
@@ -21,7 +35,7 @@ export function readRound(options) {
     return {number:scores.length+1,scores};
   }
   const number=Number(options.get('hole'));
-  return {number:frontNine.some(hole=>hole.number===number)?number:1,scores:null};
+  return {number:courseHoles.some(hole=>hole.number===number)?number:1,scores:null};
 }
 
 export function roundUrl(options,{number,scores}) {

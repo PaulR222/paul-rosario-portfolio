@@ -53,7 +53,7 @@ export function estimatePuttYards(hole,shot) {
   return Math.hypot(x-shot.x,z-shot.z)*yardsPerUnit;
 }
 
-export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,radius,trees=[]) {
+export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,radius,trees=[],monitor) {
   const [cx,cz]=hole.cup;
   const base=ground(hole,cx,cz);
   const mouth=opening*metresPerUnit;
@@ -113,7 +113,7 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
   let stillTime=0;
   let rimHit=false;
   let trunkHit=false;
-  let pose, flight;
+  let pose, flight, lastImpact;
   let canopyHit=false;
   const canopiesHit=new Set();
 
@@ -124,6 +124,7 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
     body.setEnabled(true);
     body.resetForces(true);
     flight=null;
+    lastImpact=undefined;
     canopyHit=false;
     canopiesHit.clear();
     body.setTranslation({x:(x-cx)*metresPerUnit,y:(y-base)*metresPerUnit+.0004,z:(z-cz)*metresPerUnit},true);
@@ -162,7 +163,9 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
     const x=cx+(position.x+velocity.x*tick)/metresPerUnit;
     const z=cz+(position.z+velocity.z*tick)/metresPerUnit;
     const y=pose.y+velocity.y*tick/metresPerUnit;
+    monitor?.begin('Tree collision queries');
     const hit=firstTreeHit(trees,pose,{x,y,z},radius,canopiesHit,false);
+    monitor?.end();
     if(hit){
       canopiesHit.add(hit.tree.index);
       canopyHit=true;
@@ -238,7 +241,9 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
       ? world.castShape(position,body.rotation(),incoming,ball.shape,0,tick,true,
         undefined,undefined,ball,body,onlyGround)
       : null;
+    monitor?.begin('Rapier solver');
     world.step();
+    monitor?.end();
     const next=body.translation();
     const resolved=body.linvel();
     const distance=Math.hypot(next.x,next.z);
@@ -261,7 +266,10 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
       const impulse=(resolved.x-incoming.x)*normal.x+(resolved.y-incoming.y)*normal.y+(resolved.z-incoming.z)*normal.z;
       if(sign*impulse>.12)impactNormal={x:normal.x*sign,y:normal.y*sign,z:normal.z*sign};
     }
-    if(impactNormal)finishLanding(impactNormal,incoming,next,resolved);
+    if(impactNormal){
+      if(monitor)lastImpact={vx:incoming.x/metresPerUnit,vy:incoming.y/metresPerUnit,vz:incoming.z/metresPerUnit};
+      finishLanding(impactNormal,incoming,next,resolved);
+    }
     const nextVelocity=body.linvel();
     pose={x:cx+next.x/metresPerUnit,y:base+next.y/metresPerUnit,z:cz+next.z/metresPerUnit,
       vx:nextVelocity.x/metresPerUnit,vz:nextVelocity.z/metresPerUnit};
@@ -280,7 +288,10 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
   }
 
   return {
+    dispose:()=>world.free(),
     startPutt,startFlight,advance,
+    get lastImpact(){return lastImpact;},
+    diagnostics:()=>({bodies:world.bodies.len(),colliders:world.colliders.len()}),
     get canopyHit(){return canopyHit;},
     stop:()=>body.setEnabled(false),
     get pose(){return pose;},

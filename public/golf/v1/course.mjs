@@ -1,4 +1,4 @@
-import { frontNine, readRound } from './front-nine.mjs';
+import { courseHoles, readRound } from './front-nine.mjs';
 
 export const yardsPerUnit = 14;
 export const metresPerUnit = yardsPerUnit*.9144;
@@ -9,16 +9,21 @@ async function terrainFile(name) {
   return response;
 }
 
-const {number}=readRound(new URLSearchParams(globalThis.location?.search));
+const options=new URLSearchParams(globalThis.location?.search);
+const {number}=readRound(options);
+const diagnostics=options.get('debug')==='performance';
+const terrainStarted=diagnostics?performance.now():0;
 const terrainPrefix=number===7?'pampas':'hole-'+number;
 export const aerialUrl=new URL('./terrain/'+terrainPrefix+'-aerial.webp',import.meta.url);
 const [layout,heightFile,lieFile]=await Promise.all([
   terrainFile(terrainPrefix+'-layout.json'),terrainFile(terrainPrefix+'-heights.bin'),terrainFile(terrainPrefix+'-lies.bin'),
 ]);
+const terrainHeaders=diagnostics?performance.now():0;
 const [data,heights,lies]=await Promise.all([
   layout.json(),heightFile.arrayBuffer().then(bytes=>new Float32Array(bytes)),
   lieFile.arrayBuffer().then(bytes=>new Uint8Array(bytes)),
 ]);
+const terrainDecoded=diagnostics?performance.now():0;
 const surfaces=['tee','fairway','firstCut','rough','tallRough','green','sand','water'];
 const greenCode=surfaces.indexOf('green');
 const greenCellWidth=data.width/data.maskWidth;
@@ -38,9 +43,10 @@ for(let row=1;row<data.maskHeight-1;row++){
 }
 
 export const hole={
-  ...data,...frontNine[number-1],wind:[.8,-.6],
+  ...data,...courseHoles[number-1],wind:[.8,-.6],
   distance:Math.hypot(data.tee[0]-data.cup[0],data.tee[1]-data.cup[1]),
 };
+export const terrainTiming=diagnostics?{terrainStarted,terrainHeaders,terrainDecoded,greenReady:performance.now()}:null;
 
 // Club name, abbreviation, full carry (yards), flight time, loft, typical launch angle, and rollout speed.
 const clubGroups = [

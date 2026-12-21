@@ -50,9 +50,10 @@ export function makeGrass(compact) {
   const types=Object.fromEntries(Object.entries(grassTypes).map(([lie,[height,width,density,base,tip]])=>[
     lie,{height:height/metresPerUnit,width:width/metresPerUnit,density,base:new THREE.Color(base),tip:new THREE.Color(tip)},
   ]));
-  const cells=compact?30:40;
+  const fullCells=compact?30:40;
+  let cells=fullCells;
   const slots=Array.from({length:9},()=>{
-    const mesh=new THREE.InstancedMesh(geometry,material,cells*cells);
+    const mesh=new THREE.InstancedMesh(geometry,material,fullCells*fullCells);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.count=0;
     mesh.receiveShadow=true;
@@ -107,5 +108,11 @@ export function makeGrass(compact) {
     }
   }
 
-  return {group,update};
+  return {group,update,setDensity(density){
+    const next=Math.max(1,Math.round(fullCells*Math.sqrt(density)));
+    if(next===cells)return;
+    cells=next;
+    anchorX=anchorZ=undefined;
+    for(const slot of slots)slot.x=slot.z=Infinity;
+  }};
 }
