@@ -6,7 +6,8 @@ const updatedAt = process.env.NEXT_PUBLIC_SITE_UPDATED_AT;
 
 export function LastUpdated() {
   const isClient = useSyncExternalStore(() => () => {}, () => true, () => false);
-  if (!isClient || !updatedAt) return null;
+  if (!updatedAt) return null;
+  if (!isClient) return <p className="last-updated" aria-hidden="true" />;
 
     const date = new Date(updatedAt);
     if (Number.isNaN(date.getTime())) return null;

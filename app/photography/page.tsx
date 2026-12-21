@@ -55,7 +55,8 @@ export default function PhotographyPage() {
                           loop
                           muted
                           playsInline
-                          preload="metadata"
+                          {...{ loading: "lazy" }}
+                          preload="none"
                           poster={photo.src}
                           aria-label={imageAlt(photo)}
                         >

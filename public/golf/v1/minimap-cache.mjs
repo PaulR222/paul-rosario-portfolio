@@ -18,7 +18,7 @@ export function createMinimapCache(render, wake, report, available=()=>true) {
         if(images.size>8)images.delete(images.keys().next().value);
         stats.builds++;
         report(view.kind==='green'?'Green map generation':'Hole map generation',start);
-      } catch(error) {
+      } catch {
         if(epoch===generation){
           failed=key;
           stats.failures++;

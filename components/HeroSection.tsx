@@ -20,7 +20,15 @@ export function HeroSection() {
         </div>
         <figure className="portfolio-portrait">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/paul-headshot.jpg" alt="Paul Rosario" width="1169" height="1169" />
+          <img
+            src="/paul-headshot.jpg"
+            srcSet="/paul-headshot-480.webp 480w, /paul-headshot-640.webp 640w, /paul-headshot-960.webp 960w, /paul-headshot.jpg 1169w"
+            sizes="(max-width: 800px) min(90vw, 600px), min(39vw, 480px)"
+            fetchPriority="high"
+            alt="Paul Rosario"
+            width="1169"
+            height="1169"
+          />
         </figure>
       </section>
     </main>

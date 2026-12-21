@@ -85,7 +85,7 @@ canvas[data-aiming],canvas[data-orbiting]{cursor:grabbing}
 .attribution{margin-top:16px;color:var(--muted);font-size:.68rem}
 .attribution a{color:inherit}
 select{min-width:0;width:100%;appearance:none;background:#162e24 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' fill='none' stroke='%23d9efac' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;color:#f4edda;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:.86rem;padding:8px 36px 8px 10px}
-.sidebar{min-width:0;align-self:start}.panel-contours{margin:9px 3px 0}.panel-contours button{width:fit-content;min-height:0;padding:2px 0;border:0;background:transparent;color:var(--muted);font-size:.75rem;text-align:left}.panel-contours button:hover{background:transparent;color:var(--muted)}
+.sidebar{min-width:0;align-self:start}.panel-contours{margin:9px 3px 0}.panel-contours button{width:fit-content;min-height:28px;padding:2px 0;border:0;background:transparent;color:var(--muted);font-size:.75rem;text-align:left}.panel-contours button:hover{background:transparent;color:var(--muted)}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0 0;text-align:center}
 .stats div{min-width:0}
 dt{font-size:.69rem;color:var(--muted)}
@@ -105,7 +105,7 @@ dd{margin:3px 0 0;font-size:.79rem;font-weight:700}
 @media(prefers-reduced-motion:reduce){.wind-arrow::after{animation:none}}
 #graphics-error{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:25px;text-align:center;background:#243e36;z-index:8}
 .graphics-settings{grid-column:1/-1;margin:0 0 8px;color:#e9e0c7;font-size:.8rem}
-.graphics-settings summary{width:max-content;cursor:pointer}
+.graphics-settings summary{width:max-content;cursor:pointer;min-height:28px;line-height:28px}
 .graphics-settings > div{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
 .graphics-settings select{width:auto}
 #graphics-description{margin:4px 0 0}
@@ -168,6 +168,9 @@ dialog button{width:100%}
  .swing-instructions{padding:7px;line-height:1.3}
  .panel{padding:9px}
  .club-control,.stats,#message{margin-block:6px}
+}
+@media(pointer:coarse){
+ .panel-contours button,.graphics-settings summary{min-height:36px;line-height:36px}
 }
 @media(max-width:720px){
  main{width:calc(100% - 18px);padding-top:12px}

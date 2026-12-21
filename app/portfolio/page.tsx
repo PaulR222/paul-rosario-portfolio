@@ -51,7 +51,7 @@ export default async function PortfolioPage({
           <section className="portfolio-showcase" aria-label="Managed ad spend">
             <div className="portfolio-illustration">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/paul-illustration.png" alt="Illustration of Paul Rosario as a wizard" />
+              <img src="/paul-illustration.png" width="1148" height="1370" alt="Illustration of Paul Rosario as a wizard" />
             </div>
             <SpendCounter initialSpend={historicalManagedSpend} startTime={calculationStart} spendPerSecond={spendPerSecond} />
           </section>

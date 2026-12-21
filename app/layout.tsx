@@ -5,6 +5,7 @@ import "../public/site-nav.css";
 
 const roboto = Roboto({
   variable: "--font-roboto",
+  preload: false,
   subsets: ["latin"],
   weight: ["400", "500", "700", "900"],
 });
