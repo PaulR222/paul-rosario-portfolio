@@ -826,17 +826,33 @@ function formatShotDistance(yards) {
   return clubs[clubIndex].flight?Math.round(yards)+' yd':Math.round(yards*3)+' ft';
 }
 
-function updatePinIndicator(distance,onGreen) {
-  if(phase==='holed'||(!onGreen&&yardsToGreen(hole,state.x,state.z)>50)){
-    pinIndicator.hidden=true;
-    return;
-  }
-  pinProjection.copy(flag.position).project(camera);
-  const {x,y,z}=pinProjection;
-  pinIndicator.hidden=z<-1||z>1||Math.abs(x)>.95||y<-.98||y>.89;
+const mapPanel=$('map-panel');
+function updatePinIndicator(distance) {
+  pinIndicator.hidden=phase==='holed';
   if(pinIndicator.hidden)return;
-  pinIndicator.style.left=(x+1)*50+'%';
-  pinIndicator.style.top=(1-y)*50+'%';
+
+  // Pick the turn direction before perspective projection mirrors points behind us.
+  pinProjection.copy(flag.position).applyMatrix4(camera.matrixWorldInverse);
+  const behind=camera.isPerspectiveCamera&&pinProjection.z>=-camera.near;
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  let x,y;
+  if(behind){
+    x=pinProjection.x<0?-1:w+1;
+    y=h*.36;
+  }else{
+    pinProjection.applyMatrix4(camera.projectionMatrix);
+    x=(1+pinProjection.x)*w/2;
+    y=(1-pinProjection.y)*h/2;
+  }
+  // Reserve room for the widest label, wind, playback controls and minimap.
+  const left=clamp(x,42,w-42);
+  const minY=left<116||(!speedHint.hidden&&left>w-188)?82:38;
+  const maxY=left+42>mapPanel.offsetLeft?mapPanel.offsetTop-6:h-8;
+  const top=clamp(y,minY,maxY);
+  const side=x<42?'left':x>w-42?'right':y<minY?'up':'down';
+  if(pinIndicator.dataset.side!==side)pinIndicator.dataset.side=side;
+  pinIndicator.style.left=left+'px';
+  pinIndicator.style.top=top+'px';
   if(pinIndicator.textContent!==distance)pinIndicator.textContent=distance;
 }
 
@@ -1980,7 +1996,7 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   monitor?.begin('HUD updates');
   const onGreen=surface(hole,state.x,state.z)==='green';
   const pinDistance=formatShotDistance(gap(state.x,state.z,hole.cup)*yardsPerUnit);
-  updatePinIndicator(pinDistance,onGreen);
+  updatePinIndicator(pinDistance);
   monitor?.end();
   monitor?.begin('Golfer animation');
   drawGolfer();
