@@ -86,7 +86,7 @@
   outline-offset: 2px;
 }
 
-.site-nav-soon {
+.site-nav .site-nav-soon {
   color: var(--nav-muted);
   cursor: not-allowed;
 }
@@ -174,7 +174,7 @@
 
   .site-nav :is(a, .site-nav-soon, summary) {
     min-height: 30px;
-    padding: 6px clamp(3px, 8vw - 22px, 12px);
+    padding: 6px clamp(3px, 8vw - 24.5px, 12px);
   }
 }
 
