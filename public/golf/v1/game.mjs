@@ -1,11 +1,11 @@
 import * as THREE from './vendor/three.module.min.js';
-import { hole, terrainTiming, aerialData, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, suggestedClub, lieStrength, lieAdjustment, baseCarry, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
+import { hole, terrainTiming, aerialData, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, suggestedClub, lieAdjustment, basePuttFeet, baseCarry, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
 import { frontNine, backNine, courseHoles, matchSummary, readRound, roundUrl } from './front-nine.mjs';
 import { aimStep, beginStrike, fullPullPixels, releaseWindowMs, shotLabel, swipeShot } from './swing.mjs';
 import { makeCup } from './cup-physics.mjs';
 import { cutCup } from './cup-geometry.mjs';
 import { elevationColors } from './green-contours.mjs';
-import { estimatePuttYards, loadRapier, makeGroundPhysics } from './ground-physics.mjs';
+import { loadRapier, makeGroundPhysics } from './ground-physics.mjs';
 import { golfAudio } from './sound.mjs';
 import { makeGolfer } from './golfer.mjs';
 import { makeGrass } from './grass.mjs';
@@ -1009,22 +1009,6 @@ function setPower(value) {
   power=clamp(value,0,1);
 }
 
-let previewKey, previewYards;
-function previewDistance(club,direction,strength) {
-  if(club.flight)return baseCarry(club,strength);
-  const key=[clubIndex,state.x,state.z,direction,strength,Boolean(rapier)].join('/');
-  if(key!==previewKey){
-    previewKey=key;
-    // Keep the roll estimate in feet, undoing only the starting lie modifier.
-    const plan=makeShot(hole,club,state,direction,strength);
-    const factor=lieStrength(surface(hole,state.x,state.z),club);
-    plan.vx/=factor;
-    plan.vz/=factor;
-    previewYards=estimateShot(club,plan);
-  }
-  return previewYards;
-}
-
 function placeLabel(label,text,x,y,above=false){
   const value=label===aimDistance?aimValue:label;
   if(value.textContent!==text)value.textContent=text;
@@ -1036,7 +1020,7 @@ function placeLabel(label,text,x,y,above=false){
   label.style.top=clamp(top,4,canvas.clientHeight-h-4)+'px';
 }
 
-function showShotDistance(direction){
+function showShotDistance(){
   if(phase!=='ready'||(!drag&&!charging)||power<=0){
     aimDistance.hidden=true;
     return;
@@ -1050,7 +1034,8 @@ function showShotDistance(direction){
   else delete aimDistance.dataset.adjustment;
   // Rounded yardage can reach the displayed limit before the pull is full.
   aimMax.hidden=power<1;
-  placeLabel(aimDistance,formatShotDistance(previewDistance(club,direction,power)),x,y);
+  const yards=club.flight?baseCarry(club,power):basePuttFeet(power)/3;
+  placeLabel(aimDistance,formatShotDistance(yards),x,y);
 }
 
 function prepareGroundPhysics() {
@@ -1067,13 +1052,6 @@ function prepareGroundPhysics() {
     }
   }
   return groundPhysics;
-}
-
-function estimateShot(club,plan) {
-  if(monitor)return monitor.measure(club.flight?'Shot prediction':'Putting prediction',()=>(
-    rapier&&!club.flight?estimatePuttYards(hole,plan):estimatedYards(hole,plan)
-  ));
-  return rapier&&!club.flight?estimatePuttYards(hole,plan):estimatedYards(hole,plan);
 }
 
 function stopGroundPhysics() {
@@ -1093,12 +1071,20 @@ function clearTrail() {
 }
 
 function sampleTrail(point) {
-  if(shotAge<trailSample||trailCount>=trailPositions.length/3)return;
-  trailSample=shotAge+.044;
-  trailPositions.set([point.x,point.y+visibleBallRadius,point.z],trailCount*3);
-  trailCount++;
+  // Keep one live endpoint on the ball between samples. Recycle the oldest
+  // point on long shots so the line never freezes before the ball stops.
+  if(shotAge>=trailSample){
+    trailSample=shotAge+.044;
+    if(trailCount===trailPositions.length/3-1){
+      trailPositions.copyWithin(0,3);
+      trailCount--;
+    }
+    point.toArray(trailPositions,trailCount*3);
+    trailCount++;
+  }
+  point.toArray(trailPositions,trailCount*3);
   trailGeometry.attributes.position.needsUpdate=true;
-  trailGeometry.setDrawRange(0,trailCount);
+  trailGeometry.setDrawRange(0,trailCount+1);
 }
 
 function clearSwipe(){
@@ -1151,7 +1137,7 @@ function shoot(direction,curve=0) {
   const putt=!club.flight;
   swing={club,direction,age:0,contact:putt?.16:.25,end:putt?.44:.84,power};
   shot=makeShot(hole,club,state,direction,power,curve);
-  shotYardage=estimateShot(club,shot);
+  shotYardage=club.flight?estimatedYards(hole,shot):0;
   phase='swing';
   $('message').textContent=putt?'Putting…':'Swinging…';
   updatePanel();
@@ -1237,6 +1223,7 @@ function finishShot(note) {
 function finishHole() {
   stopGroundPhysics();
   phase='holed';
+  clearTrail();
   saveScorecard(true);
   shotAudio.play('cup');
   updatePanel();
@@ -1358,7 +1345,7 @@ function moveDrag(event){
   const rect=canvas.getBoundingClientRect();
   drawSwipe(pullGuide,drag,drag.strike??{x,y},rect);
   if(drag.strike)drawSwipe(swipeGuide,drag.strike,{x,y},rect);
-  showShotDistance(drag.angle);
+  showShotDistance();
 }
 
 canvas.addEventListener('pointermove',event=>{
@@ -1811,8 +1798,12 @@ function advanceFlight(dt) {
     return {impact:velocity};
   }
   if(start)deflected={...end,...velocity};
-  sampleTrail({...end,y:end.y-ballRadius});
   return {height:end.y};
+}
+
+function startRoll() {
+  phase='rolling';
+  $('message').textContent='Ball rolling…';
 }
 
 function advance(dt) {
@@ -1825,7 +1816,7 @@ function advance(dt) {
       if(groundPhysics.trunkHit&&!treeNotice)treeNotice='The ball bounced off a trunk.';
       if(groundPhysics.canopyHit&&!treeNotice)treeNotice='The canopy slowed the ball.';
       if(result==='landed'){
-        phase='rolling';
+        startRoll();
         if(benchmarkWatch)benchmarkWatch.land(state,groundPhysics.lastImpact,shotAge);
         const lie=surface(hole,state.x,state.z);
         shotAudio.play(lie==='sand'?'sand':'land');
@@ -1839,10 +1830,6 @@ function advance(dt) {
         const note=result==='lip-out'?'The ball lipped out. '+lie:lie;
         finishShot(note+'. Pick your club and aim the next shot.');
       }
-    }
-    if(phase==='flight'){
-      const point=groundPhysics.pose;
-      sampleTrail({x:point.x,y:point.y-visibleBallRadius,z:point.z});
     }
     return groundPhysics.pose.y+ballRadius-visibleBallRadius;
   }
@@ -1870,7 +1857,7 @@ function advance(dt) {
       };
       return deflected.y;
     }
-    phase='rolling';
+    startRoll();
     accumulated=0;
     return;
   }
@@ -2005,6 +1992,9 @@ function frame(now, renderFrame=true, scheduleNext=true) {
     if(traveled>0&&traveled<.4)ballMesh.rotateOnWorldAxis(rollAxis.set(dz,0,-dx).normalize(),traveled/visibleBallRadius);
   }
   ballMesh.position.set(state.x,height+visibleBallRadius-ballRadius,state.z);
+  if(phase==='flight'||(phase==='rolling'&&swing?.club.group==='Irons')){
+    sampleTrail(ballMesh.position);
+  }
   const groundY=ground(hole,state.x,state.z);
   shadow.position.set(state.x,groundY+.0004,state.z);
   shadow.scale.setScalar(Math.max(.5,1-Math.max(0,height-groundY-ballRadius)*.5));
@@ -2013,7 +2003,6 @@ function frame(now, renderFrame=true, scheduleNext=true) {
     &&(!groundPhysicsRunning||ballMesh.position.y>=ground(hole,state.x,state.z)+visibleBallRadius-.001);
   flag.rotation.y=hole.wind.some(Boolean)?Math.sin(time*2.4)*.13:0;
   monitor?.end();
-  const direction=shotDirection();
   benchmarkMotion?.(now);
   monitor?.begin('Camera updates');
   view(dt*playback);
@@ -2044,7 +2033,7 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   monitor?.begin('Minimap');
   drawMap(pinDistance,onGreen);
   monitor?.end();
-  if(charging)showShotDistance(direction);
+  if(charging)showShotDistance();
   if(monitor){
     const shadows=renderer.shadowMap.needsUpdate;
     monitor.begin(shadows?'Render with shadow refresh':'Render submission');

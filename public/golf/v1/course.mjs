@@ -76,7 +76,7 @@ const clubGroups = [
     ['Lob Wedge','LW',54,1.12,60,37,1.12],
   ]],
   ['Putter', [
-    ['Putter','PT',0,0,3,0,3.25],
+    ['Putter','PT',0,0,3,0,0],
   ]],
 ];
 
@@ -205,6 +205,13 @@ export function suggestedClub(hole,x,z) {
   return best;
 }
 
+export const maxPuttFeet=100;
+export function basePuttFeet(power) {
+  // Leave room for short strokes, then build up to long lag putts.
+  const pull=clamp(power,0,1)**2;
+  return maxPuttFeet*pull*(1+pull)/2;
+}
+
 export function baseCarry(club,power) {
   return club.carry*power**1.15;
 }
@@ -231,15 +238,19 @@ export function makeShot(hole,club,start,heading,power,curve=0) {
   const offset=horizontalOffset(path,1);
   const endX=start.x+offset.x;
   const endZ=start.z+offset.z;
+  const puttFeet=club.flight?0:basePuttFeet(power);
+  // The classic solver has constant deceleration on a level green.
+  const rollSpeed=club.flight?club.roll*power**1.17*rollPace
+    :Math.sqrt(2*rollingResistance('green')*puttFeet/(3*yardsPerUnit));
   return {
     x:start.x,z:start.z,endX,endZ,
     startY:ground(hole,start.x,start.z),
     endY:ground(hole,endX,endZ),
-    ...path,launchRise,
+    ...path,launchRise,puttFeet,lieFactor,
     airGravity:duration>0?(2+descentBias)*launchRise/duration**2:0,
     landingSpin:club.group==='Wedges'?.58:club.group==='Irons'?.83:1,
-    vx:direction.x*club.roll*power**1.17*lieFactor*rollPace,
-    vz:direction.z*club.roll*power**1.17*lieFactor*rollPace,
+    vx:direction.x*rollSpeed*lieFactor,
+    vz:direction.z*rollSpeed*lieFactor,
   };
 }
 
