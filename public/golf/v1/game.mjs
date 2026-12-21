@@ -2132,7 +2132,7 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   }
   if(showBagNextFrame){
     showBagNextFrame=false;
-    if(!benchmarkMode&&planner.automatic(onGreen))openBag();
+    if(!benchmarkMode&&planner.automatic())openBag();
   }
   if(scheduleNext){
     quality.sample(now,{eligible:!benchmarkCourseViewPaused&&(debugPerformance||now-lastActivity<=2200),

@@ -1,4 +1,4 @@
-import {clubs,hole,surface,gap,yardsPerUnit,basePuttFeet} from './course.mjs';
+import {clubs,hole,surface,isFringe,yardsToGreen,gap,yardsPerUnit,basePuttFeet} from './course.mjs';
 
 const $=id=>document.getElementById(id);
 const range=club=>club.flight?club.carry+' yd':basePuttFeet(1)+' ft';
@@ -26,8 +26,8 @@ export function planProjection(view,ball,pin,width,height){
   };
 }
 
-export function autoOpenBag(mode,ball,tee,onGreen){
-  if(onGreen)return false;
+export function autoOpenBag(mode,ball,tee,lie,distanceToGreen){
+  if(lie==='green'||isFringe(lie,distanceToGreen))return false;
   return mode==='on'||(mode==='tee'&&ball.x===tee[0]&&ball.z===tee[1]);
 }
 
@@ -299,7 +299,10 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
     preload,
     get selection(){return selected;},
     get open(){return dialog.open;},
-    automatic(onGreen){return autoOpenBag(auto.value,state,hole.tee,onGreen);},
+    automatic(){
+      const {x,z}=state;
+      return autoOpenBag(auto.value,state,hole.tee,surface(hole,x,z),yardsToGreen(hole,x,z));
+    },
     setMap(image,viewport){
       background=image;
       view={...viewport};
