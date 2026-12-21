@@ -10,6 +10,17 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/site-nav.css">
 <style>
+.golf-menu{position:fixed;top:0;left:0;width:100%;height:7px;z-index:50}
+.golf-menu .site-nav{top:8px;transform:translate(-50%,-130%);opacity:0;pointer-events:none;transition:transform .18s ease,opacity .18s ease}
+.golf-menu:focus-within .site-nav,.golf-menu:hover .site-nav{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.golf-menu:hover,.golf-menu:focus-within{height:8px}
+.golf-menu:focus-within:not(:hover){pointer-events:none}
+@media(pointer:coarse){.golf-menu::before{content:"";display:block;width:52px;height:4px;border-radius:3px;background:#f4edda88;margin:2px auto}}
+@media(prefers-reduced-motion:reduce){.golf-menu .site-nav{transition:none}}
+.card-actions{display:flex;justify-content:flex-end;gap:10px}
+.card-actions button{width:auto;min-width:100px}
+.scorecard-table tr>:first-child{position:sticky;left:0;background:#183129}
+
 :root{font-family:system-ui,sans-serif;color:#f4edda;background:#152924;color-scheme:dark;--lime:#d9efac;--muted:#b6c8b8;--line:#446356}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 22% 0%,#365647,transparent 72%)}
@@ -36,10 +47,9 @@ button.primary{background:var(--lime);color:#1d392b;border-color:var(--lime)}
 .stage{position:relative;overflow:hidden;border:1px solid #507769;border-radius:12px;background:#284c44}
 canvas#course{display:block;width:100%;height:clamp(410px,70dvh,680px);touch-action:none;cursor:grab}
 canvas[data-aiming],canvas[data-orbiting]{cursor:grabbing}
-#shot-speed,#next-hole{position:absolute;z-index:6;box-shadow:0 3px 12px #10231a55}
+#shot-speed{position:absolute;z-index:6;box-shadow:0 3px 12px #10231a55}
 #shot-speed{right:10px;top:10px;background:#183129ed;border:1px solid #8caa91;border-radius:7px;padding:8px 12px;font-size:.82rem;font-weight:650;pointer-events:none}
-#shot-speed[data-fast="true"],#next-hole{color:#172d28;background:var(--lime);border-color:var(--lime)}
-#next-hole{left:50%;top:32%;transform:translate(-50%,-50%);padding:13px 22px;font-size:1rem;white-space:nowrap}
+#shot-speed[data-fast="true"]{color:#172d28;background:var(--lime);border-color:var(--lime)}
 #aim-distance,#shot-feedback{position:absolute;z-index:5;pointer-events:none;white-space:nowrap;color:white;background:#102b23ed;border:1px solid #ffffff45;border-radius:6px;padding:5px 9px;font-size:.82rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
 #pull-guide,#swipe-guide{position:absolute;z-index:4;height:0;transform-origin:left center;pointer-events:none;filter:drop-shadow(0 1px 1px #10231a)}
 #pull-guide{border-top:3px dashed #ffffffb3;margin-top:-1.5px}
@@ -115,7 +125,7 @@ dialog button{width:100%}
 #expand-course{display:none}
 @media(min-width:721px){
  main{padding-inline:8px}
- .play-area{display:grid;grid-template-rows:auto minmax(320px,1fr);height:100dvh;padding-block:86px 8px}
+ .play-area{display:grid;grid-template-rows:auto minmax(320px,1fr);height:100dvh;padding-block:8px}
  .round-controls{margin-bottom:8px}
  .round-picker{flex-basis:190px}
  .graphics-settings{border:0;padding:0;margin:0}
@@ -142,7 +152,7 @@ dialog button{width:100%}
  .club-control,.stats,#message{margin-block:6px}
 }
 @media(max-width:720px){
- main{width:calc(100% - 18px);padding-top:86px}
+ main{width:calc(100% - 18px);padding-top:12px}
  header{margin-left:auto}
  h1{font-size:clamp(1.7rem,8vw,2.6rem)}
  .game{grid-template-columns:1fr;gap:8px}
@@ -155,6 +165,7 @@ dialog button{width:100%}
 </style>
 </head>
 <body>
+<div class="golf-menu">
 <nav class="site-nav" data-theme="golf" aria-label="Main navigation">
   <ul class="site-nav-links">
     <li><a href="/">Home</a></li>
@@ -164,6 +175,7 @@ dialog button{width:100%}
     <li><a href="/golf" aria-current="page">Golf</a></li>
   </ul>
 </nav>
+</div>
 <main>
 <div class="play-area">
   <div class="round-controls">
@@ -188,9 +200,8 @@ dialog button{width:100%}
   </div>
   <div class="game">
     <div class="stage">
-      <canvas id="course" tabindex="0" aria-label="3D golf course. Pull down anywhere on the course, then swipe up and release within 0.5 seconds. Hold left click or Space during a shot for 3× speed. Right-drag to orbit. Scroll to zoom."></canvas>
+      <canvas id="course" tabindex="0" aria-label="3D golf course. Pull down anywhere on the course, then swipe up and release within 0.5 seconds. Hold left click or Space during a shot for 3× speed. Right-drag to orbit. Scroll to zoom. Tap the left or right arrow to aim, or hold to turn faster."></canvas>
       <span id="shot-speed" hidden>Hold for 3× speed</span>
-      <button type="button" id="next-hole" hidden>Next hole →</button>
       <span id="pin-indicator" hidden aria-hidden="true"></span>
       <span id="aim-distance" hidden aria-hidden="true"></span>
       <span id="shot-feedback" hidden role="status"></span>
@@ -220,7 +231,7 @@ dialog button{width:100%}
       <label class="club-control"><span class="label">Club</span><select id="club"></select></label>
       <p id="message" role="status">Pull down on the course, then swipe up and release to hit.</p>
       <button id="view-scorecard" type="button">View scorecard</button>
-      <p class="swing-instructions"><strong>How to hit</strong>Pull down for distance. Pull left or right to curve the ball in flight. Swipe up and release within 0.5 seconds of the solid line appearing.</p>
+      <p class="swing-instructions"><strong>How to hit</strong>Pull down for distance. Swipe straight up for a straight shot, up-left for a draw or up-right for a slice. Release within 0.5 seconds of the solid line appearing.</p>
     </section><div class="panel-contours"><button id="green-contours" type="button" aria-pressed="false">Press V for green contours</button></div></div>
   </div>
 </div>
@@ -230,7 +241,10 @@ dialog button{width:100%}
   <h2 id="scorecard-title">Augusta National · 18 holes</h2>
   <div class="scorecard-scroll" tabindex="0" aria-label="Scrollable scorecard"><table class="scorecard-table" aria-label="18-hole scorecard"><tbody id="scorecard-body"></tbody></table></div>
   <p class="scorecard-note" id="scorecard-summary"></p>
-  <form method="dialog"><button type="submit" class="primary">Close</button></form>
+  <form method="dialog" class="card-actions">
+    <button type="submit">Close</button>
+    <button type="button" id="card-next" class="primary" hidden>Next hole →</button>
+  </form>
 </dialog>
 <dialog id="results" aria-labelledby="results-title">
   <h2 id="results-title">Hole complete</h2><p id="total"></p>

@@ -22,19 +22,17 @@ export function beginStrike(drag,y,time,power){
     samples.push({x:drag.lastX,y:drag.lastY,time:Math.max(cutoff,drag.lastTime),power});
   }
   if(y>=drag.lastY)return null;
-  for(const point of samples){
+  // Use the lowest point before the upswing. On a flat turn, use the last
+  // position so sideways motion during the pull cannot leak into the hit.
+  let point;
+  for(const sample of samples){
+    if(!point||sample.y>=point.y)point=sample;
+  }
+  if(point){
     const threshold=point.y-drag.y<45?6:9;
     if(point.y-y>=threshold)return {...point,time};
   }
   return null;
-}
-
-function tilt(dx,dy){
-  // Widen each airborne swing angle by 62.5% before applying the existing response.
-  const angle=Math.atan2(Math.abs(dx),dy)/1.625;
-  const lateral=dy*Math.tan(angle)-1;
-  if(lateral<=0)return 0;
-  return Math.sign(dx)*Math.min(1,lateral/Math.max(20,dy*.6));
 }
 
 export function swipeShot(drag,x,y,airborne){
@@ -43,18 +41,17 @@ export function swipeShot(drag,x,y,airborne){
   // A solid line already represents a qualified hit. Allow release jitter.
   const forward=strike.y-y;
   if(forward<=0)return null;
-  const pull=strike.y-drag.y;
   const dx=x-strike.x;
   if(!airborne){
     const offset=Math.max(-.28,Math.min(.28,Math.atan2(dx,forward)*.35));
     return {direction:angle+offset,curve:0};
   }
-  // The backswing sets the shape. The follow-through can reinforce or
-  // moderate it, without turning the launch away from the player's aim.
-  const shape=.65*tilt(strike.x-drag.x,pull)+.35*tilt(dx,forward);
-  // Amplify after mixing so either part of the swipe can reach full curve.
-  const strength=Math.min(1,Math.abs(shape)*9)**.78;
-  return {direction:angle,curve:Math.sign(shape)*strength};
+  // Measure only the solid line against screen vertical. Normalize to the
+  // calibrated 150px swipe so short and long strokes at the same angle agree.
+  const tilt=Math.atan2(dx,forward);
+  const lateral=Math.max(0,150*Math.tan(Math.abs(tilt)/1.30)-1);
+  const strength=Math.min(1,lateral*.035)**.78;
+  return {direction:angle,curve:strength===0?0:Math.sign(tilt)*strength};
 }
 
 // Describe the input at release, before wind, terrain or collisions.

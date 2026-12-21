@@ -117,6 +117,7 @@ function clearCurrentScore() {
 }
 
 function showScorecard() {
+  turnKey=null;
   const entries=courseHoles.map(({number})=>{
     if(number===hole.number&&!practicePutting)return {strokes,completed:phase==='holed',current:true};
     const entry=scorecard[number];
@@ -159,7 +160,14 @@ function showScorecard() {
   }));
   const completed=entries.filter(e=>e?.completed).length;
   $('scorecard-summary').textContent=practicePutting?'Practice shots are not saved.':`${completed} of ${courseHoles.length} holes complete. Score total includes holes in progress. Restart hole clears that hole’s score.`;
+  const cardNext=$('card-next');
+  cardNext.hidden=phase!=='holed'||practicePutting||(finalHole&&!matchScores);
+  cardNext.textContent=finalHole?'Match results':'Next hole →';
   if(!$('scorecard-dialog').open)$('scorecard-dialog').showModal();
+  if(!cardNext.hidden)cardNext.focus({preventScroll:true});
+  const current=$('scorecard-body').querySelector('.current-hole');
+  const scroll=current.closest('.scorecard-scroll');
+  scroll.scrollLeft+=current.getBoundingClientRect().left-scroll.getBoundingClientRect().left+(current.offsetWidth-scroll.clientWidth)/2;
 }
 let mapView='hole';
 let phase='ready', angle=0, power=0, drag=null, charging=false;
@@ -432,9 +440,15 @@ function groundDetail() {
     ctx.stroke();
   }
   const profiles=ctx.getImageData(0,0,128,128);
-  // Pack the grass strokes and sand speckles into separate texture channels.
+  // Pack fine strokes, sand grit and broader clumps into a single mipmapped texture.
+  // Wrap the smoothing kernel so the coarse pattern tiles without visible seams.
+  const noise=new Float32Array(128*128);
+  for(let i=0;i<noise.length;i++)noise[i]=random()-.5;
   for(let pixel=0;pixel<profiles.data.length;pixel+=4){
     profiles.data[pixel+1]=Math.round(46+170*random());
+    const x=(pixel>>2)&127,y=pixel>>9;
+    const at=(dx,dy)=>noise[((y+dy)&127)*128+((x+dx)&127)];
+    profiles.data[pixel+2]=128+92*(at(0,0)+.5*(at(-1,0)+at(1,0)+at(0,1)+at(0,-1)));
   }
   ctx.putImageData(profiles,0,0);
   const texture=new THREE.CanvasTexture(textureCanvas);
@@ -542,8 +556,20 @@ async function makeGroundMaterial() {
       float grooves = (dot(groundPoint.xz, vec2(.54,.84)) + .035 * sin(groundPoint.x * 5.4 - groundPoint.z * 3.3)) * 920.;
       float raking = cos(grooves) * (1. - smoothstep(.45, 2.8, fwidth(grooves))) * (1. - .82 * masks.b);
       float passes = cos(grooves * .22) * (1. - smoothstep(.55, 2.4, fwidth(grooves * .22)));
-      float turfGrain = detail.r * masks.r;
-      float sandGrain = detail.g * .42 + raking * .052 + passes * .024;
+      // A second, coarser nap survives mip filtering beyond individual blades.
+      float roughMask=smoothstep(.42,.76,masks.r)*(1.-masks.g);
+      vec2 napUV=groundPoint.xz*vec2(1.72,1.14);
+      vec3 napSample=texture2D(bumpMap,napUV).rgb-.5;
+      float nap=napSample.r;
+      float coarse=texture2D(bumpMap,vec2(napUV.y,-napUV.x)*.236).b-.5;
+      float field=smoothstep(.15,.32,masks.r)*(1.-masks.a);
+      float canopy=(napSample.b*.55+coarse*.45)*(.18+.64*roughMask)*field;
+      float turfGrain = detail.r * masks.r + canopy + nap*(.12+.58*roughMask)*(1.-masks.a);
+      // Broad overlapping rake passes remain readable once fine grooves filter out.
+      float sweep=grooves*.068+1.8*sin(groundPoint.z*4.+groundPoint.x*2.);
+      float ridges=cos(sweep)*(1.-smoothstep(.8,3.,fwidth(sweep)));
+      float sandGrain=detail.g*.42+napSample.g*.15+coarse*.21+raking*.065
+        +passes*.052+ridges*.042-.19*masks.b;
       float relief = mix(turfGrain, detail.g * .39 + raking * .11, masks.g);
       diffuseColor.rgb *= 1.0 + mix(turfGrain * 1.5, sandGrain, masks.g);
     `).replace('#include <normal_fragment_maps>',`
@@ -707,7 +733,8 @@ function drawMap(pinDistance,onGreen) {
   const contours=mapView==='green'&&contourOverlay.value;
   const key=mapKey(mapView,view,contours);
   const image=mapCache.get(key,{...view,kind:mapView,contours,pixelWidth:minimap.width,pixelHeight:minimap.height});
-  const paintKey=[key,Boolean(image),state.x,state.z,pinDistance,clubIndex].join('/');
+  const aiming=phase==='ready'&&clubs[clubIndex].flight;
+  const paintKey=[key,Boolean(image),state.x,state.z,pinDistance,clubIndex,aiming?angle:null].join('/');
   if(paintKey===mapPaintKey)return;
   mapPaintKey=paintKey;
   if(image)map.drawImage(image,0,0);
@@ -716,6 +743,21 @@ function drawMap(pinDistance,onGreen) {
     map.fillRect(0,0,minimap.width,minimap.height);
   }
   const [x,z]=mapPoint(state.x,state.z);
+  if(aiming){
+    const club=clubs[clubIndex];
+    const range=club.carry*lieStrength(surface(hole,state.x,state.z),club)/yardsPerUnit;
+    const [endX,endZ]=mapPoint(state.x+range*Math.cos(angle),state.z+range*Math.sin(angle));
+    map.save();
+    map.strokeStyle='#fff';
+    map.lineWidth=4;
+    map.lineCap='round';
+    map.setLineDash([.1,10]);
+    map.beginPath();
+    map.moveTo(x,z);
+    map.lineTo(endX,endZ);
+    map.stroke();
+    map.restore();
+  }
   const [pinX,pinZ]=mapPoint(...hole.cup);
   map.fillStyle='#fff3cc';
   map.fillRect(pinX-1,pinZ-8,2,10);
@@ -770,7 +812,6 @@ function lieLabel(lie) {
 }
 
 const speedHint=$('shot-speed');
-const nextButton=$('next-hole');
 let speedPointer=null, speedKey=false;
 function updateSpeed(){
   const fast=speedPointer!==null||speedKey;
@@ -794,11 +835,11 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']){
 }
 
 const finalHole=hole.number===(matchScores?frontNine:courseHoles).length;
-nextButton.addEventListener('click',()=>{
-  if(phase!=='holed')return;
+$('card-next').addEventListener('click',()=>{
+  if(phase!=='holed'||practicePutting)return;
   if(finalHole){
+    $('scorecard-dialog').close();
     if(matchScores)showResults();
-    else showScorecard();
     return;
   }
   location.assign(roundUrl(options,matchScores?{scores:[...matchScores,strokes]}:{number:hole.number+1}));
@@ -807,9 +848,6 @@ nextButton.addEventListener('click',()=>{
 function updatePanel() {
   speedHint.hidden=phase!=='flight'&&phase!=='rolling';
   if(speedHint.hidden)resetSpeed();
-  nextButton.hidden=phase!=='holed'||practicePutting;
-  if(!nextButton.hidden)nextButton.textContent=finalHole
-    ? (matchScores?'Match results':'View scorecard'):'Next hole →';
   $('hole-label').textContent='Augusta National · Hole '+hole.number;
   $('hole-details').textContent='Par '+hole.par+' · '+hole.yards+' yd';
   $('hole-name').textContent=hole.name;
@@ -827,6 +865,7 @@ function updatePanel() {
 }
 
 function restartHole({restore=false}={}) {
+  turnKey=null;
   delete canvas.parentElement.dataset.late;
   const start=monitor?performance.now():0;
   const saved=restore&&!practicePutting?scorecard[hole.number]:null;
@@ -1107,7 +1146,7 @@ function finishHole() {
     return;
   }
   $('message').textContent=strokes===1?'Hole in one!':scoreText(strokes-hole.par)+' on this hole.';
-  nextButton.focus({preventScroll:true});
+  if(!benchmarkMode)showScorecard();
 }
 
 function checkHazard() {
@@ -1132,6 +1171,7 @@ function stopOrbit() {
 }
 
 canvas.addEventListener('pointerdown',event=>{
+  turnKey=null;
   if(event.button===0&&!speedHint.hidden&&speedPointer===null){
     event.preventDefault();
     canvas.focus({preventScroll:true});
@@ -1267,6 +1307,40 @@ canvas.addEventListener('wheel',event=>{
   const units=event.deltaMode===1?16:event.deltaMode===2?canvas.clientHeight:1;
   cameraZoom=clamp(cameraZoom*Math.exp(clamp(event.deltaY*units,-180,180)*.0026),.74,4.2);
 },{passive:false});
+// A tap always gives one precise step. Holding ramps up independently of OS repeat.
+let turnKey=null;
+function turnBy(amount){
+  angle+=amount;
+  if(!charging)viewHeading=angle;
+}
+function advanceTurn(now){
+  if(!turnKey)return;
+  if(phase!=='ready'||drag||orbitDrag||document.querySelector('dialog[open]')){
+    turnKey=null;
+    return;
+  }
+  const seconds=Math.max(0,(now-turnKey.start-160)/1000);
+  const ramp=Math.min(seconds,.55);
+  const steps=12*seconds+40*ramp*(seconds-ramp/2);
+  turnBy((steps-turnKey.steps)*turnKey.step);
+  turnKey.steps=steps;
+}
+document.addEventListener('keydown',event=>{
+  if(!['ArrowLeft','ArrowRight'].includes(event.code)||event.altKey||event.ctrlKey||event.metaKey||
+     phase!=='ready'||drag||orbitDrag||event.target.closest('select,input,textarea,[contenteditable],dialog,nav'))return;
+  event.preventDefault();
+  if(event.repeat)return;
+  const step=(event.code==='ArrowLeft'?-1:1)*aimStep(event.shiftKey);
+  turnKey={code:event.code,start:performance.now(),steps:0,step};
+  turnBy(step);
+});
+document.addEventListener('keyup',event=>{
+  if(event.code===turnKey?.code){
+    advanceTurn(performance.now());
+    turnKey=null;
+  }
+});
+
 canvas.addEventListener('keydown',event=>{
   if(event.code==='Space'&&!speedHint.hidden){
     event.preventDefault();
@@ -1284,11 +1358,6 @@ canvas.addEventListener('keydown',event=>{
     return;
   }
   if(phase!=='ready'||drag||orbitDrag||event.altKey||event.ctrlKey||event.metaKey)return;
-  if(event.code==='ArrowLeft'||event.code==='ArrowRight'){
-    event.preventDefault();
-    angle+=(event.code==='ArrowLeft'?-1:1)*aimStep(event.shiftKey);
-    if(!charging)viewHeading=angle;
-  }
   if(event.code==='Space'){
     event.preventDefault();
     if(!event.repeat){
@@ -1351,6 +1420,7 @@ function scheduleFrame(){
 }
 
 function suspendFrame(){
+  turnKey=null;
   resetSpeed();
   cancelAnimationFrame(frameRequest);
   frameRequest=0;
@@ -1786,6 +1856,7 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   previousTime=now;
   const playback=(speedPointer!==null||speedKey)?3:1;
   time+=dt*playback;
+  advanceTurn(performance.now());
   if(charging)setPower(power+dt*.63);
   const xBefore=state.x,zBefore=state.z;
   const wasRolling=phase==='rolling';
@@ -1827,7 +1898,11 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   view(dt*playback);
   monitor?.end();
   monitor?.begin('Grass updates');
-  grass.update(state.x,state.z,cameraMode==='follow'&&phase!=='flight');
+  // Follow the visible foreground, including takeoff, descent and rollout.
+  const eye=camera.position;
+  const dx=cameraTarget.x-eye.x,dz=cameraTarget.z-eye.z;
+  const ahead=Math.min(.6,.36/Math.max(.001,Math.hypot(dx,dz)));
+  grass.update(eye.x+dx*ahead,eye.z+dz*ahead,cameraMode==='follow',eye.y-ground(hole,eye.x,eye.z));
   monitor?.end();
   monitor?.begin('Tree visibility');
   clearTreeSightline();
@@ -1913,6 +1988,7 @@ try{
     }
   });
   window.addEventListener('blur',()=>{
+  turnKey=null;
     resetSpeed();
     cancelAim();
     stopOrbit();
