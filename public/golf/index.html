@@ -113,6 +113,7 @@ dd{margin:3px 0 0;font-size:.79rem;font-weight:700}
 .swing-instructions{margin:12px 0 0;padding:12px;border:1px solid var(--line);border-radius:7px;background:#193128;color:#e2ebdc;font-size:.78rem;line-height:1.5}.swing-instructions strong{display:block;margin-bottom:4px;color:var(--lime);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase}
 .score-buttons{display:flex;gap:6px;margin-top:4px}
 .score-buttons button{flex:1 0 auto;padding:9px 4px;font-size:.76rem}
+#aim-max{display:inline-block;margin-left:6px;padding:2px 4px;border-radius:3px;background:var(--lime);color:#172d28;font-size:.64rem;letter-spacing:.04em;vertical-align:1px}
 #aim-distance[data-adjustment]::after{content:attr(data-adjustment);color:#fbd397;margin-left:7px;padding-left:7px;border-left:1px solid #ffffff55}
 .info-top{align-items:flex-start}
 .hole-details{display:block;margin-top:4px;color:var(--muted);font-size:.76rem;font-weight:600;line-height:1.4;text-align:left}
@@ -179,6 +180,8 @@ dialog button{width:100%}
  #message{min-height:0;margin:6px 0}
  details{margin-top:6px;padding-top:5px}
 }
+#scorecard-body .score-row>*,#match-scorecard tr>:nth-child(3){background:#c9e1aa;color:#152e24;font-weight:750;font-variant-numeric:tabular-nums}
+#scorecard-body .score-row>.current-hole{background:#ffdb87;box-shadow:inset 0 0 0 1px #fff0c1}
 </style>
 </head>
 <body>
@@ -225,7 +228,7 @@ dialog button{width:100%}
       <canvas id="course" tabindex="0" aria-label="3D golf course. Pull down anywhere on the course, then swipe up and release within 0.5 seconds. Hold left click or Space during a shot for 3× speed. Right-drag to orbit. Scroll to zoom. Tap the left or right arrow to aim, or hold to turn faster."></canvas>
       <span id="shot-speed" hidden>Hold for 3× speed</span>
       <span id="pin-indicator" hidden aria-hidden="true"></span>
-      <span id="aim-distance" hidden aria-hidden="true"></span>
+      <span id="aim-distance" hidden aria-hidden="true"><span id="aim-value"></span><span id="aim-max" hidden>MAX</span></span>
       <span id="shot-feedback" hidden role="status"></span>
       <span id="pull-guide" hidden aria-hidden="true"></span>
       <span id="swipe-guide" hidden aria-hidden="true"></span>

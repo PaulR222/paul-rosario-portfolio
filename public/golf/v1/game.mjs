@@ -38,6 +38,8 @@ const canvas=$('course');
 const pinIndicator=$('pin-indicator');
 const pinProjection=new THREE.Vector3();
 const aimDistance=$('aim-distance');
+const aimValue=$('aim-value');
+const aimMax=$('aim-max');
 const swipeGuide=$('swipe-guide');
 const pullGuide=$('pull-guide');
 const shotFeedback=$('shot-feedback');
@@ -179,6 +181,7 @@ function showScorecard() {
   ];
   $('scorecard-body').replaceChildren(...rows.map((values,rowIndex)=>{
     const row=document.createElement('tr');
+    if(values[0]==='Score')row.className='score-row';
     values.forEach((value,index)=>{
       const cell=document.createElement(index===0||rowIndex===0?'th':'td');
       if(index===0)cell.scope='row';
@@ -1023,7 +1026,8 @@ function previewDistance(club,direction,strength) {
 }
 
 function placeLabel(label,text,x,y,above=false){
-  if(label.textContent!==text)label.textContent=text;
+  const value=label===aimDistance?aimValue:label;
+  if(value.textContent!==text)value.textContent=text;
   label.hidden=false;
   const w=label.offsetWidth,h=label.offsetHeight;
   const left=above?x-w/2:x-w-14;
@@ -1044,6 +1048,8 @@ function showShotDistance(direction){
   const adjustment=lieAdjustment(surface(hole,state.x,state.z),club);
   if(adjustment)aimDistance.dataset.adjustment=adjustment;
   else delete aimDistance.dataset.adjustment;
+  // Rounded yardage can reach the displayed limit before the pull is full.
+  aimMax.hidden=power<1;
   placeLabel(aimDistance,formatShotDistance(previewDistance(club,direction,power)),x,y);
 }
 
