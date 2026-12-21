@@ -43,7 +43,7 @@ const aimMax=$('aim-max');
 const swipeGuide=$('swipe-guide');
 const pullGuide=$('pull-guide');
 const shotFeedback=$('shot-feedback');
-let feedbackTimer;
+let guideTimer,feedbackTimer;
 const minimap=$('map');
 const map=minimap.getContext('2d');
 let turfPreview;
@@ -1088,6 +1088,7 @@ function sampleTrail(point) {
 }
 
 function clearSwipe(){
+  clearTimeout(guideTimer);
   clearTimeout(feedbackTimer);
   pullGuide.hidden=swipeGuide.hidden=shotFeedback.hidden=aimDistance.hidden=true;
 }
@@ -1104,7 +1105,6 @@ function drawSwipe(line,start,end,rect){
 function cancelAim() {
   if(drag){
     const old=drag;
-    clearTimeout(old.timer);
     if(old.strike)$('message').textContent='Swing canceled. Pull down to try again.';
     drag=null;
     angle=old.angle;
@@ -1290,7 +1290,7 @@ canvas.addEventListener('pointerdown',event=>{
     strike:null,moved:false,
   };
   $('club').disabled=true;
-  $('message').textContent='Adjust distance, then swipe up and release within 0.5 seconds.';
+  $('message').textContent=`Adjust distance, then swipe up and release within ${releaseWindowMs/1000} seconds.`;
 });
 canvas.addEventListener('contextmenu',event=>event.preventDefault());
 
@@ -1305,7 +1305,7 @@ $('expand-course').addEventListener('click',event=>{
 
 function expireSwipe(){
   cancelAim();
-  $('message').textContent='Too late. Try again and release within 0.5 seconds of swiping up.';
+  $('message').textContent=`Too late. Try again and release within ${releaseWindowMs/1000} seconds of swiping up.`;
   canvas.parentElement.dataset.late='Too late. Try again.';
 }
 
@@ -1323,8 +1323,13 @@ function sampleDrag(event) {
     if(drag.strike){
       setPower(drag.strike.power);
       const current=drag;
-      const remaining=releaseWindowMs-Math.max(0,performance.now()-timeStamp);
-      drag.timer=setTimeout(()=>{if(drag===current)expireSwipe();},remaining);
+      // Delayed pointer events should not shorten the visible release window.
+      drag.strike.time=performance.now();
+      // Releasing early keeps the guides only until the original deadline.
+      guideTimer=setTimeout(()=>{
+        if(drag===current)expireSwipe();
+        else pullGuide.hidden=swipeGuide.hidden=true;
+      },releaseWindowMs);
       $('message').textContent='Release now!';
     }
   }
@@ -1371,7 +1376,6 @@ canvas.addEventListener('pointerup',event=>{
     }
     return;
   }
-  clearTimeout(drag.timer);
   drag=null;
   delete canvas.dataset.aiming;
   aimDistance.hidden=true;

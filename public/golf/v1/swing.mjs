@@ -1,4 +1,4 @@
-export const releaseWindowMs=500;
+export const releaseWindowMs=350;
 
 // Measure once at pointer-down so the scale stays fixed during the swing.
 // Reserve room below the distance label when starting near the bottom.
