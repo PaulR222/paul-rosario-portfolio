@@ -205,11 +205,20 @@ export function suggestedClub(hole,x,z) {
   return best;
 }
 
+export function baseCarry(club,power) {
+  return club.carry*power**1.15;
+}
+
+export function lieAdjustment(lie,club) {
+  const percent=Math.round((lieStrength(lie,club)-1)*100);
+  return percent===0?'':(percent<0?'−':'+')+Math.abs(percent)+'%';
+}
+
 export function makeShot(hole,club,start,heading,power,curve=0) {
   const lie=surface(hole,start.x,start.z);
   const lieFactor=lieStrength(lie,club);
   const direction={x:Math.cos(heading),z:Math.sin(heading)};
-  const carry=club.carry/yardsPerUnit*power**1.15*lieFactor;
+  const carry=baseCarry(club,power)/yardsPerUnit*lieFactor;
   const launchRise=(1+carryEase)*carry*Math.tan(club.launch*Math.PI/180);
   const flightTime=club.flight*(.52+.48*power);
   const duration=flightTime*flightPace;

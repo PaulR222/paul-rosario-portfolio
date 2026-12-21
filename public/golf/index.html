@@ -25,7 +25,11 @@
 .golf-menu:focus-within:not(:hover){pointer-events:none}
 @media(pointer:coarse){.golf-menu::before{content:"";display:block;width:52px;height:4px;border-radius:3px;background:#f4edda88;margin:2px auto}}
 @media(prefers-reduced-motion:reduce){.golf-menu .site-nav{transition:none}}
-.card-actions{display:flex;justify-content:flex-end;gap:10px}
+.card-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.card-actions .reset-score{margin-right:auto}
+.reset-score{color:#ffc7ad;background:transparent}
+#confirm-reset{background:#ffc7ad;color:#39251c}
+@media(max-width:440px){#scorecard-dialog .card-actions{gap:6px}#scorecard-dialog .card-actions button{min-width:0;padding:9px 6px;font-size:.75rem}}
 .card-actions button{width:auto;min-width:100px}
 .scorecard-table tr>:first-child{position:sticky;left:0;background:#183129}
 
@@ -107,7 +111,9 @@ dd{margin:3px 0 0;font-size:.79rem;font-weight:700}
 #graphics-description{margin:4px 0 0}
 .panel{background:#203a30;border:1px solid var(--line);padding:15px;border-radius:12px;align-self:start}
 .swing-instructions{margin:12px 0 0;padding:12px;border:1px solid var(--line);border-radius:7px;background:#193128;color:#e2ebdc;font-size:.78rem;line-height:1.5}.swing-instructions strong{display:block;margin-bottom:4px;color:var(--lime);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase}
-#view-scorecard{width:100%;margin-top:4px}
+.score-buttons{display:flex;gap:6px;margin-top:4px}
+.score-buttons button{flex:1 0 auto;padding:9px 4px;font-size:.76rem}
+#aim-distance[data-adjustment]::after{content:attr(data-adjustment);color:#fbd397;margin-left:7px;padding-left:7px;border-left:1px solid #ffffff55}
 .info-top{align-items:flex-start}
 .hole-details{display:block;margin-top:4px;color:var(--muted);font-size:.76rem;font-weight:600;line-height:1.4;text-align:left}
 .label{font-size:.68rem;font-weight:750;color:var(--lime);letter-spacing:.12em;text-transform:uppercase}
@@ -246,7 +252,10 @@ dialog button{width:100%}
       </dl>
       <label class="club-control"><span class="label">Club</span><select id="club"></select></label>
       <p id="message" role="status">Pull down on the course, then swipe up and release to hit.</p>
-      <button id="view-scorecard" type="button">View scorecard</button>
+      <div class="score-buttons">
+        <button id="view-scorecard" type="button">View scorecard</button>
+        <button class="reset-score" type="button">Reset score</button>
+      </div>
       <p class="swing-instructions"><strong>How to hit</strong>Pull down for distance. Swipe straight up for a straight shot, up-left for a draw or up-right for a slice. Release within 0.5 seconds of the solid line appearing.</p>
     </section><div class="panel-contours"><button id="green-contours" type="button" aria-pressed="false">Press V for green contours</button></div></div>
   </div>
@@ -258,8 +267,17 @@ dialog button{width:100%}
   <div class="scorecard-scroll" tabindex="0" aria-label="Scrollable scorecard"><table class="scorecard-table" aria-label="18-hole scorecard"><tbody id="scorecard-body"></tbody></table></div>
   <p class="scorecard-note" id="scorecard-summary"></p>
   <form method="dialog" class="card-actions">
-    <button type="submit">Close</button>
+    <button type="button" class="reset-score">Reset score</button>
+    <button type="submit" autofocus>Close</button>
     <button type="button" id="card-next" class="primary" hidden>Next hole →</button>
+  </form>
+</dialog>
+<dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-note">
+  <h2 id="reset-title">Reset all 18 holes?</h2>
+  <p id="reset-note">This clears all scores and saved shots on this device and starts you back on Hole 1. You can’t undo this.</p>
+  <form method="dialog" class="card-actions">
+    <button type="submit" autofocus>Cancel</button>
+    <button type="button" id="confirm-reset">Reset all scores</button>
   </form>
 </dialog>
 <dialog id="results" aria-labelledby="results-title">

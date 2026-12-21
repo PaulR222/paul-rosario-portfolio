@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import { hole, terrainTiming, aerialData, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, suggestedClub, lieStrength, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
+import { hole, terrainTiming, aerialData, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, suggestedClub, lieStrength, lieAdjustment, baseCarry, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
 import { frontNine, backNine, courseHoles, matchSummary, readRound, roundUrl } from './front-nine.mjs';
 import { aimStep, beginStrike, fullPullPixels, releaseWindowMs, shotLabel, swipeShot } from './swing.mjs';
 import { makeCup } from './cup-physics.mjs';
@@ -125,6 +125,28 @@ function clearCurrentScore() {
   delete scorecard[hole.number];
   try {localStorage.setItem(scorecardKey,JSON.stringify(scorecard));} catch { /* Browser storage is optional. */ }
 }
+
+const resetDialog=$('reset-dialog');
+for(const button of document.querySelectorAll('.reset-score')){
+  button.hidden=benchmarkMode;
+  button.addEventListener('click',()=>{
+    turnKey=null;
+    resetDialog.showModal();
+  });
+}
+$('confirm-reset').addEventListener('click',()=>{
+  if(benchmarkMode)return;
+  // Stop an in-flight shot from saving again while the next page loads.
+  suspendFrame();
+  try{
+    localStorage.removeItem(scorecardKey);
+    for(const {number} of courseHoles){
+      localStorage.removeItem(number===7?'landing-spot-pampas-best':'landing-spot-best-'+number);
+    }
+  }catch{ /* Scores exist only in memory when browser storage is unavailable. */ }
+  scorecard={};
+  location.replace(roundUrl(options,matchScores?{scores:[]}:{number:1}));
+});
 
 function showScorecard() {
   turnKey=null;
@@ -791,7 +813,7 @@ function drawMap(pinDistance,onGreen) {
   const [x,z]=mapPoint(state.x,state.z);
   if(aiming){
     const club=clubs[clubIndex];
-    const range=club.carry*lieStrength(surface(hole,state.x,state.z),club)/yardsPerUnit;
+    const range=club.carry/yardsPerUnit;
     const [endX,endZ]=mapPoint(state.x+range*Math.cos(angle),state.z+range*Math.sin(angle));
     map.save();
     map.strokeStyle='#fff';
@@ -915,8 +937,7 @@ function updatePanel() {
   $('hole-name').textContent=hole.name;
   const lie=surface(hole,state.x,state.z);
   $('lie').textContent=lieLabel(lie)??'–';
-  const penalty=Math.round((1-lieStrength(lie,clubs[clubIndex]))*100);
-  $('lie-strength').textContent=(penalty?'−':'')+penalty+'%';
+  $('lie-strength').textContent=lieAdjustment(lie,clubs[clubIndex])||'0%';
   const [windX,windZ]=hole.wind;
   const windLabel=Math.round(Math.hypot(windX,windZ)*4)+' mph';
   $('course-wind-value').textContent=windLabel;
@@ -987,10 +1008,16 @@ function setPower(value) {
 
 let previewKey, previewYards;
 function previewDistance(club,direction,strength) {
+  if(club.flight)return baseCarry(club,strength);
   const key=[clubIndex,state.x,state.z,direction,strength,Boolean(rapier)].join('/');
   if(key!==previewKey){
     previewKey=key;
-    previewYards=estimateShot(club,makeShot(hole,club,state,direction,strength));
+    // Keep the roll estimate in feet, undoing only the starting lie modifier.
+    const plan=makeShot(hole,club,state,direction,strength);
+    const factor=lieStrength(surface(hole,state.x,state.z),club);
+    plan.vx/=factor;
+    plan.vz/=factor;
+    previewYards=estimateShot(club,plan);
   }
   return previewYards;
 }
@@ -1013,7 +1040,11 @@ function showShotDistance(direction){
   const rect=canvas.getBoundingClientRect();
   const x=drag?drag.lastX-rect.left:rect.width/2;
   const y=drag?drag.lastY-rect.top:rect.height*.75;
-  placeLabel(aimDistance,formatShotDistance(previewDistance(clubs[clubIndex],direction,power)),x,y);
+  const club=clubs[clubIndex];
+  const adjustment=lieAdjustment(surface(hole,state.x,state.z),club);
+  if(adjustment)aimDistance.dataset.adjustment=adjustment;
+  else delete aimDistance.dataset.adjustment;
+  placeLabel(aimDistance,formatShotDistance(previewDistance(club,direction,power)),x,y);
 }
 
 function prepareGroundPhysics() {
@@ -2119,7 +2150,17 @@ try{
       disposeHole();
     }
   });
-  window.addEventListener('pageshow',event=>{if(event.persisted)scheduleFrame();});
+  window.addEventListener('pageshow',event=>{
+    if(!event.persisted)return;
+    // A history entry may hold the scorecard from before a full reset.
+    try{
+      if(!benchmarkMode&&(strokes||Object.keys(scorecard).length)&&!localStorage.getItem(scorecardKey)){
+        location.replace(roundUrl(options,matchScores?{scores:[]}:{number:1}));
+        return;
+      }
+    }catch{ /* Storage is optional. */ }
+    scheduleFrame();
+  });
   scene.add(grass.group);
   monitor?.mark('Grass initialization',grassStart);
   addSky();
