@@ -43,7 +43,7 @@ for(let row=1;row<data.maskHeight-1;row++){
 }
 
 export const hole={
-  ...data,...courseHoles[number-1],wind:[.8,-.6],
+  ...data,...courseHoles[number-1],wind:[0,0],
   distance:Math.hypot(data.tee[0]-data.cup[0],data.tee[1]-data.cup[1]),
 };
 export const terrainTiming=diagnostics?{terrainStarted,terrainHeaders,terrainDecoded,greenReady:performance.now()}:null;
@@ -209,7 +209,7 @@ export function suggestedClub(hole,x,z) {
   return best;
 }
 
-export function makeShot(hole,club,start,heading,power) {
+export function makeShot(hole,club,start,heading,power,curve=0) {
   const lie=surface(hole,start.x,start.z);
   const lieFactor=lieStrength(lie,club);
   const direction={x:Math.cos(heading),z:Math.sin(heading)};
@@ -218,15 +218,19 @@ export function makeShot(hole,club,start,heading,power) {
   const flightTime=club.flight*(.52+.48*power);
   const duration=flightTime*flightPace;
   const windFactor=flightTime*power*.43;
-  const driftX=hole.wind[0]*windFactor, driftZ=hole.wind[1]*windFactor;
-  const endX=start.x+direction.x*carry+driftX;
-  const endZ=start.z+direction.z*carry+driftZ;
+  // Approximate Magnus lift by turning the air-relative velocity, keeping
+  // the existing drag along the flight path. Short chips get less time to turn.
+  const turn=duration>0 ? .78*clamp(curve,-1,1)*duration/(2*flightPace)*Math.sqrt(power) : 0;
+  const windX=hole.wind[0]*windFactor, windZ=hole.wind[1]*windFactor;
+  const path={heading,turn,carry,duration,windX,windZ};
+  const offset=horizontalOffset(path,1);
+  const endX=start.x+offset.x;
+  const endZ=start.z+offset.z;
   return {
     x:start.x,z:start.z,endX,endZ,
     startY:ground(hole,start.x,start.z),
     endY:ground(hole,endX,endZ),
-    driftX,driftZ,
-    duration,launchRise,
+    ...path,launchRise,
     airGravity:duration>0?(2+descentBias)*launchRise/duration**2:0,
     landingSpin:club.group==='Wedges'?.58:club.group==='Irons'?.83:1,
     vx:direction.x*club.roll*power**1.17*lieFactor*rollPace,
@@ -234,12 +238,41 @@ export function makeShot(hole,club,start,heading,power) {
   };
 }
 
+// Integrate the decaying spin rate to get the bearing at fraction p of flight.
+const spinDecay=.055; // per second
+function bearing(shot,p){
+  if(!shot.turn)return shot.heading;
+  const decay=spinDecay*shot.duration;
+  return shot.heading-shot.turn*Math.expm1(-decay*p)/decay;
+}
+
+function travelRate(shot,p){
+  return shot.carry*(1+carryEase*(1-2*p));
+}
+
+// Four-point Gauss integration of horizontal velocity, for the Classic
+// trajectory and the landing elevation used by both engines.
+const nodes=[.0694318442,.3300094782,.6699905218,.9305681558];
+const weights=[.1739274226,.3260725774,.3260725774,.1739274226];
+function horizontalOffset(shot,p){
+  let x=shot.windX*p*p,z=shot.windZ*p*p;
+  if(!shot.turn){
+    const distance=shot.carry*p*(1+carryEase*(1-p));
+    return {x:x+distance*Math.cos(shot.heading),z:z+distance*Math.sin(shot.heading)};
+  }
+  for(let i=0;i<nodes.length;i++){
+    const u=p*nodes[i],angle=bearing(shot,u);
+    const distance=p*weights[i]*travelRate(shot,u);
+    x+=distance*Math.cos(angle);
+    z+=distance*Math.sin(angle);
+  }
+  return {x,z};
+}
+
 export function flightPoint(shot,t) {
   const progress=clamp(t/shot.duration,0,1);
-  const windProgress=progress*progress;
-  const carryProgress=progress+carryEase*progress*(1-progress);
-  const x=blend(shot.x,shot.endX-shot.driftX,carryProgress)+shot.driftX*windProgress;
-  const z=blend(shot.z,shot.endZ-shot.driftZ,carryProgress)+shot.driftZ*windProgress;
+  const offset=horizontalOffset(shot,progress);
+  const x=shot.x+offset.x,z=shot.z+offset.z;
   const gradeProgress=progress*progress*(3-2*progress);
   const lift=shot.launchRise*progress*(1-progress)*(1+descentBias*progress);
   const y=blend(shot.startY,shot.endY,gradeProgress)+lift;
@@ -248,13 +281,13 @@ export function flightPoint(shot,t) {
 
 export function flightVelocity(shot,t) {
   const progress=clamp(t/shot.duration,0,1);
-  const carryRate=1+carryEase*(1-2*progress);
+  const angle=bearing(shot,progress),rate=travelRate(shot,progress);
   const gradeRate=6*progress*(1-progress);
   const liftRate=1+2*(descentBias-1)*progress-3*descentBias*progress**2;
   return {
-    vx:((shot.endX-shot.x-shot.driftX)*carryRate+2*shot.driftX*progress)/shot.duration,
+    vx:(rate*Math.cos(angle)+2*shot.windX*progress)/shot.duration,
     vy:((shot.endY-shot.startY)*gradeRate+shot.launchRise*liftRate)/shot.duration,
-    vz:((shot.endZ-shot.z-shot.driftZ)*carryRate+2*shot.driftZ*progress)/shot.duration,
+    vz:(rate*Math.sin(angle)+2*shot.windZ*progress)/shot.duration,
   };
 }
 
@@ -263,10 +296,13 @@ export function flightAcceleration(shot,t) {
   const p=clamp(t/shot.duration,0,1);
   const grade=shot.endY-shot.startY;
   const tSquared=shot.duration**2;
+  const angle=bearing(shot,p),dx=Math.cos(angle),dz=Math.sin(angle);
+  const drag=-2*carryEase*shot.carry;
+  const lift=travelRate(shot,p)*shot.turn*Math.exp(-spinDecay*p*shot.duration);
   return {
-    x:2*(shot.driftX-carryEase*(shot.endX-shot.x-shot.driftX))/tSquared,
+    x:(drag*dx-lift*dz+2*shot.windX)/tSquared,
     y:(grade*(6-12*p)+shot.launchRise*(2*(descentBias-1)-6*descentBias*p))/tSquared,
-    z:2*(shot.driftZ-carryEase*(shot.endZ-shot.z-shot.driftZ))/tSquared,
+    z:(drag*dz+lift*dx+2*shot.windZ)/tSquared,
   };
 }
 

@@ -188,7 +188,6 @@ export function setupGameBenchmark(game) {
     overheadStep(step){
       game.setView(step===0?'overhead':'green-overhead');
       game.setContours(step%2===1);
-      game.setTarget(step===1?greenStart(3):step===2?hole.cup:null);
     },
     finish(){game.watch(undefined);game.setMotion(undefined);game.setView('follow');game.moveCamera(0,1);game.setContours(false);game.restart(true);},
   };

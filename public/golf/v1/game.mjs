@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { hole, terrainTiming, aerialUrl, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, suggestedClub, lieStrength, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
 import { frontNine, backNine, courseHoles, matchSummary, readRound, roundUrl } from './front-nine.mjs';
+import { aimStep, beginStrike, fullPullPixels, releaseWindowMs, shotLabel, swipeShot } from './swing.mjs';
 import { makeCup } from './cup-physics.mjs';
 import { cutCup } from './cup-geometry.mjs';
 import { elevationColors } from './green-contours.mjs';
@@ -29,7 +30,9 @@ const pinIndicator=$('pin-indicator');
 const pinProjection=new THREE.Vector3();
 const aimDistance=$('aim-distance');
 const swipeGuide=$('swipe-guide');
-const aimProjection=new THREE.Vector3();
+const pullGuide=$('pull-guide');
+const shotFeedback=$('shot-feedback');
+let feedbackTimer;
 const minimap=$('map');
 const map=minimap.getContext('2d');
 let mapPaintKey='';
@@ -63,7 +66,6 @@ const cameraPosition=new THREE.Vector3();
 const cameraLook=new THREE.Vector3();
 const shotAudio=golfAudio({persistent:!benchmarkMode, muted:labMode});
 const cameraTarget=new THREE.Vector3();
-const ray=new THREE.Raycaster();
 const ballRadius=.04267/2/metresPerUnit;
 const visibleBallRadius=ballRadius*2;
 // Match the regulation cup-to-ball ratio at the displayed ball size.
@@ -71,7 +73,7 @@ const cupOpening=visibleBallRadius*(.10795/.04267);
 const cupDepth=.1016/metresPerUnit;
 const cup=makeCup(hole.cup,cupOpening,visibleBallRadius,cupDepth,cupGravity);
 const contourOverlay={value:false};
-const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+
 const greenTerrain=greenProfile(hole);
 const practicePutting=options.get('practice')==='putting';
 const round=readRound(options);
@@ -159,9 +161,7 @@ function showScorecard() {
   $('scorecard-summary').textContent=practicePutting?'Practice shots are not saved.':`${completed} of ${courseHoles.length} holes complete. Score total includes holes in progress. Restart hole clears that hole’s score.`;
   if(!$('scorecard-dialog').open)$('scorecard-dialog').showModal();
 }
-let mapTarget=null;
 let mapView='hole';
-let markerDrag=null;
 let phase='ready', angle=0, power=0, drag=null, charging=false;
 let time=0, previousTime, accumulated=0, shot, shotAge=0, origin;
 let cameraDirty=true, snapCamera=true, cameraZoom=1;
@@ -191,15 +191,6 @@ const leaves=makeShared('#fff', {flatShading:true});
 const ballSurface=makeShared('#fffdf2',{roughness:.43});
 const golfer=makeGolfer(metresPerUnit);
 scene.add(golfer.root);
-const markColor='#7fe5d6';
-const courseMark=new THREE.Group();
-courseMark.visible=false;
-const markMaterial=new THREE.MeshBasicMaterial({color:markColor});
-mesh(courseMark,new THREE.CylinderGeometry(.007,.007,.183,10),markMaterial,0,.098,0);
-mesh(courseMark,new THREE.OctahedronGeometry(.051),markMaterial,0,.219,0);
-const markRing=mesh(courseMark,new THREE.RingGeometry(.092,.119,32),new THREE.MeshBasicMaterial({color:markColor,side:THREE.DoubleSide}),0,.027,0);
-markRing.rotation.x=-Math.PI/2;
-scene.add(courseMark);
 const windCount=22;
 const windVertices=new Float32Array(windCount*6);
 const windGeometry=new THREE.BufferGeometry();
@@ -211,47 +202,6 @@ windStreaks.frustumCulled=false;
 scene.add(windStreaks);
 const screenWind=new THREE.Vector3();
 const cameraInverse=new THREE.Quaternion();
-const guide=new THREE.InstancedMesh(new THREE.SphereGeometry(.014,8,6),new THREE.MeshBasicMaterial({color:'#f6e6ac'}),56);
-guide.frustumCulled=false;
-const shotGuide=new THREE.Group();
-shotGuide.visible=false;
-const shotGuideLength=.289;
-const guidePositions=new THREE.BufferAttribute(new Float32Array(12),3).setUsage(THREE.DynamicDrawUsage);
-const ribbonShape=new THREE.BufferGeometry();
-ribbonShape.setAttribute('position',guidePositions);
-ribbonShape.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,0,1,1,1],2));
-ribbonShape.setIndex([0,2,1,1,2,3]);
-const guideMeter={value:0};
-const ribbonMaterial=new THREE.MeshBasicMaterial({
-  color:0xffffff,side:THREE.DoubleSide,transparent:true,depthWrite:false,toneMapped:false,forceSinglePass:true,
-});
-ribbonMaterial.onBeforeCompile=shader=>{
-  shader.uniforms.guideMeter=guideMeter;
-  shader.vertexShader='varying float ribbonProgress;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
-    #include <uv_vertex>
-    ribbonProgress=uv.y;
-  `);
-  shader.fragmentShader='varying float ribbonProgress;\nuniform float guideMeter;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-    #include <color_fragment>
-    float fill=1.0-smoothstep(guideMeter-.015,guideMeter,ribbonProgress);
-    diffuseColor.a*=mix(.25,.53,fill);
-  `);
-};
-const guideRibbon=mesh(shotGuide,ribbonShape,ribbonMaterial,0,0,0);
-guideRibbon.frustumCulled=false;
-const arrowLength=.034;
-const arrowShape=new THREE.BufferGeometry();
-arrowShape.setAttribute('position',new THREE.Float32BufferAttribute([
-  -.014,0,-arrowLength, 0,0,0, .014,0,-arrowLength, 0,0,-arrowLength+.011,
-],3));
-arrowShape.setIndex([0,1,3,1,2,3]);
-const arrowMaterial=new THREE.MeshBasicMaterial({
-  color:0xffffff,side:THREE.DoubleSide,transparent:true,opacity:.77,depthWrite:false,toneMapped:false,forceSinglePass:true,
-});
-const powerArrow=mesh(shotGuide,arrowShape,arrowMaterial,0,0,0);
-powerArrow.renderOrder=1;
-scene.add(guide,shotGuide);
-const dot=new THREE.Object3D();
 const trailPositions=new Float32Array(180*3);
 const trailGeometry=new THREE.BufferGeometry();
 trailGeometry.setAttribute('position',new THREE.BufferAttribute(trailPositions,3).setUsage(THREE.DynamicDrawUsage));
@@ -694,34 +644,6 @@ function orientGreenMap() {
 
 function setMapView(next) {
   mapView=next;
-  $('map-control').title=next==='green'
-    ? 'Tap to place the blue marker on or around the green.'
-    : 'Tap a spot to place the blue marker.';
-}
-
-function setMapTarget(point) {
-  mapTarget=point;
-  courseMark.visible=Boolean(point);
-  if(point)courseMark.position.set(point[0],ground(hole,...point),point[1]);
-}
-
-function measureMap(event) {
-  if(event.detail===0){
-    const middle=(state.z+hole.cup[1])/2;
-    setMapTarget(mapTarget?null:mapView==='green'?[...hole.cup]:[fairwayX(hole,middle),middle]);
-    return;
-  }
-  const bounds=minimap.getBoundingClientRect();
-  if(event.clientY>bounds.bottom) {setMapTarget(null);return;}
-  const px=(event.clientX-bounds.left)/bounds.width*minimap.width;
-  const pz=(event.clientY-bounds.top)/bounds.height*minimap.height;
-  const view=mapViews[mapView];
-  const right=(px/minimap.width-.5)*view.width;
-  const down=(pz/minimap.height-.5)*view.depth;
-  const x=clamp(view.x-view.upZ*right-view.upX*down,-hole.width/2,hole.width/2);
-  const z=clamp(view.z+view.upX*right-view.upZ*down,-hole.length/2,hole.length/2);
-  const tapRadius=view.depth*.019;
-  setMapTarget(mapTarget&&gap(x,z,mapTarget)<tapRadius?null:[x,z]);
 }
 
 async function buildMap(view) {
@@ -732,7 +654,7 @@ async function buildMap(view) {
   const target=new THREE.WebGLRenderTarget(view.pixelWidth,view.pixelHeight,{colorSpace:THREE.SRGBColorSpace});
   const pixels=new Uint8Array(view.pixelWidth*view.pixelHeight*4);
   const greenView=view.kind==='green';
-  const overlays=[guide,shotGuide,golfer.root,courseMark,windStreaks,ballMesh,shadow,trail,grass.group,...(greenView?[treeMeshes.trunks,treeMeshes.crown]:[])].filter(Boolean);
+  const overlays=[golfer.root,windStreaks,ballMesh,shadow,trail,grass.group,...(greenView?[treeMeshes.trunks,treeMeshes.crown]:[])].filter(Boolean);
   const visibility=overlays.map(object=>object.visible);
   const obscuringTrees=treeMeshes.hiddenTrunks.flatMap((trunk,i)=>{
     const crown=treeMeshes.hiddenCrowns[i];
@@ -785,7 +707,7 @@ function drawMap(pinDistance,onGreen) {
   const contours=mapView==='green'&&contourOverlay.value;
   const key=mapKey(mapView,view,contours);
   const image=mapCache.get(key,{...view,kind:mapView,contours,pixelWidth:minimap.width,pixelHeight:minimap.height});
-  const paintKey=[key,Boolean(image),state.x,state.z,mapTarget?.[0],mapTarget?.[1],pinDistance,clubIndex].join('/');
+  const paintKey=[key,Boolean(image),state.x,state.z,pinDistance,clubIndex].join('/');
   if(paintKey===mapPaintKey)return;
   mapPaintKey=paintKey;
   if(image)map.drawImage(image,0,0);
@@ -799,20 +721,9 @@ function drawMap(pinDistance,onGreen) {
   map.fillRect(pinX-1,pinZ-8,2,10);
   map.fillStyle='#ff946c';
   map.fillRect(pinX+1,pinZ-8,8,5);
-  const target=mapTarget??hole.cup;
-  const [targetX,targetZ]=mapPoint(...target);
-  if(mapTarget){
-    map.beginPath();
-    map.arc(targetX,targetZ,5.2,0,Math.PI*2);
-    map.fillStyle=markColor;
-    map.fill();
-    map.lineWidth=1.4;
-    map.strokeStyle='#183b31';
-    map.stroke();
-  }
-  const readout=mapTarget?formatShotDistance(gap(state.x,state.z,target)*yardsPerUnit)+' to mark':pinDistance+' to pin';
+  const readout=pinDistance+' to pin';
   if($('map-yardage').textContent!==readout)$('map-yardage').textContent=readout;
-  const description=readout+(mapView==='green'?'. Green close-up.':'. Hole map.')+' Tap a spot to place the blue marker.';
+  const description=readout+(mapView==='green'?'. Green close-up.':'. Hole map.');
   if($('map-control').getAttribute('aria-label')!==description)$('map-control').setAttribute('aria-label',description);
   map.beginPath();
   map.arc(x,z,4.7,0,Math.PI*2);
@@ -858,7 +769,47 @@ function lieLabel(lie) {
   return isFringe(lie,yardsToGreen(hole,state.x,state.z))?'Fringe':labels[lie];
 }
 
+const speedHint=$('shot-speed');
+const nextButton=$('next-hole');
+let speedPointer=null, speedKey=false;
+function updateSpeed(){
+  const fast=speedPointer!==null||speedKey;
+  speedHint.dataset.fast=String(fast);
+  speedHint.textContent=fast?'3× speed':'Hold for 3× speed';
+}
+function resetSpeed(){
+  const id=speedPointer;
+  speedPointer=null;
+  speedKey=false;
+  if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+  updateSpeed();
+}
+function releaseSpeed(event){
+  if(event.pointerId!==speedPointer)return;
+  speedPointer=null;
+  updateSpeed();
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture']){
+  canvas.addEventListener(type,releaseSpeed);
+}
+
+const finalHole=hole.number===(matchScores?frontNine:courseHoles).length;
+nextButton.addEventListener('click',()=>{
+  if(phase!=='holed')return;
+  if(finalHole){
+    if(matchScores)showResults();
+    else showScorecard();
+    return;
+  }
+  location.assign(roundUrl(options,matchScores?{scores:[...matchScores,strokes]}:{number:hole.number+1}));
+});
+
 function updatePanel() {
+  speedHint.hidden=phase!=='flight'&&phase!=='rolling';
+  if(speedHint.hidden)resetSpeed();
+  nextButton.hidden=phase!=='holed'||practicePutting;
+  if(!nextButton.hidden)nextButton.textContent=finalHole
+    ? (matchScores?'Match results':'View scorecard'):'Next hole →';
   $('hole-label').textContent='Augusta National · Hole '+hole.number;
   $('hole-details').textContent='Par '+hole.par+' · '+hole.yards+' yd';
   $('hole-name').textContent=hole.name;
@@ -869,12 +820,14 @@ function updatePanel() {
   const [windX,windZ]=hole.wind;
   const windLabel=Math.round(Math.hypot(windX,windZ)*4)+' mph';
   $('course-wind-value').textContent=windLabel;
+  $("course-wind-direction").hidden=!windX&&!windZ;
   $('club').value=String(clubIndex);
   $('club').disabled=phase!=='ready'||Boolean(drag)||charging;
   if(phase==='ready'&&rapier)prepareGroundPhysics();
 }
 
 function restartHole({restore=false}={}) {
+  delete canvas.parentElement.dataset.late;
   const start=monitor?performance.now():0;
   const saved=restore&&!practicePutting?scorecard[hole.number]:null;
   if(!restore)clearCurrentScore();
@@ -882,8 +835,6 @@ function restartHole({restore=false}={}) {
   cup.reset();
   cancelAim();
   stopOrbit();
-  stopMarkerDrag();
-  setMapTarget(null);
   swing=null;
   deflected=null;
   landedOnce=false;
@@ -943,29 +894,25 @@ function previewDistance(club,direction,strength) {
   return previewYards;
 }
 
-function showShotDistance(direction) {
-  const club=clubs[clubIndex];
-  const yards=phase==='ready'
-    ? (power>0?previewDistance(club,direction,power):0)
-    : shotYardage;
-  const text=formatShotDistance(yards);
-  updateAimDistance(text,club.flight);
+function placeLabel(label,text,x,y,above=false){
+  if(label.textContent!==text)label.textContent=text;
+  label.hidden=false;
+  const w=label.offsetWidth,h=label.offsetHeight;
+  const left=above?x-w/2:x-w-14;
+  const top=above?y-h-16:y-h/2;
+  label.style.left=clamp(left,4,canvas.clientWidth-w-4)+'px';
+  label.style.top=clamp(top,4,canvas.clientHeight-h-4)+'px';
 }
 
-function updateAimDistance(text,hasFlight) {
-  if(phase!=='ready'||(!drag&&!charging)||power<=0||(hasFlight&&!powerArrow.visible)){
+function showShotDistance(direction){
+  if(phase!=='ready'||(!drag&&!charging)||power<=0){
     aimDistance.hidden=true;
     return;
   }
-  if(hasFlight)powerArrow.getWorldPosition(aimProjection);
-  else aimProjection.copy(guide.count?dot.position:ballMesh.position);
-  aimProjection.project(camera);
-  const {x,y,z}=aimProjection;
-  aimDistance.hidden=z<-1||z>1||x<-.98||x>.95||Math.abs(y)>.98;
-  if(aimDistance.hidden)return;
-  aimDistance.style.left=(x+1)*50+'%';
-  aimDistance.style.top=(1-y)*50+'%';
-  if(aimDistance.textContent!==text)aimDistance.textContent=text;
+  const rect=canvas.getBoundingClientRect();
+  const x=drag?drag.lastX-rect.left:rect.width/2;
+  const y=drag?drag.lastY-rect.top:rect.height*.75;
+  placeLabel(aimDistance,formatShotDistance(previewDistance(clubs[clubIndex],direction,power)),x,y);
 }
 
 function prepareGroundPhysics() {
@@ -1016,87 +963,43 @@ function sampleTrail(point) {
   trailGeometry.setDrawRange(0,trailCount);
 }
 
-let guideKey;
-function paintAim(direction,dt) {
-  shotGuide.visible=false;
-  const aiming=phase==='ready'&&Boolean(drag||charging);
-  guideMeter.value=aiming
-    ? (reducedMotion.matches?power:THREE.MathUtils.damp(guideMeter.value,power,24,dt))
-    : 0;
-  if(phase!=='ready'){guide.count=0;guideKey=undefined;return;}
-  const selected=clubs[clubIndex];
-  const dx=Math.cos(direction),dz=Math.sin(direction);
-  if(selected.flight){
-    const slope=.28+.82*Math.tan(selected.launch*Math.PI/180);
-    const rise=shotGuideLength*slope;
-    shotGuide.position.set(state.x,ground(hole,state.x,state.z)+visibleBallRadius,state.z);
-    shotGuide.rotation.y=Math.atan2(dx,dz);
-    guide.count=0;
-    const key='flight/'+clubIndex;
-    if(guideKey!==key){
-      guideKey=key;
-      guidePositions.setXYZ(0,-.0022,0,0);
-      guidePositions.setXYZ(1,.0022,0,0);
-      guidePositions.setXYZ(2,-.007,rise,shotGuideLength);
-      guidePositions.setXYZ(3,.007,rise,shotGuideLength);
-      guidePositions.needsUpdate=true;
-    }
-    powerArrow.visible=power>=.04&&aiming;
-    if(powerArrow.visible){
-      const progress=guideMeter.value;
-      powerArrow.position.set(0,rise*progress+.005,shotGuideLength*progress);
-      powerArrow.rotation.x=-Math.atan2(rise,shotGuideLength);
-      powerArrow.scale.setScalar(.53+.47*progress);
-    }
-    shotGuide.visible=true;
-  } else {
-    const previewPower=drag||charging ? Math.max(.06,power) : .39;
-    const key=[clubIndex,state.x,state.z,direction,previewPower,Boolean(rapier)].join('/');
-    if(guideKey===key)return;
-    guideKey=key;
-    guide.count=0;
-    const spacing=.026;
-    let distance=Math.min(previewDistance(selected,direction,previewPower)/yardsPerUnit*.4,spacing*8);
-    const pinX=hole.cup[0]-state.x,pinZ=hole.cup[1]-state.z;
-    const along=pinX*dx+pinZ*dz;
-    const across=pinX*dz-pinZ*dx;
-    const clearance=cupOpening+visibleBallRadius*2;
-    if(along>0&&Math.abs(across)<clearance){
-      const cupEdge=along-Math.sqrt(clearance*clearance-across*across);
-      distance=Math.min(distance,Math.max(0,cupEdge));
-    }
-    const count=Math.floor(distance/spacing);
-    for(let i=1;i<=count;i++){
-      const x=state.x+dx*i*spacing,z=state.z+dz*i*spacing;
-      dot.position.set(x,ground(hole,x,z)+.003,z);
-      dot.scale.setScalar(.18);
-      dot.updateMatrix();
-      guide.setMatrixAt(guide.count++,dot.matrix);
-    }
-    guide.instanceMatrix.needsUpdate=true;
-  }
+function clearSwipe(){
+  clearTimeout(feedbackTimer);
+  pullGuide.hidden=swipeGuide.hidden=shotFeedback.hidden=aimDistance.hidden=true;
+}
+
+function drawSwipe(line,start,end,rect){
+  const dx=end.x-start.x,dy=end.y-start.y;
+  line.hidden=false;
+  line.style.left=start.x-rect.left+'px';
+  line.style.top=start.y-rect.top+'px';
+  line.style.width=Math.hypot(dx,dy)+'px';
+  line.style.transform='rotate('+Math.atan2(dy,dx)+'rad)';
 }
 
 function cancelAim() {
   if(drag){
     const old=drag;
+    clearTimeout(old.timer);
+    if(old.strike)$('message').textContent='Swing canceled. Pull down to try again.';
     drag=null;
     angle=old.angle;
     if(canvas.hasPointerCapture(old.id)) canvas.releasePointerCapture(old.id);
   }
   charging=false;
   delete canvas.dataset.aiming;
-  swipeGuide.hidden=true;
+  clearSwipe();
   setPower(0);
   $('club').disabled=phase!=='ready';
 }
 
-function shoot(direction) {
-  if(phase!=='ready'||power<.035){
+function shoot(direction,curve=0) {
+  if(phase!=='ready'||power<=0){
     setPower(0);
     updatePanel();
     return;
   }
+  delete canvas.parentElement.dataset.late;
   shotAudio.unlock();
   clearTrail();
   deflected=null;
@@ -1109,7 +1012,7 @@ function shoot(direction) {
   const club=clubs[clubIndex];
   const putt=!club.flight;
   swing={club,direction,age:0,contact:putt?.16:.25,end:putt?.44:.84,power};
-  shot=makeShot(hole,club,state,direction,power);
+  shot=makeShot(hole,club,state,direction,power,curve);
   shotYardage=estimateShot(club,shot);
   phase='swing';
   $('message').textContent=putt?'Putting…':'Swinging…';
@@ -1204,7 +1107,7 @@ function finishHole() {
     return;
   }
   $('message').textContent=strokes===1?'Hole in one!':scoreText(strokes-hole.par)+' on this hole.';
-  $('view-scorecard').focus({preventScroll:true});
+  nextButton.focus({preventScroll:true});
 }
 
 function checkHazard() {
@@ -1220,48 +1123,6 @@ function checkHazard() {
   return true;
 }
 
-function pointRay(event) {
-  const rect=canvas.getBoundingClientRect();
-  ray.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2),camera);
-}
-
-function markerHit(event,rect) {
-  if(!mapTarget)return false;
-  for(const height of [.027,.122,.219]){
-    const projected=courseMark.position.clone();
-    projected.y+=height;
-    projected.project(camera);
-    const x=rect.left+(projected.x+1)*rect.width/2;
-    const y=rect.top+(1-projected.y)*rect.height/2;
-    if(Math.abs(projected.z)<1&&Math.hypot(event.clientX-x,event.clientY-y)<(event.pointerType==='touch'?29:19))return true;
-  }
-  return false;
-}
-
-function markerPoint(event) {
-  pointRay(event);
-  const hit=ray.intersectObjects([terrainMesh,cupFloor],false)[0];
-  return hit?[hit.point.x,hit.point.z]:null;
-}
-
-function stopMarkerDrag(revert=false) {
-  if(!markerDrag)return;
-  const previous=markerDrag;
-  markerDrag=null;
-  delete canvas.dataset.movingMarker;
-  if(revert)setMapTarget(previous.original);
-  if(canvas.hasPointerCapture(previous.id))canvas.releasePointerCapture(previous.id);
-}
-
-function moveMarker(event) {
-  if(!markerDrag.moved&&Math.hypot(event.clientX-markerDrag.x,event.clientY-markerDrag.y)<5)return;
-  markerDrag.moved=true;
-  if(!markerDrag.movable)return;
-  const point=markerPoint(event);
-  if(!point)return;
-  setMapTarget(point);
-}
-
 function stopOrbit() {
   if(!orbitDrag)return;
   const {id}=orbitDrag;
@@ -1271,8 +1132,16 @@ function stopOrbit() {
 }
 
 canvas.addEventListener('pointerdown',event=>{
+  if(event.button===0&&!speedHint.hidden&&speedPointer===null){
+    event.preventDefault();
+    canvas.focus({preventScroll:true});
+    canvas.setPointerCapture(event.pointerId);
+    speedPointer=event.pointerId;
+    updateSpeed();
+    return;
+  }
   if(event.button===2){
-    if(overheadView()||drag||charging||orbitDrag||markerDrag)return;
+    if(overheadView()||drag||charging||orbitDrag)return;
     event.preventDefault();
     canvas.focus({preventScroll:true});
     canvas.setPointerCapture(event.pointerId);
@@ -1280,58 +1149,80 @@ canvas.addEventListener('pointerdown',event=>{
     canvas.dataset.orbiting='';
     return;
   }
-  if(phase!=='ready'||drag||charging||orbitDrag||markerDrag||event.button!==0) return;
+  if(phase!=='ready'||drag||charging||orbitDrag||event.button!==0) return;
   const rect=canvas.getBoundingClientRect();
-  const movable=markerHit(event,rect);
-  if(movable){
-    event.preventDefault();
-    canvas.focus({preventScroll:true});
-    canvas.setPointerCapture(event.pointerId);
-    markerDrag={id:event.pointerId,x:event.clientX,y:event.clientY,movable,moved:false,original:mapTarget};
-    if(movable)canvas.dataset.movingMarker='';
-    return;
-  }
   event.preventDefault();
   canvas.focus({preventScroll:true});
   canvas.setPointerCapture(event.pointerId);
+  clearSwipe();
   canvas.dataset.aiming='';
+  delete canvas.parentElement.dataset.late;
   drag={
     id:event.pointerId,x:event.clientX,y:event.clientY,angle,
     lastX:event.clientX,lastY:event.clientY,lastTime:event.timeStamp,
+    fullPull:fullPullPixels(rect.height,rect.bottom-event.clientY),
     strike:null,moved:false,
   };
   $('club').disabled=true;
+  $('message').textContent='Adjust distance, then swipe up and release within 0.5 seconds.';
 });
 canvas.addEventListener('contextmenu',event=>event.preventDefault());
 
-function moveDrag(event) {
+$('expand-course').addEventListener('click',event=>{
+  const hidden=canvas.closest('.game').classList.toggle('expanded');
+  const button=event.currentTarget;
+  button.setAttribute('aria-expanded',String(!hidden));
+  button.title=hidden?'Show shot panel':'Hide shot panel';
+  button.setAttribute('aria-label',button.title);
+  canvas.focus({preventScroll:true});
+});
+
+function expireSwipe(){
+  cancelAim();
+  $('message').textContent='Too late. Try again and release within 0.5 seconds of swiping up.';
+  canvas.parentElement.dataset.late='Too late. Try again.';
+}
+
+function sampleDrag(event) {
   if(!drag||event.pointerId!==drag.id) return;
   const {clientX:x,clientY:y,timeStamp}=event;
-  const upward=drag.lastY-y;
-  const elapsed=Math.max(8,timeStamp-drag.lastTime);
-  if(drag.strike&&y>=drag.strike.y)drag.strike=null;
-  // Ease upward to reduce power. A brisk upward move starts the strike.
-  if(!drag.strike&&power>=.035&&upward>=3&&upward/elapsed>=.30){
-    drag.strike={x:drag.lastX,y:drag.lastY};
+  // Commit once. Reversing again cannot restart the release window.
+  if(drag.strike){
+    if(timeStamp-drag.strike.time>=releaseWindowMs){
+      expireSwipe();
+      return;
+    }
+  }else{
+    drag.strike=beginStrike(drag,y,timeStamp,power);
+    if(drag.strike){
+      setPower(drag.strike.power);
+      const current=drag;
+      const remaining=releaseWindowMs-Math.max(0,performance.now()-timeStamp);
+      drag.timer=setTimeout(()=>{if(drag===current)expireSwipe();},remaining);
+      $('message').textContent='Release now!';
+    }
   }
-  if(!drag.strike)setPower((y-drag.y-3)/clamp(canvas.clientHeight*.19,61,112));
+  if(!drag.strike)setPower((y-drag.y-3)/drag.fullPull);
   drag.moved ||= Math.hypot(x-drag.x,y-drag.y)>=5;
   drag.lastX=x;
   drag.lastY=y;
   drag.lastTime=timeStamp;
+}
 
-  swipeGuide.hidden=!drag.moved;
-  const start=drag.strike??drag;
+function moveDrag(event){
+  if(!drag||event.pointerId!==drag.id)return;
+  // Recover reversals that happen between rendered frames.
+  for(const sample of event.getCoalescedEvents?.()??[])sampleDrag(sample);
+  sampleDrag(event);
+  if(!drag?.moved)return;
+  const {clientX:x,clientY:y}=event;
   const rect=canvas.getBoundingClientRect();
-  swipeGuide.style.left=start.x-rect.left+'px';
-  swipeGuide.style.top=start.y-rect.top+'px';
-  swipeGuide.style.width=Math.hypot(x-start.x,y-start.y)+'px';
-  swipeGuide.style.transform='rotate('+Math.atan2(y-start.y,x-start.x)+'rad)';
-  swipeGuide.dataset.strike=String(Boolean(drag.strike));
+  drawSwipe(pullGuide,drag,drag.strike??{x,y},rect);
+  if(drag.strike)drawSwipe(swipeGuide,drag.strike,{x,y},rect);
+  showShotDistance(drag.angle);
 }
 
 canvas.addEventListener('pointermove',event=>{
-  if(markerDrag?.id===event.pointerId){moveMarker(event);return;}
   if(orbitDrag?.id===event.pointerId){
     orbitYaw=THREE.MathUtils.euclideanModulo(orbitYaw-(event.clientX-orbitDrag.x)*.007+Math.PI,2*Math.PI)-Math.PI;
     orbitDrag.x=event.clientX;
@@ -1340,64 +1231,62 @@ canvas.addEventListener('pointermove',event=>{
   moveDrag(event);
 });
 canvas.addEventListener('pointerup',event=>{
-  if(markerDrag?.id===event.pointerId){
-    moveMarker(event);
-    if(!markerDrag.moved&&!markerDrag.movable){
-      const point=markerPoint(event);
-      if(point)setMapTarget(point);
-    }
-    stopMarkerDrag();
-    return;
-  }
   if(orbitDrag?.id===event.pointerId){stopOrbit();return;}
   if(!drag||event.pointerId!==drag.id) return;
   moveDrag(event);
-  const strike=drag.strike;
-  const forward=strike?strike.y-event.clientY:0;
-  if(!strike || forward<Math.max(12,(strike.y-drag.y)*.22)){
-    if(!drag.moved){
-      const point=markerPoint(event);
-      if(point&&gap(state.x,state.z,point)>.015)setMapTarget(point);
-    }
+  if(!drag)return;
+  const result=swipeShot(drag,event.clientX,event.clientY,clubs[clubIndex].flight);
+  if(!result){
+    const moved=drag.moved;
     cancelAim();
-    $('message').textContent='Pull down on the course, then swipe up and release to hit.';
+    if(moved){
+      $('message').textContent='Swipe up until the solid line appears, then release.';
+      canvas.parentElement.dataset.late='Swipe up until the line is solid.';
+    }
     return;
   }
-  const direction=drag.angle+clamp(Math.atan2(event.clientX-strike.x,forward)*.35,-.28,.28);
+  clearTimeout(drag.timer);
   drag=null;
   delete canvas.dataset.aiming;
-  swipeGuide.hidden=true;
-  shoot(direction);
+  aimDistance.hidden=true;
+  const rect=canvas.getBoundingClientRect();
+  placeLabel(shotFeedback,shotLabel(result,angle,clubs[clubIndex].flight),
+    event.clientX-rect.left,event.clientY-rect.top,true);
+  feedbackTimer=setTimeout(clearSwipe,1600);
+  shoot(result.direction,result.curve);
 });
 function releasePointer(event) {
-  if(markerDrag?.id===event.pointerId)stopMarkerDrag(event.type==='pointercancel');
   if(orbitDrag?.id===event.pointerId)stopOrbit();
   if(drag?.id===event.pointerId)cancelAim();
 }
 canvas.addEventListener('pointercancel',releasePointer);
 canvas.addEventListener('lostpointercapture',releasePointer);
 canvas.addEventListener('wheel',event=>{
-  if(overheadView()||drag||charging||markerDrag||event.ctrlKey)return;
+  if(overheadView()||drag||charging||event.ctrlKey)return;
   event.preventDefault();
   const units=event.deltaMode===1?16:event.deltaMode===2?canvas.clientHeight:1;
   cameraZoom=clamp(cameraZoom*Math.exp(clamp(event.deltaY*units,-180,180)*.0026),.74,4.2);
 },{passive:false});
 canvas.addEventListener('keydown',event=>{
-  if(!overheadView()&&!drag&&!charging&&!markerDrag&&(event.key==='+'||event.key==='='||event.key==='-')){
+  if(event.code==='Space'&&!speedHint.hidden){
+    event.preventDefault();
+    if(!event.repeat){speedKey=true;updateSpeed();}
+    return;
+  }
+  if(!overheadView()&&!drag&&!charging&&(event.key==='+'||event.key==='='||event.key==='-')){
     event.preventDefault();
     cameraZoom=clamp(cameraZoom*(event.key==='-'?1.23:1/1.23),.74,4.2);
     return;
   }
   if(event.code==='Escape'){
     if(orbitDrag)stopOrbit();
-    else if(markerDrag)stopMarkerDrag(true);
     else if(drag||charging)cancelAim();
     return;
   }
-  if(phase!=='ready'||drag||orbitDrag||markerDrag||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(phase!=='ready'||drag||orbitDrag||event.altKey||event.ctrlKey||event.metaKey)return;
   if(event.code==='ArrowLeft'||event.code==='ArrowRight'){
     event.preventDefault();
-    angle+=(event.code==='ArrowLeft'?-1:1)*(event.shiftKey?.011:.062);
+    angle+=(event.code==='ArrowLeft'?-1:1)*aimStep(event.shiftKey);
     if(!charging)viewHeading=angle;
   }
   if(event.code==='Space'){
@@ -1410,13 +1299,15 @@ canvas.addEventListener('keydown',event=>{
   }
 });
 canvas.addEventListener('keyup',event=>{
+  if(event.code==='Space'&&speedKey){speedKey=false;updateSpeed();return;}
   if(event.code!=='Space'||!charging) return;
   event.preventDefault();
   const direction=shotDirection();
   charging=false;
+  clearSwipe();
   shoot(direction);
 });
-canvas.addEventListener('blur',()=>{if(charging)cancelAim();});
+canvas.addEventListener('blur',()=>{resetSpeed();if(charging)cancelAim();});
 
 function applyQuality(settings) {
   qualitySettings=settings;
@@ -1460,13 +1351,13 @@ function scheduleFrame(){
 }
 
 function suspendFrame(){
+  resetSpeed();
   cancelAnimationFrame(frameRequest);
   frameRequest=0;
   previousTime=undefined;
   quality.reset(performance.now());
   cancelAim();
   stopOrbit();
-  stopMarkerDrag(true);
 }
 
 function disposeHole(){
@@ -1498,7 +1389,7 @@ let orbitFloorKey, orbitFloor;
 function view(dt) {
   const aspect=canvas.clientWidth/canvas.clientHeight;
   if(cameraMode==='follow'){
-    if((drag||charging||markerDrag)&&!cameraDirty)return;
+    if((drag||charging)&&!cameraDirty)return;
     const lift=Math.max(0,ballMesh.position.y-ground(hole,state.x,state.z)-visibleBallRadius);
     const usingPutter=phase==='ready'?!clubs[clubIndex].flight:shot?.duration===0;
     const putting=usingPutter&&surface(hole,state.x,state.z)==='green';
@@ -1522,6 +1413,15 @@ function view(dt) {
     const cameraY=Math.max(orbitFloor+.075,ground(hole,state.x,state.z)+eyeHeight+lift*.83);
     cameraPosition.set(cameraX,cameraY,cameraZ);
     cameraLook.set(state.x+headingX*ahead,ballMesh.position.y+(tracking?.09:putting?.022:.052),state.z+headingZ*ahead);
+    // Leave room for a curved shot to move across the screen instead of
+    // locking the ball to the centre. Bound the framing shift on narrow screens.
+    if(tracking&&shot?.turn){
+      const lateral=(state.z-shot.z)*Math.cos(shot.heading)-(state.x-shot.x)*Math.sin(shot.heading);
+      const limit=.36*back*Math.min(1,aspect);
+      const shift=limit*Math.tanh(.24*lateral/limit);
+      cameraLook.x+=headingZ*shift;
+      cameraLook.z-=headingX*shift;
+    }
     const motion=1-Math.exp(-8*dt);
     if(snapCamera){
       camera.position.copy(cameraPosition);
@@ -1555,7 +1455,7 @@ function view(dt) {
     const destination=new THREE.Vector3(state.x,0,state.z-2.55);
     if(snapCamera) cameraTarget.copy(destination);
     // Do not drift under the pointer while setting a putt or a full swing.
-    else if(!drag&&!charging&&!markerDrag) cameraTarget.lerp(destination,1-Math.exp(-7*dt));
+    else if(!drag&&!charging) cameraTarget.lerp(destination,1-Math.exp(-7*dt));
     const yaw=Math.atan2(4.9,11)+orbitYaw;
     const radius=Math.hypot(4.9,11);
     cameraPosition.set(Math.sin(yaw)*radius,9.4,Math.cos(yaw)*radius);
@@ -1575,7 +1475,8 @@ function view(dt) {
 
 function drawWind() {
   const [windX,windZ]=hole.wind;
-  windStreaks.visible=qualitySettings.effects;
+  windStreaks.visible=qualitySettings.effects&&Boolean(windX||windZ);
+  if(!windX&&!windZ)return;
   if(qualitySettings.effects){
     const speed=Math.hypot(windX,windZ);
     const dx=windX/speed,dz=windZ/speed;
@@ -1670,7 +1571,7 @@ function advanceFlight(dt) {
   const start=deflected;
   const interval=start?dt:Math.min(dt,Math.max(0,shot.duration-startAge));
   const windRate=landedOnce?0:2/shot.duration**2;
-  const ax=shot.driftX*windRate,az=shot.driftZ*windRate;
+  const ax=shot.windX*windRate,az=shot.windZ*windRate;
   const gravity=landedOnce?bounceGravity:shot.airGravity;
   function pointAt(t) {
     if(start){
@@ -1763,6 +1664,8 @@ function advance(dt) {
     const lie=surface(hole,state.x,state.z);
     if(cup.enterFromAir(state,impact)){
       phase='sinking';
+      speedHint.hidden=true;
+      resetSpeed();
       return ground(hole,...hole.cup)+ballRadius;
     }
     if(!landedOnce&&benchmarkWatch)benchmarkWatch.land(state,impact,shotAge);
@@ -1806,6 +1709,8 @@ function advance(dt) {
       if(checkHazard()) return;
       if(cup.rollAcross(state,from,step)){
         phase='sinking';
+        speedHint.hidden=true;
+        resetSpeed();
         return ground(hole,...hole.cup)+ballRadius-cup.drop;
       }
       if(!cup.active&&Math.hypot(state.vx,state.vz)<rollStopSpeed){
@@ -1845,7 +1750,6 @@ async function setupBenchmark(){
     pauseCourseView(paused){benchmarkCourseViewPaused=paused;},
     restart:()=>restartHole(),
     setView(mode){cameraMode=mode; camera=mode==='follow'?followCamera:angledCamera; resize(); snapCamera=cameraDirty=true;},
-    setTarget:setMapTarget,
     setMotion(fn){benchmarkMotion=fn;},
     moveCamera(yaw,zoom){orbitYaw=yaw;cameraZoom=zoom;cameraDirty=true;},
     setContours(enabled){if(contourOverlay.value!==enabled)$('green-contours').click();},
@@ -1880,14 +1784,16 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   if(renderFrame)monitor?.beginFrame(now);
   const dt=Math.min(.070,(now-(previousTime??now))/1000);
   previousTime=now;
-  time+=dt;
+  const playback=(speedPointer!==null||speedKey)?3:1;
+  time+=dt*playback;
   if(charging)setPower(power+dt*.63);
   const xBefore=state.x,zBefore=state.z;
   const wasRolling=phase==='rolling';
   const wasUsingGroundPhysics=groundPhysicsRunning;
   let height;
   monitor?.begin('Ball simulation');
-  let elapsed=advanceSwing(dt);
+  // Advance more simulation time per frame while retaining the 120 Hz solver.
+  let elapsed=advanceSwing(dt*playback);
   while(phase==='flight'&&!groundPhysicsRunning&&elapsed>step){
     height=monitor?monitor.physics(()=>advance(step)):advance(step);
     elapsed-=step;
@@ -1913,12 +1819,12 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   ballMesh.visible=phase!=='holed';
   shadow.visible=phase!=='holed'&&cup.drop<ballRadius*.15
     &&(!groundPhysicsRunning||ballMesh.position.y>=ground(hole,state.x,state.z)+visibleBallRadius-.001);
-  flag.rotation.y=Math.sin(time*2.4)*.13;
+  flag.rotation.y=hole.wind.some(Boolean)?Math.sin(time*2.4)*.13:0;
   monitor?.end();
   const direction=shotDirection();
   benchmarkMotion?.(now);
   monitor?.begin('Camera updates');
-  view(dt);
+  view(dt*playback);
   monitor?.end();
   monitor?.begin('Grass updates');
   grass.update(state.x,state.z,cameraMode==='follow'&&phase!=='flight');
@@ -1937,13 +1843,10 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   monitor?.begin('Wind animation');
   drawWind();
   monitor?.end();
-  monitor?.begin('Aim guide');
-  paintAim(direction,dt);
-  monitor?.end();
   monitor?.begin('Minimap');
   drawMap(pinDistance,onGreen);
   monitor?.end();
-  showShotDistance(direction);
+  if(charging)showShotDistance(direction);
   if(monitor){
     const shadows=renderer.shadowMap.needsUpdate;
     monitor.begin(shadows?'Render with shadow refresh':'Render submission');
@@ -1953,7 +1856,7 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   }else renderer.render(scene,camera);
   if(scheduleNext){
     quality.sample(now,{eligible:!benchmarkCourseViewPaused,
-      safe:phase==='ready'&&!drag&&!charging&&!orbitDrag&&!markerDrag,
+      safe:phase==='ready'&&!drag&&!charging&&!orbitDrag,
       cpu:performance.now()-cpuStart,gpu:monitor?.recentGraphicsTime()});
     scheduleFrame();
   }
@@ -2010,9 +1913,9 @@ try{
     }
   });
   window.addEventListener('blur',()=>{
+    resetSpeed();
     cancelAim();
     stopOrbit();
-    stopMarkerDrag(true);
   });
   canvas.addEventListener('webglcontextlost',event=>{
     event.preventDefault();
@@ -2098,8 +2001,6 @@ try{
   };
   $('sound').addEventListener('click',()=>{shotAudio.toggle();updateSound();});
   updateSound();
-  $('map-control').addEventListener('click',measureMap);
-  $('map-control').addEventListener('keydown',event=>{if(event.key==='Escape')setMapTarget(null);});
   $('green-contours').addEventListener('click',()=>{
     const next=!contourOverlay.value;
     contourOverlay.value=next;
@@ -2125,5 +2026,5 @@ try{
   monitor?.failure('errors',error);
   console.error(error);
   $('graphics-error').hidden=false;
-  for(const id of ['restart','view-scorecard','center-camera','club','map-control','green-contours','sound']) $(id).disabled=true;
+  for(const id of ['restart','view-scorecard','center-camera','club','green-contours','sound']) $(id).disabled=true;
 }
