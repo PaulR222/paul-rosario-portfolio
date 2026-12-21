@@ -1,3 +1,7 @@
+/* Keep recovery reachable even if the startup module never arrives. */
+#golf-start{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:18px}
+#golf-start a{animation:show-retry 0s 6s backwards}
+@keyframes show-retry{from{visibility:hidden}to{visibility:visible}}
 #courses{
   width:100%;min-height:100dvh;display:grid;place-items:center;
   padding:clamp(28px,5dvh,72px) clamp(16px,5vw,64px);

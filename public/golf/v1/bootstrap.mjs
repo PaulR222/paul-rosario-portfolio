@@ -1,5 +1,6 @@
-import {courseHoles,readRound,roundUrl,startsRound} from './front-nine.mjs';
+import {courseHoles,readRound,roundUrl,startsRound} from './front-nine.mjs?v=course-menu-1';
 
+document.getElementById('golf-start').hidden=true;
 const options=new URLSearchParams(location.search);
 if(startsRound(options)){
   const preferences=new URLSearchParams();
