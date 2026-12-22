@@ -24,15 +24,26 @@ export const backNine = [
 
 export const courseHoles = [...frontNine,...backNine];
 
-// A direct hole, match, putting session or performance run has already
-// chosen Augusta. A normal visit, including quality preferences, has not.
+// Alpine is a separate one-hole course using the first terrain export.
+export const alpineHoles=[{...frontNine[0]}];
+export function isAlpine(options){return options.get('course')==='alpine';}
+export function courseScores(options){
+  if(isAlpine(options))return {
+    key:'landing-spot-alpine-scorecard-v1',bestKey:()=> 'landing-spot-alpine-best-1',
+  };
+  return {
+    key:'landing-spot-front-nine-scorecard-v1',
+    bestKey:number=>number===7?'landing-spot-pampas-best':'landing-spot-best-'+number,
+  };
+}
 export function startsRound(options) {
-  return courseHoles.some(hole=>hole.number===Number(options.get('hole')))||
+  return isAlpine(options)||courseHoles.some(hole=>hole.number===Number(options.get('hole')))||
     options.get('mode')==='match'||options.get('practice')==='putting'||
     options.get('debug')==='performance';
 }
 
 export function readRound(options) {
+  if(isAlpine(options))return {number:1,scores:null};
   if(options.get('mode')==='match'&&options.get('practice')!=='putting'){
     const recorded=(options.get('scores')??'').split(',').filter(Boolean).map(Number);
     const scores=[];
@@ -49,6 +60,11 @@ export function readRound(options) {
 export function roundUrl(options,{number,scores}) {
   const next=new URLSearchParams(options);
   next.delete('practice');
+  if(isAlpine(options)){
+    for(const key of ['mode','scores','leaders','resume','ranked'])next.delete(key);
+    next.set('hole','1');
+    return '?'+next.toString();
+  }
   if(scores){
     next.set('mode','match');
     next.delete('hole');

@@ -12,10 +12,10 @@ function circleInterval(x,z,dx,dz,radius) {
 function trunkHit(tree,start,end,padding) {
   const dx=end.x-start.x,dy=end.y-start.y,dz=end.z-start.z;
   const x=start.x-tree.x,z=start.z-tree.z;
-  const radius=.038*tree.scale+padding;
+  const radius=(tree.trunkRadius??(.038*tree.scale))+padding;
   const interval=circleInterval(x,z,dx,dz,radius);
   if(!interval)return null;
-  const low=tree.y-padding,high=tree.y+.99*tree.scale+padding;
+  const low=tree.y-padding,high=tree.y+(tree.trunkHeight??(.99*tree.scale))+padding;
   if(Math.abs(dy)<1e-8&&(start.y<low||start.y>high))return null;
   const y0=Math.abs(dy)<1e-8?-Infinity:(low-start.y)/dy;
   const y1=Math.abs(dy)<1e-8?Infinity:(high-start.y)/dy;

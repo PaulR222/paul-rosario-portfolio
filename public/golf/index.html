@@ -195,8 +195,8 @@ dialog button{width:100%}
 #scorecard-body .score-row>.current-hole{background:#ffdb87;box-shadow:inset 0 0 0 1px #fff0c1}
 </style>
 <link rel="stylesheet" href="/golf/v1/bag.css?v=spread-1">
-<link rel="stylesheet" href="/golf/v1/courses.css?v=controls-1">
-<link rel="stylesheet" href="/golf/v1/ranked.css?v=controls-3">
+<link rel="stylesheet" href="/golf/v1/courses.css?v=alpine-2">
+<link rel="stylesheet" href="/golf/v1/ranked.css?v=alpine-2">
 </head>
 <body>
 <div class="golf-menu">
@@ -243,8 +243,19 @@ dialog button{width:100%}
           <button id="leaders">Leaderboard</button>
         </div>
       </li>
+      <li class="playable alpine-card">
+        <a id="alpine" href="?course=alpine&amp;hole=1">
+          <span class="course-info">
+            <span class="course-location">Golden Hour</span>
+            <strong>Alpine Golf</strong>
+            <span class="course-stats">1 hole · Par 4 · 445 yd</span>
+          </span>
+          <span class="course-action">Play course
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+          </span>
+        </a>
+      </li>
       <li class="future-course coast">Coming soon</li>
-      <li class="future-course mountains">Coming soon</li>
     </ul>
   </div>
 </main>
@@ -278,6 +289,10 @@ dialog button{width:100%}
         </select>
       </label>
     </form>
+    <button type="button" id="alpine-light" hidden aria-pressed="true" aria-keyshortcuts="L" title="Switch to daylight (L)">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.3 4.3l2.1 2.1m11.2 11.2 2.1 2.1m0-15.4-2.1 2.1M6.4 17.6l-2.1 2.1"/></svg>
+      <span>Golden hour</span>
+    </button>
     <p id="match-status" hidden></p>
     <header><button type="button" id="open-bag" aria-haspopup="dialog" aria-keyshortcuts="B" title="Open golf bag (B)" disabled>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 10h12l-1 12H7zM9 10 7 3H3v2h4m5 5V2h4v2h-4m3 6 3-5h3v2h-4M7 15h10"/></svg>Bag</button><button id="sound" type="button" aria-pressed="true">Sound on</button><button id="restart" type="button">Restart hole</button>
@@ -304,6 +319,9 @@ dialog button{width:100%}
       <div class="course-wind" aria-label="Course wind">
         <span class="wind-arrow" id="course-wind-direction" aria-hidden="true"></span>
         <span><span class="course-wind-label">Wind</span><strong id="course-wind-value"></strong></span>
+      </div>
+      <div id="alpine-views" class="stage-controls" hidden>
+        <select id="alpine-camera" aria-label="Camera"><option value="follow">Follow</option><option value="angled">Elevated</option><option value="overhead">Full hole</option><option value="green-overhead">Green</option></select>
       </div>
       <div id="map-panel" data-state="compact" role="group" aria-label="Minimap">
         <div id="map-control" role="img" aria-label="Hole map">
@@ -406,6 +424,6 @@ dialog button{width:100%}
   <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
 </dialog>
 <script defer src="/site-nav.js"></script>
-<script type="module" src="/golf/v1/bootstrap.mjs?v=spread-1"></script>
+<script type="module" src="/golf/v1/bootstrap.mjs?v=alpine-2"></script>
 </body>
 </html>

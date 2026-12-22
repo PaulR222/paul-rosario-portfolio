@@ -1,7 +1,7 @@
 import {ranked,rankedUrl,pauseRound} from './ranked.mjs';
 import * as THREE from './vendor/three.module.min.js';
 import { hole, terrainTiming, aerialData, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, onTee, suggestedClub, lieAdjustment, basePuttFeet, baseCarry, teeSetup, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
-import { frontNine, backNine, courseHoles, matchSummary, readRound, roundUrl } from './front-nine.mjs';
+import { frontNine, backNine, courseHoles as augustaHoles, alpineHoles, isAlpine, courseScores, matchSummary, readRound, roundUrl } from './front-nine.mjs';
 import { aimStep, beginStrike, fullPullPixels, launchHeading, releaseWindowMs, shotLabel, swipeShot } from './swing.mjs?v=club-lies-1';
 import { makeCup } from './cup-physics.mjs';
 import {ballRadius,visibleBallRadius,cupOpening,cupDepth,terrainShape,treeShapes} from './collision-course.mjs';
@@ -21,6 +21,9 @@ import {terrainDetail} from './terrain-detail.mjs';
 import {treeDetail} from './tree-detail.mjs';
 import {warmNext} from './assets.mjs';
 const options=new URLSearchParams(location.search);
+const alpine=isAlpine(options)?await import('./alpine/index.mjs'):null;
+const courseHoles=alpine?alpineHoles:augustaHoles;
+const courseName=alpine?'Alpine Golf':'Augusta National';
 const debugPerformance=options.get('debug')==='performance';
 const benchmarkMode=debugPerformance&&options.get('benchmark')==='1';
 const labMode=benchmarkMode&&options.get('lab')==='1';
@@ -103,7 +106,7 @@ let strokes=0, clubIndex=0;
 let teeMesh, teeHeight=0;
 const teeControl=$('tee-control');
 const teeLevel=()=>Number(teeControl.querySelector('input:checked').value);
-const scorecardKey='landing-spot-front-nine-scorecard-v1';
+const {key:scorecardKey,bestKey}=courseScores(options);
 let scorecard=ranked?.round.card??{};
 if(!ranked)try {
   const saved=benchmarkMode?{}:JSON.parse(localStorage.getItem(scorecardKey)||'{}');
@@ -143,7 +146,7 @@ $('confirm-reset').addEventListener('click',()=>{
   try{
     localStorage.removeItem(scorecardKey);
     for(const {number} of courseHoles){
-      localStorage.removeItem(number===7?'landing-spot-pampas-best':'landing-spot-best-'+number);
+      localStorage.removeItem(bestKey(number));
     }
   }catch{ /* Scores exist only in memory when browser storage is unavailable. */ }
   scorecard={};
@@ -157,7 +160,7 @@ function showScorecard() {
     const entry=scorecard[number];
     return entry&&Number.isSafeInteger(entry.strokes)&&entry.strokes>0?entry:null;
   });
-  const cardColumns=[...frontNine,'Out',...backNine,'In','Total'];
+  const cardColumns=alpine?courseHoles:[...frontNine,'Out',...backNine,'In','Total'];
   const totals={Out:frontNine,In:backNine,Total:courseHoles};
   const rows=[
     ['Hole',...cardColumns.map(column=>column.number??column)],
@@ -194,7 +197,8 @@ function showScorecard() {
     return row;
   }));
   const completed=entries.filter(e=>e?.completed).length;
-  $('scorecard-summary').textContent=practicePutting?'Practice shots are not saved.':`${completed} of ${courseHoles.length} holes complete. Score total includes holes in progress. Restart hole clears that hole’s score.`;
+  $('scorecard-summary').textContent=practicePutting?'Practice shots are not saved.':alpine?
+    (completed?'Hole complete. Restart to play again.':'Your next shot resumes from the last saved lie.'):`${completed} of ${courseHoles.length} holes complete. Score total includes holes in progress. Restart hole clears that hole’s score.`;
   const cardNext=$('card-next');
   cardNext.hidden=phase!=='holed'||practicePutting||(finalHole&&!matchScores);
   cardNext.textContent=finalHole?'Match results':'Next hole →';
@@ -233,7 +237,7 @@ const makeShared=(color,options)=>{
   return value;
 };
 const cream=makeShared('#f3e9c8');
-const coral=makeShared('#ec724f',{side:THREE.DoubleSide});
+const coral=alpine?new THREE.MeshBasicMaterial({color:'#fff8d4',side:THREE.DoubleSide}):makeShared('#ec724f',{side:THREE.DoubleSide});
 const cupMaterial=makeShared('#111613',{side:THREE.DoubleSide});
 const cupLinerMaterial=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
 const trunk=makeShared('#534136');
@@ -274,15 +278,19 @@ const trail=new THREE.Line(trailGeometry,new THREE.LineBasicMaterial({color:'#ff
 trail.frustumCulled=false;
 scene.add(trail);
 let trailCount=0, trailSample=0;
-const sun=new THREE.DirectionalLight('#ffebc6',2.38);
-sun.position.set(-13,21,1);
-sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
-Object.assign(sun.shadow.camera,{left:-22,right:22,top:25,bottom:-25,near:.1,far:66});
-sun.shadow.normalBias=.014;
-sun.shadow.radius=1.7;
-sun.shadow.bias=-.00018;
-scene.add(new THREE.HemisphereLight('#dbeaff','#8d966d',1.78),sun);
+function augustaLight(){
+  const sun=new THREE.DirectionalLight('#ffebc6',2.38);
+  sun.position.set(-13,21,1);
+  sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-22,right:22,top:25,bottom:-25,near:.1,far:66});
+  sun.shadow.normalBias=.014;
+  sun.shadow.radius=1.7;
+  sun.shadow.bias=-.00018;
+  scene.add(new THREE.HemisphereLight('#dbeaff','#8d966d',1.78),sun);
+  return sun;
+}
+const sun=alpine?alpine.setup(scene,golfer,ballSurface):augustaLight();
 
 function mesh(parent,shape,finish,x,y,z) {
   const result=new THREE.Mesh(shape,finish);
@@ -356,6 +364,10 @@ function buildTerrain() {
 }
 
 function addTrees() {
+  if(alpine){
+    treeMeshes=alpine.forest(course);
+    return;
+  }
   const transform=new THREE.Object3D();
   const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.017,.038,1.0,8),trunk,hole.trees.length);
   const crownGeometry=new THREE.IcosahedronGeometry(1,1);
@@ -506,6 +518,10 @@ function sandCoverage(width,height) {
 }
 
 async function makeGroundMaterial() {
+  if(alpine){
+    groundMaterial=await alpine.makeGroundMaterial(contourOverlay);
+    return;
+  }
   const aerialStart=debugPerformance?performance.now():0;
   const bytes=await aerialData;
   let aerial;
@@ -718,6 +734,7 @@ function setMapView(next) {
 
 async function buildMap(view) {
   const camera=new THREE.OrthographicCamera(-view.width/2,view.width/2,view.depth/2,-view.depth/2,.1,110);
+  if(alpine)camera.layers.enable(3);
   camera.position.set(view.x,35,view.z);
   camera.up.set(view.upX,0,view.upZ);
   camera.lookAt(view.x,0,view.z);
@@ -736,8 +753,9 @@ async function buildMap(view) {
   const showContours=contourOverlay.value;
   contourOverlay.value=view.contours;
   const previousTarget=renderer.getRenderTarget();
-  const near=scene.fog.near;
-  scene.fog.near=60;
+  const fogProperty=alpine?'density':'near';
+  const savedFog=scene.fog[fogProperty];
+  scene.fog[fogProperty]=alpine ? .002 : 60;
   let readback;
   try{
     try{
@@ -748,7 +766,7 @@ async function buildMap(view) {
       }else renderer.readRenderTargetPixels(target,0,0,view.pixelWidth,view.pixelHeight,pixels);
     }finally{
       renderer.setRenderTarget(previousTarget);
-      scene.fog.near=near;
+      scene.fog[fogProperty]=savedFog;
       contourOverlay.value=showContours;
       overlays.forEach((object,i)=>{object.visible=visibility[i];});
       for(const [index,trunk,crown] of obscuringTrees)setTreeVisibility(index,trunk,crown);
@@ -986,7 +1004,7 @@ function updatePanel() {
   $('next').hidden=phase!=='holed'||practicePutting||(ranked?Boolean(ranked.round.total):finalHole);
   speedHint.hidden=phase!=='flight'&&phase!=='rolling';
   if(speedHint.hidden)resetSpeed();
-  $('hole-label').textContent='Augusta National · Hole '+hole.number;
+  $('hole-label').textContent=courseName+' · Hole '+hole.number;
   $('hole-details').textContent='Par '+hole.par+' · '+hole.yards+' yd';
   $('hole-name').textContent=hole.name;
   const lie=surface(hole,state.x,state.z);
@@ -1069,7 +1087,7 @@ function restartHole({restore=false}={}) {
   snapCamera=cameraDirty=true;
   showBagNextFrame=phase==='ready';
   monitor?.mark(restore?'Initial hole setup':'Hole restart',start);
-  $('message').textContent=phase==='holed'?'Hole complete. View the scorecard or choose another hole.':'Pull down on the course, then swipe up and release to hit.';
+  $('message').textContent=phase==='holed'?(alpine?'Hole complete. Restart to play again.':'Hole complete. View the scorecard or choose another hole.'):'Pull down on the course, then swipe up and release to hit.';
 }
 
 function setPower(value) {
@@ -1282,11 +1300,15 @@ function drawGolfer() {
       sweep=follow*Math.sin(fraction*Math.PI*.62);
     }
   }
+  if(alpine)alpine.playerContact.value.set(
+    position.x+(Math.sin(direction)*.84-Math.cos(direction)*.27)*golferScale,
+    position.z-(Math.cos(direction)*.84+Math.sin(direction)*.27)*golferScale);
   golfer.pose({
     x:position.x,y:bodyGround,z:position.z,direction,club,sweep,
     ballHeight:(ballGround-bodyGround+visibleBallRadius+(finishing?swing.teeHeight:teeHeight))/golferScale,
     ballRadius:visibleBallRadius/golferScale,
   });
+  if(alpine)alpine.playerShadow(renderer,scene,golfer.root,[position.x,position.z,direction,club.label,sweep,teeHeight].join('/'));
 }
 
 function finishShot(note) {
@@ -1321,7 +1343,9 @@ function finishHole() {
     return;
   }
   $('message').textContent=strokes===1?'Hole in one!':scoreText(strokes-hole.par)+' on this hole.';
-  if(!benchmarkMode)showScorecard();
+  if(benchmarkMode)return;
+  if(alpine)showResults();
+  else showScorecard();
 }
 
 function checkHazard() {
@@ -1557,6 +1581,53 @@ canvas.addEventListener('keyup',event=>{
 });
 canvas.addEventListener('blur',()=>{resetSpeed();if(charging)cancelAim();});
 
+function setupAlpineControls(){
+  $('round').classList.add('alpine');
+  $('select-hole').closest('label').hidden=true;
+  $('alpine-views').hidden=false;
+  $('scorecard-title').textContent=courseName+' · 1 hole';
+  $('scorecard-dialog').querySelector('table').setAttribute('aria-label','Alpine Golf scorecard');
+  $('reset-title').textContent='Reset Alpine Golf?';
+  $('reset-note').textContent='Clear the saved shot, score and best result for Alpine Golf on this device. Your Augusta scores will stay saved.';
+  $('confirm-reset').textContent='Reset Alpine Golf';
+  $('results-title').textContent='Alpine Golf · Hole complete';
+  const coursesLink=$('continue-match');
+  coursesLink.href=$('course-return').href;
+  coursesLink.textContent='Back to courses';
+  coursesLink.hidden=false;
+  const light=$('alpine-light');
+  light.hidden=false;
+  light.onclick=()=>{
+    const on=!alpine.golden.value;
+    alpine.setLight(scene,on);
+    golfer.root.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)o.receiveShadow=on;});
+    light.setAttribute('aria-pressed',String(on));
+    light.querySelector('span').textContent=on?'Golden hour':'Daylight';
+    light.title=on?'Switch to daylight (L)':'Switch to golden hour (L)';
+    renderer.shadowMap.needsUpdate=true;
+    mapCache.clear();
+    mapPaintKey='';
+    cameraDirty=true;
+    canvas.focus({preventScroll:true});
+    scheduleFrame();
+  };
+  document.addEventListener('keydown',event=>{
+    if(event.key.toLowerCase()!=='l'||event.repeat||event.altKey||event.ctrlKey||event.metaKey||
+       event.target.closest('input,select,textarea,[contenteditable],dialog,nav')||document.querySelector('dialog[open]'))return;
+    event.preventDefault();
+    light.click();
+  });
+  $('alpine-camera').onchange=event=>{
+    cameraMode=event.target.value;
+    camera=cameraMode==='follow'?followCamera:angledCamera;
+    cameraZoom=1;
+    orbitYaw=0;
+    cameraDirty=snapCamera=true;
+    canvas.focus({preventScroll:true});
+    scheduleFrame();
+  };
+}
+
 function applyQuality(settings) {
   qualitySettings=settings;
   const resolution=Math.min(settings.shadow,renderer.capabilities.maxTextureSize);
@@ -1668,7 +1739,7 @@ function view(dt) {
     const ahead=(tracking?.82:putting?.24:.54)*Math.sqrt(cameraZoom);
     const cameraX=state.x-headingX*back;
     const cameraZ=state.z-headingZ*back;
-    const eyeHeight=(tracking?.65:putting?.135:.21)*cameraZoom;
+    const eyeHeight=(tracking?.65:putting ? .135 : alpine ? .19 : .21)*cameraZoom;
     // Keep the same height at every bearing, even if one side of the ball is uphill.
     const floorKey=[state.x,state.z,back].join('/');
     if(orbitFloorKey!==floorKey){
@@ -1681,7 +1752,8 @@ function view(dt) {
     }
     const cameraY=Math.max(orbitFloor+.075,ground(hole,state.x,state.z)+eyeHeight+lift*.83);
     cameraPosition.set(cameraX,cameraY,cameraZ);
-    cameraLook.set(state.x+headingX*ahead,focusY+(tracking?.09:putting?.022:.052),state.z+headingZ*ahead);
+    const aimHeight=tracking ? .09 : putting ? .022 : alpine ? .075 : .052;
+    cameraLook.set(state.x+headingX*ahead,focusY+aimHeight,state.z+headingZ*ahead);
     // Leave room for a curved shot to move across the screen instead of
     // locking the ball to the centre. Bound the framing shift on narrow screens.
     if(tracking&&shot?.turn){
@@ -1708,6 +1780,7 @@ function view(dt) {
     return;
   }
   const overhead=overheadView();
+  if(alpine){if(overhead)camera.layers.enable(3);else camera.layers.disable(3);}
   const greenOverhead=cameraMode==='green-overhead';
   let halfHeight;
   if(overhead){
@@ -1809,7 +1882,7 @@ function showResults() {
   $('total').textContent=strokes+noun+' · '+scoreText(strokes-hole.par);
   let best=strokes;
   try{
-    const key=hole.number===7?'landing-spot-pampas-best':'landing-spot-best-'+hole.number;
+    const key=bestKey(hole.number);
     if(benchmarkMode)throw new Error('Benchmark storage disabled');
     best=Math.min(Number(localStorage.getItem(key))||strokes,strokes);
     localStorage.setItem(key,String(best));
@@ -2037,7 +2110,7 @@ function diagnosticState(){
     engine:rapier?'Rapier':'Classic',stepHz:120,bodies:physics?.bodies??null,colliders:physics?.colliders??null,
     ball:[state.x.toFixed(3),state.z.toFixed(3)],lie:surface(hole,state.x,state.z),
     grassInstances:grass?.group.children.reduce((sum,mesh)=>sum+(mesh.count??0),0)??null,
-    treeInstances:treeMeshes?treeMeshes.trunks.count+treeMeshes.bands.reduce((n,m)=>n+m.count,0):null,
+    treeInstances:treeMeshes?(alpine?treeMeshes.collisionTrees.length:treeMeshes.trunks.count+treeMeshes.bands.reduce((n,m)=>n+m.count,0)):null,
     shadowResolution:shadowLight?[shadowLight.shadow.mapSize.x,shadowLight.shadow.mapSize.y]:null,
     antialias:renderer.getContext().getContextAttributes()?.antialias,
     minimap:mapCache.snapshot(),courseReuses,shadowDisposals,recoveryHistory:[...recoveryHistory],
@@ -2125,6 +2198,7 @@ function frame(now, renderFrame=true, scheduleNext=true) {
     if(traveled>0&&traveled<.4)ballMesh.rotateOnWorldAxis(rollAxis.set(dz,0,-dx).normalize(),traveled/visibleBallRadius);
   }
   ballMesh.position.set(state.x,height+visibleBallRadius-ballRadius,state.z);
+  if(alpine)ballSurface.emissive.setScalar(phase==='flight' ? .95 : .25);
   const traceRoll=swing?.club.group==='Irons'||swing?.club.label==='DR';
   if(phase==='flight'||(phase==='rolling'&&traceRoll)){
     sampleTrail(ballMesh.position);
@@ -2140,6 +2214,11 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   benchmarkMotion?.(now);
   monitor?.begin('Camera updates');
   view(dt*playback);
+  if(alpine){
+    scene.fog.density=overheadView() ? .003 : cameraMode==='angled'&&alpine.golden.value ? .009 : .020;
+    const radius=camera.isOrthographicCamera?4.2*(camera.top-camera.bottom)/Math.max(1,canvas.clientHeight):0;
+    ballMesh.scale.setScalar(Math.max(phase==='flight'?2.15:1,radius/visibleBallRadius));
+  }
   monitor?.end();
   monitor?.begin('Grass updates');
   // Follow the visible foreground, including takeoff, descent and rollout.
@@ -2178,7 +2257,7 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   if(!$('course-loading').hidden){
     progress(4,'Ready');
     $('course-loading').hidden=true;
-    if(!debugPerformance&&!practicePutting)warmNext(hole.number);
+    if(!alpine&&!debugPerformance&&!practicePutting)warmNext(hole.number);
     if(!benchmarkMode)planner.preload();
   }
   if(showBagNextFrame){
@@ -2208,9 +2287,9 @@ try{
     monitor.mark('Game module evaluation reached renderer',0,rendererStart);
   }
   renderer.toneMapping=THREE.NeutralToneMapping;
-  renderer.toneMappingExposure=.92;
+  renderer.toneMappingExposure=alpine?1.02:.92;
   renderer.shadowMap.enabled=true;
-  renderer.shadowMap.type=THREE.PCFShadowMap;
+  renderer.shadowMap.type=alpine?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.needsUpdate=true;
   const parallelStart=debugPerformance?performance.now():0;
@@ -2298,12 +2377,15 @@ try{
   });
   scene.add(grass.group);
   monitor?.mark('Grass initialization',grassStart);
-  addSky();
+  if(alpine){
+    alpine.surroundings(scene,groundMaterial);
+    setupAlpineControls();
+  }else addSky();
   const backdropHeight=Math.min(-1.2,lowestTerrainHeight-.25);
   const backdrop=mesh(scene,new THREE.PlaneGeometry(250,250),material('#7a8a67'),0,backdropHeight,0);
   backdrop.rotation.x=-Math.PI/2;
   const holePicker=$('select-hole');
-  for(const [label,holes] of [['Front nine',frontNine],['Back nine',backNine]]){
+  for(const [label,holes] of (alpine?[[courseName,courseHoles]]:[['Front nine',frontNine],['Back nine',backNine]])){
     const group=document.createElement('optgroup');
     group.label=label;
     for(const {number,name} of holes)group.append(new Option(number+' · '+name,number));

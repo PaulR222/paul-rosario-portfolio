@@ -77,10 +77,10 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
   const rimEnd=rimStart+liner.geometry.index.count/3;
   const trunks=new Set();
   for(const tree of trees){
-    const halfHeight=.495*tree.scale;
+    const halfHeight=(tree.trunkHeight??(.99*tree.scale))/2;
     const x=(tree.x-cx)*metresPerUnit,z=(tree.z-cz)*metresPerUnit;
     const y=(tree.y+halfHeight-base)*metresPerUnit;
-    const trunk=world.createCollider(Rapier.ColliderDesc.cylinder(halfHeight*metresPerUnit,.038*tree.scale*metresPerUnit)
+    const trunk=world.createCollider(Rapier.ColliderDesc.cylinder(halfHeight*metresPerUnit,(tree.trunkRadius??(.038*tree.scale))*metresPerUnit)
       .setTranslation(x,y,z).setRestitution(.45).setFriction(.45));
     trunks.add(trunk.handle);
   }

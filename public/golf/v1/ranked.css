@@ -6,11 +6,11 @@
 #connection,#clubhouse-error{color:#ffcdad;font-size:.9rem}
 #courses .playable:has(#ranked-actions:not([hidden])) #augusta{min-height:clamp(225px,35dvh,370px);border-radius:18px 18px 0 0}
 .playable:has(#ranked-actions:not([hidden]))::before{bottom:76px}
-#ranked-actions{position:relative;background:#19382e;border:1px solid #62826a;border-top:0;border-radius:0 0 18px 18px;padding:14px clamp(18px,3.25vw,44px)}
-#ranked-actions div{flex:1}
+#ranked-actions{display:grid;grid-template-columns:1fr 1fr;position:relative;background:#19382e;border:1px solid #62826a;border-top:0;border-radius:0 0 18px 18px;padding:14px clamp(18px,3.25vw,44px)}
+#ranked-actions div{grid-column:1/-1}
 #round-title{display:block;font:normal 1.35rem Georgia,serif;color:#fff5d9}
 #round-description{display:block;font-size:.85rem;color:#c3d5c4;margin-top:4px}
-#ranked-actions button{white-space:nowrap}
+#ranked-actions button{white-space:nowrap;padding-inline:6px}
 #clubhouse{width:min(480px,94vw);padding:24px;background:#153429;border-radius:17px;max-height:92dvh;overscroll-behavior:contain}
 #clubhouse::backdrop{background:#061713bb;backdrop-filter:blur(6px)}
 #clubhouse h2{font-size:1.85rem;line-height:1.1;overflow-wrap:anywhere;margin-top:5px}
@@ -49,8 +49,7 @@
 @media(max-width:720px){
   #courses .playable:has(#ranked-actions:not([hidden])) #augusta{min-height:clamp(258px,41dvh,375px);border-radius:14px 14px 0 0}
   .playable:has(#ranked-actions:not([hidden]))::before{bottom:122px}
-  #ranked-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:15px;border-radius:0 0 14px 14px}
-  #ranked-actions div{grid-column:1/-1}
+  #ranked-actions{gap:10px;padding:15px;border-radius:0 0 14px 14px}
   #round-title{font-size:1.16rem}
   #round-description{font-size:.8rem}
   #ranked-actions button{padding:10px 3px}
@@ -63,7 +62,8 @@
 @media(max-height:540px) and (min-width:540px){
   #courses .playable:has(#ranked-actions:not([hidden])) #augusta{min-height:145px;padding-top:56px}
   #player-button{top:8px;right:12px}
-  #ranked-actions{display:flex;padding:8px 12px}
+  #ranked-actions{padding:8px 12px;gap:6px}
+  #round-title{font-size:1.05rem}
   #round-description{display:none}
   .playable:has(#ranked-actions:not([hidden]))::before{bottom:54px}
 }

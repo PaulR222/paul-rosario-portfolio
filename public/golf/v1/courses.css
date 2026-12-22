@@ -12,29 +12,29 @@
   margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;
   gap:clamp(12px,1.45vw,20px);
 }
-.course-list li{border-radius:18px;overflow:hidden;position:relative}
-.playable{grid-column:1/-1;background:#244431;box-shadow:0 14px 42px #061b174d}
+.course-list li{min-width:0;border-radius:18px;overflow:hidden;position:relative}
+.playable{display:flex;flex-direction:column;background:#244431;box-shadow:0 14px 42px #061b174d}
 .playable::before,.future-course::before{
   content:"";position:absolute;inset:0;background-position:center;background-size:cover;
 }
 .playable::before{background-image:url(augusta.webp);background-position:68% 55%}
-#augusta{
-  position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:24px;
-  min-height:clamp(320px,46dvh,428px);padding:clamp(24px,3.25vw,44px);
+.playable > a{
+  position:relative;display:flex;flex:1;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:22px;
+  min-height:clamp(368px,53dvh,510px);padding:clamp(24px,3.25vw,44px);
   color:#fff9e6;text-decoration:none;border-radius:inherit;border:1px solid #eaf5cc70;
-  background:linear-gradient(0deg,#071c18ea,transparent 51%),linear-gradient(47deg,#071f1af2,transparent 62%);
+  background:linear-gradient(0deg,#071c18ea,transparent 67%),linear-gradient(47deg,#071f1af2,transparent 62%);
 }
-#augusta:focus-visible{outline:4px solid #fff7cd;outline-offset:-6px}
+.playable > a:focus-visible{outline:4px solid #fff7cd;outline-offset:-6px}
 .course-info{display:grid;gap:10px;text-shadow:0 1px 6px #071b15a8}
 .course-location{font-size:.73rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#e2fbb1}
-.course-info strong{font:normal clamp(2.5rem,5.6vw,4.6rem)/1.04 Georgia,serif;letter-spacing:-.05em}
+.course-info strong{font:normal clamp(2rem,4.45vw,3.65rem)/1.04 Georgia,serif;letter-spacing:-.05em}
 .course-stats{font-size:clamp(.88rem,1.45vw,1.1rem);font-weight:500;word-spacing:.16em}
 .course-action{
   display:inline-flex;justify-content:center;align-items:center;gap:26px;
   background:var(--lime);color:#163328;padding:15px 23px;border-radius:10px;
   font-weight:700;font-size:1rem;white-space:nowrap;
 }
-#augusta:is(:focus-visible,:hover) .course-action{background:#ebffc5}
+.playable > a:is(:focus-visible,:hover) .course-action{background:#ebffc5}
 .future-course{
   display:grid;place-items:center;min-height:clamp(116px,18dvh,178px);
   background:#0b2722;color:#e3ead9;border:1px solid #78937a66;
@@ -43,7 +43,20 @@
 }
 .future-course::before{z-index:-1;filter:grayscale(.8);opacity:.31}
 .coast::before{background-image:url(coast.webp)}
-.mountains::before{background-image:url(mountains.webp)}
+.alpine-card::before{background-image:url(alpine/cover.jpg);background-position:50% 70%}
+.alpine-card .course-location{color:#ffde9d}
+.alpine-card .course-action{background:#ffe1a2}
+.coast{grid-column:1/-1;min-height:clamp(84px,12dvh,128px)}
+#round.alpine .round-picker{grid-template-columns:1fr;flex-basis:155px;max-width:210px}
+#alpine-light{display:inline-flex;align-items:center;gap:7px;justify-content:center;min-width:124px}
+#alpine-light[aria-pressed=true]{background:#393c2a;color:#ffe2a3;border-color:#82704c}
+#round.alpine #shot-speed{top:55px}
+#alpine-views select{width:auto;min-width:97px;padding-right:26px}
+body:has(#round.alpine) #scorecard-dialog{max-width:402px}
+body:has(#round.alpine) .scorecard-table{min-width:0}
+body:has(#round.alpine) .scorecard-table th:first-child{text-align:left}
+@media(max-width:720px){.course-list ul{grid-template-columns:1fr}.alpine-card::before{background-position:center 62%}}
+
 #course-return{gap:6px}
 @media(max-width:1150px){
   #course-return span{display:none}
@@ -54,21 +67,25 @@
   .round-picker{gap:8px;flex-basis:260px;grid-template-columns:minmax(0,1fr) 125px}
   .round-picker label{flex-direction:column;align-items:stretch;gap:3px}
   .round-picker select{padding-inline:7px 22px;background-position:right 5px center;font-size:.79rem}
-  #course-return{align-self:flex-end;margin-bottom:1px}
+  #course-return,#alpine-light{align-self:flex-end;margin-bottom:1px}
 }
 @media(max-width:720px){
+  #round.alpine .round-controls,#round.alpine header{gap:5px}
+  #round.alpine .round-picker{flex-basis:110px}
+  #round.alpine header button{padding-inline:7px}
   .round-picker{max-width:none;flex-basis:240px}
   .round-picker select{min-height:40px}
   #course-return{padding:11px;margin-bottom:0}
+  #alpine-light{min-height:40px;margin-bottom:0}
   .course-list li{border-radius:14px}
-  .playable::before{background-position:69% center}
-  #augusta{
+  .playable:not(.alpine-card)::before{background-position:69% center}
+  .playable > a{
     flex-direction:column;align-items:stretch;justify-content:flex-end;
-    min-height:clamp(340px,54dvh,470px);padding:22px 18px;gap:20px;
-    background:linear-gradient(0deg,#081f1bf7 4%,#081e19da 32%,transparent 61%);
+    min-height:clamp(246px,35dvh,365px);padding:22px 18px;gap:20px;
+    background:linear-gradient(0deg,#081f1bf7 4%,#081e19da 32%,transparent 78%);
   }
   .course-info{gap:8px}
-  .course-info strong{font-size:clamp(1.95rem,9.45vw,3.5rem)}
+  .course-info strong{font-size:clamp(1.85rem,9.15vw,3.5rem)}
   .course-location{font-size:.64rem}
   .course-action{padding:13px}
   .future-course{font-size:clamp(.56rem,2.55vw,.72rem);letter-spacing:.11em;min-height:clamp(92px,14dvh,148px)}
@@ -76,13 +93,13 @@
 }
 @media(max-height:610px) and (max-width:539px){
   #courses{padding-block:14px}
-  #augusta{background:linear-gradient(0deg,#081f1bf5 10%,#081e19d9 38%,transparent 66%)}
+  .playable > a{background:linear-gradient(0deg,#081f1bf5 10%,#081e19d9 38%,transparent 66%)}
 }
 @media(max-height:540px) and (min-width:540px){
   #courses{padding-block:14px}
-  #augusta{min-height:clamp(168px,52dvh,272px);padding:16px 20px;flex-direction:row;align-items:flex-end;justify-content:space-between}
+  .playable > a{min-height:clamp(168px,52dvh,272px);padding:16px 20px;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:9px}
   .course-info{gap:5px}
-  .course-info strong{font-size:2rem}
+  .course-info strong{font-size:clamp(1.28rem,3.85vw,2rem)}
   .course-action{gap:12px;padding:11px 15px;font-size:.85rem}
   .future-course{min-height:clamp(66px,19dvh,94px);font-size:.61rem}
   .course-list ul{gap:9px}
