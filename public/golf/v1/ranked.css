@@ -1,37 +1,25 @@
-#ranked-actions,.clubhouse-header,.board-controls,.board-row,.player-stats,#ranked-hud{
+.clubhouse-header,.board-controls,.board-row,#ranked-hud{
   display:flex;align-items:center;gap:12px
 }
-#player-button,#ranked-actions button,#clubhouse button,#clubhouse select,#sync-error button{min-height:42px;padding:10px 16px}
-#player-button{position:absolute;top:14px;right:14px;border-radius:24px;background:#152f28}
+#clubhouse button,#clubhouse select,#sync-error button{min-height:42px;padding:10px 16px}
 #connection,#clubhouse-error{color:#ffcdad;font-size:.9rem}
-#courses .playable:has(#ranked-actions:not([hidden])) #augusta{min-height:clamp(225px,35dvh,370px);border-radius:18px 18px 0 0}
-.playable:has(#ranked-actions:not([hidden]))::before{bottom:76px}
-#ranked-actions{display:grid;grid-template-columns:1fr 1fr;position:relative;background:#19382e;border:1px solid #62826a;border-top:0;border-radius:0 0 18px 18px;padding:14px clamp(18px,3.25vw,44px)}
-#ranked-actions div{grid-column:1/-1}
-#round-title{display:block;font:normal 1.35rem Georgia,serif;color:#fff5d9}
-#round-description{display:block;font-size:.85rem;color:#c3d5c4;margin-top:4px}
-#ranked-actions button{white-space:nowrap;padding-inline:6px}
+#clubhouse .join{margin:16px 0;padding:12px;border-radius:10px;background:#10291f}
+#clubhouse .join button{display:inline;width:auto;padding:0;min-height:32px;background:none;border:none;text-decoration:underline;color:var(--lime);font-size:inherit}
 #clubhouse{width:min(480px,94vw);padding:24px;background:#153429;border-radius:17px;max-height:92dvh;overscroll-behavior:contain}
 #clubhouse::backdrop{background:#061713bb;backdrop-filter:blur(6px)}
 #clubhouse h2{font-size:1.85rem;line-height:1.1;overflow-wrap:anywhere;margin-top:5px}
 #clubhouse p{font-size:.9rem;line-height:1.5}
-.clubhouse-header,.board-controls,.player-stats{justify-content:space-between}
+.clubhouse-header,.board-controls{justify-content:space-between}
 #clubhouse .label{color:var(--lime)}
 #clubhouse #clubhouse-close{width:42px;flex:none;font-size:22px;border-radius:50%;padding:0}
 #clubhouse form label{display:grid;gap:6px;text-align:left;font-size:.85rem;margin-bottom:14px}
 #clubhouse input{padding:12px;border:1px solid #648273;border-radius:7px;font-size:16px;width:100%;background:#10291f;color:inherit}
 #clubhouse .quiet{background:transparent;border-color:transparent;margin-top:5px;color:#daebcb}
 #clubhouse .danger{color:#ffc6a9}
-.player-stats{margin:14px 0;padding:14px 0;border-block:1px solid var(--line);color:var(--lime)}
-.hole-grid{display:grid;gap:7px;grid-template-columns:repeat(6,1fr);margin:12px 0}
-#clubhouse .hole-grid button{display:grid;gap:3px;justify-content:center;align-items:center;padding:6px 0;min-height:56px;font-size:1rem}
-.hole-grid button:disabled{opacity:.82;color:#d6f3ac;background:#10291f}
-.hole-grid button.playing{border-color:#ffdb87;color:#ffdb87}
-.hole-grid small{font-size:.66rem;font-weight:500}
 #clubhouse .board-controls button{width:auto}
 .board-controls{margin:14px 0}
 .board-controls select{max-width:100%;width:100%}
-#clubhouse .board-row{display:grid;grid-template-columns:38px 1fr 48px 36px;gap:5px;align-items:center;padding:11px 4px;border:none;border-bottom:1px solid var(--line);background:transparent;text-align:left;font-variant-numeric:tabular-nums}
+#clubhouse .board-row{display:grid;grid-template-columns:38px 1fr 48px 60px;gap:5px;align-items:center;padding:11px 4px;border:none;border-bottom:1px solid var(--line);background:transparent;text-align:left;font-variant-numeric:tabular-nums}
 #clubhouse button.board-row:is(:hover,:focus-visible){background:#244839}
 .board-row span{overflow-wrap:anywhere}
 .board-row span:nth-child(n+3){text-align:right}
@@ -43,29 +31,12 @@
 .nine tr:last-child{background:#d9efac;color:#162f27;font-weight:bold}
 .nine tr>:first-child{width:16%}
 #ranked-hud{margin:0 0 8px;color:#cadcc1;font-size:.78rem;flex-wrap:wrap;gap:4px 10px}
-#ranked-hud strong{color:var(--lime);text-transform:uppercase;letter-spacing:.12em;font-size:.7rem}
 #sync-status{margin-left:auto}
 #sync-error a{margin-top:10px;display:block;text-align:center}
 @media(max-width:720px){
-  #courses .playable:has(#ranked-actions:not([hidden])) #augusta{min-height:clamp(258px,41dvh,375px);border-radius:14px 14px 0 0}
-  .playable:has(#ranked-actions:not([hidden]))::before{bottom:122px}
-  #ranked-actions{gap:10px;padding:15px;border-radius:0 0 14px 14px}
-  #round-title{font-size:1.16rem}
-  #round-description{font-size:.8rem}
-  #ranked-actions button{padding:10px 3px}
-  #player-button{max-width:53%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #clubhouse{padding:16px}
   #clubhouse .nine{font-size:.72rem}
-  #clubhouse .board-row{grid-template-columns:32px 1fr 40px 34px;font-size:.78rem}
+  #clubhouse .board-row{grid-template-columns:32px 1fr 40px 49px;font-size:.78rem}
   #clubhouse h2{font-size:1.55rem}
 }
-@media(max-height:540px) and (min-width:540px){
-  #courses .playable:has(#ranked-actions:not([hidden])) #augusta{min-height:145px;padding-top:56px}
-  #player-button{top:8px;right:12px}
-  #ranked-actions{padding:8px 12px;gap:6px}
-  #round-title{font-size:1.05rem}
-  #round-description{display:none}
-  .playable:has(#ranked-actions:not([hidden]))::before{bottom:54px}
-}
 @media(min-width:721px){.play-area:has(#ranked-hud:not([hidden])){grid-template-rows:auto auto minmax(320px,1fr)}}
-@media(max-width:370px){.hole-grid{grid-template-columns:repeat(4,1fr)}}

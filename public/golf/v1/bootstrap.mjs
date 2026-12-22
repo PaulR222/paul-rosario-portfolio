@@ -1,9 +1,11 @@
-import {isAlpine,courseHoles,readRound,roundUrl,startsRound} from './front-nine.mjs';
+import {courses,isAlpine,readRound,startsRound} from './front-nine.mjs';
+
+import {loadRound,ranked,pauseRound,playUrl} from './ranked.mjs';
 
 document.getElementById('golf-start').hidden=true;
 const options=new URLSearchParams(location.search);
 const alpine=isAlpine(options);
-const ranked=options.has('ranked')&&!alpine;
+const course=courses[alpine?'alpine':'augusta'];
 if(startsRound(options)){
   const preferences=new URLSearchParams();
   for(const key of ['quality','physics']){
@@ -11,29 +13,19 @@ if(startsRound(options)){
   }
   document.getElementById('course-return').href=location.pathname+(preferences.size?'?'+preferences:'');
   document.getElementById('round').hidden=false;
-  if(ranked){
-    const {loadRanked,pauseRound}=await import('./ranked.mjs');
-    try{
-      if(options.has('debug')||options.has('mode')||options.has('practice')||
-         !courseHoles.some(h=>String(h.number)===options.get('hole')))throw new Error('Choose an open hole from the course menu.');
-      if(await loadRanked(options))await startRound();
-    }catch(error){pauseRound(error.message);}
-  }else await startRound();
+  try{
+    if(await loadRound(options)!==false)await startRound();
+  }catch(error){pauseRound(error.message);}
 }else{
-  const card=document.getElementById('augusta');
-  const par=courseHoles.reduce((sum,hole)=>sum+hole.par,0);
-  const yards=courseHoles.reduce((sum,hole)=>sum+hole.yards,0);
-  card.querySelector('.course-stats').textContent=
-    courseHoles.length+' holes  ·  Par '+par+'  ·  '+yards.toLocaleString('en-US')+' yd';
-  card.href=roundUrl(options,{number:1});
-  const practice=new URL(card.href);
-  for(const key of ['leaders','resume','ranked'])practice.searchParams.delete(key);
-  card.href=practice.href;
-  const alpineOptions=new URLSearchParams(options);
-  alpineOptions.set('course','alpine');
-  document.getElementById('alpine').href=roundUrl(alpineOptions,{number:1});
+  for(const [id,{holes}] of Object.entries(courses)){
+    const par=holes.reduce((sum,h)=>sum+h.par,0);
+    const yards=holes.reduce((sum,h)=>sum+h.yards,0);
+    document.getElementById(id+'-stats').textContent=
+      holes.length+(holes.length===1?' hole':' holes')+'  ·  Par '+par+'  ·  '+yards.toLocaleString('en-US')+' yd';
+    document.getElementById(id).href=playUrl(id,1);
+  }
   document.getElementById('courses').hidden=false;
-  const {lobby}=await import('./lobby.mjs?v=controls-3');
+  const {lobby}=await import('./lobby.mjs?v=boards-1');
   await lobby(options);
 }
 
@@ -53,7 +45,7 @@ async function startRound(){
   const slow=setTimeout(()=>{
     if(!loading.hidden)document.getElementById('load-status').textContent='Still preparing the course…';
   },12000);
-  const game='./game.mjs?v=alpine-2';
+  const game='./game.mjs?v=boards-1';
   const modules=[game,'./vendor/three.module.min.js','./vendor/three.core.min.js'];
   if(!ranked&&options.get('physics')!=='classic')modules.push('./vendor/rapier-0.19.3.mjs');
   for(const file of modules){
@@ -63,8 +55,8 @@ async function startRound(){
     document.head.append(link);
   }
   try{
-    number=readRound(options).number;
-    document.getElementById('load-hole').textContent=(alpine?'Alpine Golf · ':'')+'Hole '+number+' · '+courseHoles[number-1].name;
+    number=readRound(new URLSearchParams(location.search)).number;
+    document.getElementById('load-hole').textContent=course.name+' · Hole '+number+' · '+course.holes[number-1].name;
     await Promise.all([import('./course.mjs'),import(game)]);
   }catch(error){
     console.error(error);

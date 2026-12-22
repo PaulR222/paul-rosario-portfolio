@@ -1,4 +1,4 @@
-import {isAlpine,readRound} from './front-nine.mjs';
+import {courses,isAlpine,readRound} from './front-nine.mjs';
 import {createHole} from './course-model.mjs';
 export * from './course-model.mjs';
 import {terrainFile,terrainUrl} from './assets.mjs';
@@ -18,6 +18,6 @@ const [data,heights,lies]=await Promise.all([
 ]);
 const terrainDecoded=diagnostics?performance.now():0;
 export const hole=createHole(number,data,heights,lies);
-if(alpine)hole.wind=[.8,-.6];
+hole.wind=courses[alpine?'alpine':'augusta'].wind;
 export const lowestTerrainHeight=hole.lowestTerrainHeight;
 export const terrainTiming=diagnostics?{terrainStarted,terrainHeaders,terrainDecoded,greenReady:performance.now()}:null;

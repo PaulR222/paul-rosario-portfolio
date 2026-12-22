@@ -1,4 +1,4 @@
-import {ranked,rankedUrl,pauseRound} from './ranked.mjs';
+import {ranked,playUrl,boardUrl,pauseRound} from './ranked.mjs';
 import * as THREE from './vendor/three.module.min.js';
 import { hole, terrainTiming, aerialData, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, onTee, suggestedClub, lieAdjustment, basePuttFeet, baseCarry, teeSetup, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
 import { frontNine, backNine, courseHoles as augustaHoles, alpineHoles, isAlpine, courseScores, matchSummary, readRound, roundUrl } from './front-nine.mjs';
@@ -205,8 +205,9 @@ function showScorecard() {
   if(ranked){
     const total=ranked.round.total;
     $('scorecard-summary').textContent=total?
-      'Round complete · '+total+' strokes · '+scoreText(total-courseHoles.reduce((sum,h)=>sum+h.par,0))+'. Your best round counts on the leaderboard.':
-      completed+' of 18 complete · Ranked shots save automatically.';
+      'Round saved · '+total+(total===1?' stroke':' strokes')+' · '+scoreText(total-courseHoles.reduce((sum,h)=>sum+h.par,0))+'. Your best round counts on the leaderboard.':
+      completed+' of '+courseHoles.length+' complete · Every shot saves automatically.';
+    $('new-round').hidden=!total;
     cardNext.hidden=phase!=='holed';
     cardNext.textContent=total?'Leaderboard →':'Next hole →';
   }
@@ -938,7 +939,7 @@ function advanceRound(){
   if(ranked){
     const open=courseHoles.filter(h=>!scorecard[h.number]?.completed);
     const next=open.find(h=>h.number>hole.number)??open[0];
-    location.assign(next?rankedUrl(ranked.round.id,next.number):'?leaders=1');
+    location.assign(next?playUrl(ranked.round.course,next.number,ranked.round.id):boardUrl(ranked.round.course));
     return;
   }
   if(finalHole){
@@ -948,6 +949,7 @@ function advanceRound(){
   }
   location.assign(roundUrl(options,matchScores?{scores:[...matchScores,strokes]}:{number:hole.number+1}));
 }
+$('new-round').onclick=()=>location.assign(playUrl(ranked.round.course,1,'new'));
 $('card-next').addEventListener('click',advanceRound);
 $('next').addEventListener('click',advanceRound);
 
@@ -1229,7 +1231,7 @@ async function shoot(direction,curve=0) {
     lockShotControls(true);
     $('select-hole').disabled=true;
     $('view-scorecard').disabled=true;
-    $('message').textContent='Playing ranked shot…';
+    $('message').textContent='Saving shot…';
     try{
       playbackShot=await ranked.strike({hole:hole.number,label:club.label,direction,power,curve,tee:teeLevel()});
     }catch(error){
@@ -1344,7 +1346,7 @@ function finishHole() {
   }
   $('message').textContent=strokes===1?'Hole in one!':scoreText(strokes-hole.par)+' on this hole.';
   if(benchmarkMode)return;
-  if(alpine)showResults();
+  if(alpine&&!ranked)showResults();
   else showScorecard();
 }
 
@@ -2365,14 +2367,7 @@ try{
   });
   window.addEventListener('pageshow',event=>{
     if(!event.persisted)return;
-    if(ranked){location.reload();return;}
-    // A history entry may hold the scorecard from before a full reset.
-    try{
-      if(!benchmarkMode&&(strokes||Object.keys(scorecard).length)&&!localStorage.getItem(scorecardKey)){
-        location.replace(roundUrl(options,matchScores?{scores:[]}:{number:1}));
-        return;
-      }
-    }catch{ /* Storage is optional. */ }
+    if(!benchmarkMode){location.reload();return;}
     scheduleFrame();
   });
   scene.add(grass.group);
@@ -2394,11 +2389,10 @@ try{
   holePicker.value=String(hole.number);
   if(ranked){
     $('restart').hidden=true;
-    $('course-return').href='?resume=1';
     for(const option of holePicker.options)option.disabled=Boolean(scorecard[option.value]?.completed);
   }
   function visitHole(){
-    location.assign(ranked?rankedUrl(ranked.round.id,holePicker.value):roundUrl(options,{number:Number(holePicker.value)}));
+    location.assign(ranked?playUrl(ranked.round.course,holePicker.value,ranked.round.id):roundUrl(options,{number:Number(holePicker.value)}));
   }
   holePicker.addEventListener('change',visitHole);
   $('hole-picker').addEventListener('submit',event=>{

@@ -26,6 +26,10 @@ export const courseHoles = [...frontNine,...backNine];
 
 // Alpine is a separate one-hole course using the first terrain export.
 export const alpineHoles=[{...frontNine[0]}];
+export const courses={
+  augusta:{name:'Augusta National',holes:courseHoles,wind:[0,0]},
+  alpine:{name:'Alpine Golf',holes:alpineHoles,wind:[.8,-.6]},
+};
 export function isAlpine(options){return options.get('course')==='alpine';}
 export function courseScores(options){
   if(isAlpine(options))return {
@@ -61,7 +65,7 @@ export function roundUrl(options,{number,scores}) {
   const next=new URLSearchParams(options);
   next.delete('practice');
   if(isAlpine(options)){
-    for(const key of ['mode','scores','leaders','resume','ranked'])next.delete(key);
+    for(const key of ['mode','scores','leaders','resume','ranked','round'])next.delete(key);
     next.set('hole','1');
     return '?'+next.toString();
   }

@@ -10,7 +10,7 @@ async function handle(request: Request) {
   if (!url && request.method === "GET" && !new URL(request.url).search) {
     return Response.json({ rankedAvailable: false }, { headers: { "Cache-Control": "private, no-store" } });
   }
-  if (!url) return Response.json({error:"Ranked play is unavailable. Practice is still open."},
+  if (!url) return Response.json({error:"Online scores are unavailable. You can still play on this device."},
     {status:503,headers:{"Cache-Control":"private, no-store"}});
   handler ??= golfApi(postgres(url));
   const ip = request.headers.get("x-vercel-forwarded-for")?.split(",")[0] ?? "shared";

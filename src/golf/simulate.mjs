@@ -1,6 +1,9 @@
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {Mesh,CircleGeometry} from '../../public/golf/v1/vendor/three.module.min.js';
+import {courses} from '../../public/golf/v1/front-nine.mjs';
+import {alpineTrees} from '../../public/golf/v1/alpine/collisions.mjs';
+import {decodePine,pineNames} from '../../public/golf/v1/alpine/trees.mjs';
+import * as THREE from '../../public/golf/v1/vendor/three.module.min.js';
 import {loadRapier,makeGroundPhysics} from '../../public/golf/v1/ground-physics.mjs';
 import {terrainShape,treeShapes,cupOpening,cupDepth,visibleBallRadius} from '../../public/golf/v1/collision-course.mjs';
 import {createHole,clubs,makeShot,surface,onTee} from '../../public/golf/v1/course-model.mjs';
@@ -10,45 +13,57 @@ import {launchHeading} from '../../public/golf/v1/swing.mjs';
 let engine;
 const worlds=new Map();
 
-async function loadHole(number){
+async function loadHole(number,course){
   const prefix=number===7?'pampas':'hole-'+number;
   const asset=name=>readFile(join(process.cwd(),'public/golf/v1/terrain',prefix+'-'+name));
   const [layout,heights,lies]=await Promise.all([asset('layout.json'),asset('heights.bin'),asset('lies.bin')]);
-  return createHole(number,JSON.parse(layout),new Float32Array(heights.buffer,heights.byteOffset,heights.length/4),lies);
+  const hole=createHole(number,JSON.parse(layout),new Float32Array(heights.buffer,heights.byteOffset,heights.length/4),lies);
+  hole.wind=courses[course].wind;
+  if(course==='alpine'){
+    const models=await Promise.all(pineNames.map(async name=>{
+      const data=await readFile(join(process.cwd(),'public/golf/v1/alpine/assets',name+'-Far.glb'));
+      return decodePine(THREE,name,data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength));
+    }));
+    return {hole,trees:alpineTrees(hole,models)};
+  }
+  return {hole,trees:treeShapes(hole)};
 }
 
 // Keep only two collision meshes warm. No user data or rendering contexts.
 // A simulation runs synchronously from start to stop, never across an await.
-function world(rapier,hole){
-  if(worlds.has(hole.number))return worlds.get(hole.number).physics;
+function world(rapier,key,{hole,trees}){
+  if(worlds.has(key))return worlds.get(key).physics;
   if(worlds.size>=2){
     const oldest=worlds.keys().next().value;
     worlds.get(oldest).physics.dispose();
     worlds.delete(oldest);
   }
   const {geometry,liner,floorY,segments}=terrainShape(hole);
-  const floor=new Mesh(new CircleGeometry(cupOpening,segments));
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(cupOpening,segments));
   floor.position.set(hole.cup[0],floorY,hole.cup[1]);
   floor.rotation.x=-Math.PI/2;
-  const physics=makeGroundPhysics(rapier,hole,new Mesh(geometry),new Mesh(liner),floor,
-    cupOpening,cupDepth,visibleBallRadius,treeShapes(hole));
-  worlds.set(hole.number,{hole,physics});
+  const physics=makeGroundPhysics(rapier,hole,new THREE.Mesh(geometry),new THREE.Mesh(liner),floor,
+    cupOpening,cupDepth,visibleBallRadius,trees);
+  worlds.set(key,{hole,trees,physics});
   return physics;
 }
 
-export async function simulate(number,previous,input){
+export async function simulate(number,previous,input,course='augusta'){
+  if(!Object.hasOwn(courses,course)||!courses[course].holes.some(h=>h.number===number))return null;
   const {label,power,direction,curve,tee}=input;
   const club=clubs.find(c=>c.label===label);
   if(!club||!Number.isFinite(power)||power<=0||power>1||!Number.isFinite(direction)||
      !Number.isFinite(curve)||Math.abs(curve)>1||(!club.flight&&curve!==0)||![-1,0,1].includes(tee))return null;
-  const hole=worlds.get(number)?.hole??await loadHole(number);
+  const key=course+':'+number;
+  const terrain=worlds.get(key)??await loadHole(number,course);
+  const {hole}=terrain;
   const start=previous??{x:hole.tee[0],z:hole.tee[1]};
   const lie=surface(hole,start.x,start.z);
   if(clubPlay(lie,club,onTee(hole,start.x,start.z)).blocked)return null;
   const heading=launchHeading(direction,lie,club);
   const shot=makeShot(hole,club,start,heading,power,curve,tee);
   const rapier=await (engine??=loadRapier());
-  const physics=world(rapier,hole);
+  const physics=world(rapier,key,terrain);
   const state={x:start.x,z:start.z};
   const frames=[];
   let landing=0,penalty=null,completed=false;

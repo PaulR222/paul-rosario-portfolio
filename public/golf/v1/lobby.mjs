@@ -1,9 +1,9 @@
-import {courseHoles} from './front-nine.mjs';
-import {request,rankedUrl,remember,lastPlayed} from './ranked.mjs';
+import {courses,courseScores} from './front-nine.mjs';
+import {request,playUrl,resumeHole,forgetPlayer} from './ranked.mjs';
 
 const $=id=>document.getElementById(id);
 const dialog=$('clubhouse'),content=$('clubhouse-content');
-const par=courseHoles.reduce((sum,h)=>sum+h.par,0);
+const coursePar=id=>courses[id].holes.reduce((sum,h)=>sum+h.par,0);
 const relative=diff=>diff===0?'E':diff>0?'+'+diff:String(diff).replace('-','−');
 let player={},view=0;
 function node(tag,text,cls){
@@ -26,7 +26,8 @@ function action(text,run,style='primary'){
   };
   return button;
 }
-function show(title){
+function show(title,label='The Landing Spot'){
+  $('clubhouse-label').textContent=label;
   view++;
   $('clubhouse-title').textContent=title;
   $('clubhouse-error').hidden=true;
@@ -35,18 +36,29 @@ function show(title){
   dialog.scrollTop=0;
   $('clubhouse-close').focus();
 }
+function guestRound(course){
+  try{
+    const options=new URLSearchParams({course});
+    const card=JSON.parse(localStorage.getItem(courseScores(options).key));
+    if(card&&courses[course].holes.some(h=>card[h.number]?.strokes))return {card};
+  }catch{/* Local storage is optional. */}
+}
 function update(data){
   player=data;
-  remember(player);
   $('player-button').textContent=data.username||'Sign in';
-  $('ranked-play').textContent=data.round?'Continue round':'Play ranked';
-  const count=Object.values(data.round?.card??{}).filter(e=>e.completed).length;
-  $('round-title').textContent=data.round?'Ranked · '+count+' of 18 complete':'Ranked round';
-  $('round-description').textContent=data.best?'Personal best · '+data.best+' strokes ('+relative(data.best-par)+')':
-    data.round?'Progress saved. Pick any unfinished hole.':'Play all 18 in any order. Every shot saves automatically.';
-  $('connection').hidden=true;
+  $('signup').hidden=Boolean(data.username);
+  for(const [course,{holes,name}] of Object.entries(courses)){
+    const link=$(course);
+    const round=data.username?data.courses[course].round:guestRound(course);
+    const continuing=round&&holes.some(h=>!round.card[h.number]?.completed);
+    const hole=continuing?resumeHole(data.username,course,round):1;
+    const label=continuing?'Continue':'Play';
+    link.querySelector('span').textContent=label;
+    link.setAttribute('aria-label',label+' '+name);
+    link.href=playUrl(course,hole,data.username?(round?.id??'new'):null);
+  }
 }
-function login(register,play){
+function login(register,course){
   show(register?'Create an account':'Sign in');
   const form=node('form');
   const field=(name,title,type,min,max,autocomplete)=>{
@@ -69,139 +81,124 @@ function login(register,play){
     try{
       update(await request({action:register?'register':'login',username:username.value,password:password.value}));
       form.reset();
-      if(dialog.open&&play)roundMenu();
+      if(dialog.open&&course)await leaderboard(course);
       else dialog.close();
     }catch(error){showError(error);}
     finally{submit.disabled=false;}
   };
-  content.append(node('p',register?'Your username and best scorecards will be public. Save your password. Recovery isn’t available yet.':'Resume your ranked round on any device.'),
-    form,action(register?'Already playing? Sign in':'Create an account',()=>login(!register,play),'quiet'));
+  content.append(node('p',register?'Your username and best scorecards will be public. Save your password. Recovery isn’t available yet.':'Save your rounds and resume on any device.'),
+    form,action(register?'Already playing? Sign in':'Create an account',()=>login(!register,course),'quiet'));
   username.focus();
 }
 function profile(){
-  if(!player.username)return login(false,false);
+  if(!player.username)return login(false);
   show(player.username);
-  content.append(node('p',player.best?'Best round · '+player.best+' strokes ('+relative(player.best-par)+')':'Finish all 18 holes to post a score.'),
-    action(player.round?'Continue round':'Play ranked',roundMenu),
-    action('Sign out',async()=>{
-      const {username}=player;
-      update(await request({action:'logout'}));
-      remember({username});
-      dialog.close();
-    },'quiet'));
+  for(const [id,{name,holes}] of Object.entries(courses)){
+    const {round,best}=player.courses[id];
+    const completed=Object.values(round?.card??{}).filter(h=>h.completed).length;
+    content.append(node('h3',name),node('p',best?'Best round · '+best+(best===1?' stroke':' strokes'):'No completed rounds yet.'));
+    if(round){
+      content.append(action('Continue · '+completed+' of '+holes.length+' complete',()=>location.assign($(id).href)),
+        action('Abandon round',()=>abandon(id),'quiet danger'));
+    }
+  }
+  content.append(action('Sign out',async()=>{
+    const {username}=player;
+    update(await request({action:'logout'}));
+    forgetPlayer(username);
+    dialog.close();
+  },'quiet'));
 }
-function abandon(){
-  show('Abandon this round?');
-  content.append(node('p','You’ll lose all progress in this round. Your finished rounds and practice scores will stay saved.'),
-    action('Keep playing',roundMenu),action('Abandon round',async()=>{
-      update(await request({action:'abandon',roundId:player.round.id,revision:player.round.revision}));
+function abandon(course){
+  const {round}=player.courses[course];
+  show('Abandon this round?',courses[course].name);
+  content.append(node('p','This clears your unfinished round on this course. Your previous scores stay saved.'),
+    action('Keep playing',profile),action('Abandon round',async()=>{
+      update(await request({action:'abandon',course,roundId:round.id,revision:round.revision}));
       dialog.close();
     },'quiet danger'));
 }
-function roundMenu(){
-  if(!player.username)return login(true,true);
-  const {round}=player;
-  if(!round){
-    show('Ranked round');
-    content.append(node('p','Play all 18 holes in any order. Every shot counts and saves online. You can leave and return anytime, but you can’t restart individual holes.'),
-      node('p','Only your best complete round counts toward the leaderboard.'),
-      action('Start round',async()=>{update(await request({action:'start'}));roundMenu();}));
-    return;
-  }
-  show('Choose a hole');
-  const grid=node('div',null,'hole-grid');
-  let count=0,score=0;
-  for(const h of courseHoles){
-    const entry=round.card[h.number];
-    const button=action(h.number,()=>location.assign(rankedUrl(round.id,h.number)),entry?'playing':'');
-    button.title=h.name+' · Par '+h.par;
-    if(entry?.completed){
-      button.disabled=true;
-      button.className='';
-      count++;
-      score+=entry.strokes-h.par;
-    }
-    const caption=entry?.completed?'✓ '+entry.strokes:entry?'Resume':'Par '+h.par;
-    button.setAttribute('aria-label','Hole '+h.number+' · '+h.name+' · '+caption);
-    button.append(node('small',caption));
-    grid.append(button);
-  }
-  const stats=node('div',null,'player-stats');
-  stats.append(node('span',count+' / 18 completed'),node('strong',count?relative(score)+' through '+count:'Par '+par));
-  const recent=lastPlayed(player);
-  content.append(stats);
-  if(recent)content.append(action('Resume Hole '+recent+' · '+courseHoles[recent-1].name,()=>location.assign(rankedUrl(round.id,recent))));
-  content.append(grid,node('p','Choose any open hole. Progress saves after each shot.'),action('Abandon round',abandon,'quiet danger'));
-}
-function card(entry,back){
-  show(entry.username);
-  content.append(node('p',entry.total+' strokes · '+relative(entry.total-par)+' · Augusta National'));
-  for(const start of [0,9]){
+function card(course,entry,back){
+  const {name,holes}=courses[course];
+  show(entry.username,name);
+  content.append(node('p',entry.total+(entry.total===1?' stroke':' strokes')+' · '+(entry.total===coursePar(course)?'Even par':relative(entry.total-coursePar(course))+' to par')));
+  for(let start=0;start<holes.length;start+=9){
     const table=node('table',null,'nine');
-    table.setAttribute('aria-label',start?'Back nine':'Front nine');
+    table.setAttribute('aria-label',holes.length===1?'Scorecard':start?'Back nine':'Front nine');
     for(const [key,title] of [['number','Hole'],['par','Par'],['score','Score']]){
-      const row=table.insertRow(),values=courseHoles.slice(start,start+9).map(h=>key==='score'?entry.scores[h.number-1]:h[key]);
+      const row=table.insertRow(),values=holes.slice(start,start+9).map(h=>key==='score'?entry.scores[h.number-1]:h[key]);
       row.append(node('th',title));
       for(const v of values)row.append(node(key==='number'?'th':'td',v));
-      row.append(node('th',key==='number'?(start?'In':'Out'):values.reduce((a,b)=>a+b,0)));
+      if(holes.length>1)row.append(node('th',key==='number'?(start?'In':'Out'):values.reduce((a,b)=>a+b,0)));
     }
     content.append(table);
   }
   content.append(action('Back to leaderboard',back));
 }
-async function leaderboard(hole=0,offset=0){
+async function leaderboard(course,offset=0){
   show('Leaderboard');
   const seq=view;
   const select=node('select');
-  select.setAttribute('aria-label','Leaderboard by round or hole');
-  select.append(new Option('Best round · All 18 holes',0));
-  for(const h of courseHoles)select.append(new Option('Hole '+h.number+' · '+h.name,h.number));
-  select.value=String(hole);
-  select.onchange=()=>leaderboard(Number(select.value));
+  select.setAttribute('aria-label','Course');
+  for(const [id,{name}] of Object.entries(courses))select.append(new Option(name,id));
+  select.value=course;
+  select.onchange=()=>leaderboard(select.value);
   const controls=node('div',null,'board-controls'),rows=node('div');
   controls.append(select);
-  content.append(controls,node('p','Best scores from completed 18-hole rounds. Select a player to view their scorecard.'),rows);
+  const count=courses[course].holes.length;
+  content.append(controls,node('p','Lowest total strokes per player · '+count+(count===1?' hole':' holes')));
+  if(!player.username){
+    const prompt=node('p',null,'join');
+    prompt.append('To save your scores, please ',action('create an account',()=>login(true,course)),
+      ' or ',action('sign in',()=>login(false,course)),'.');
+    content.append(prompt);
+  }
+  content.append(rows);
   rows.textContent='Loading scores…';
   try{
-    const {leaders,more,mine}=await request(null,'?board='+hole+'&offset='+offset);
+    const {leaders,more,mine}=await request(null,'?board=0&course='+course+'&offset='+offset);
     if(view!==seq)return;
     rows.replaceChildren();
-    if(!leaders.length){rows.append(node('p','No scores yet. Finish a ranked round to be the first.'));return;}
+    if(!leaders.length){rows.append(node('p','No scores yet. Finish this course to be the first.'));return;}
     const header=node('div',null,'board-row');
-    for(const text of ['Rank','Player','Score','Total'])header.append(node('span',text));
+    for(const text of ['Rank','Player','To par','Strokes'])header.append(node('span',text));
     rows.append(header);
     if(mine&&!leaders.some(l=>l.username===mine.username))leaders.push(mine);
-    const back=()=>leaderboard(hole,offset);
+    const back=()=>leaderboard(course,offset);
     for(const entry of leaders){
-      const button=action('',()=>card(entry,back),'board-row'+(entry.username===player.username?' mine':''));
-      const vs=relative(entry.score-(hole?courseHoles[hole-1].par:par));
-      for(const text of [entry.rank,entry.username,vs,entry.score])button.append(node('span',text));
+      const button=action('',()=>card(course,entry,back),'board-row'+(entry.username===player.username?' mine':''));
+      const vs=relative(entry.total-coursePar(course));
+      for(const text of [entry.rank,entry.username,vs,entry.total])button.append(node('span',text));
       rows.append(button);
     }
     const pages=node('div',null,'board-controls');
-    if(offset)pages.append(action('Previous',()=>leaderboard(hole,offset-25),''));
-    if(more)pages.append(action('More',()=>leaderboard(hole,offset+25),''));
+    if(offset)pages.append(action('Previous',()=>leaderboard(course,offset-25),''));
+    if(more)pages.append(action('More',()=>leaderboard(course,offset+25),''));
     if(pages.childElementCount)content.append(pages);
   }catch(error){if(view===seq){rows.replaceChildren();showError(error);}}
 }
 export async function lobby(options){
-  $('player-button').disabled=$('ranked-play').disabled=true;
   $('clubhouse-close').onclick=()=>dialog.close();
   dialog.onclose=()=>{view++;content.replaceChildren();};
-  $('leaders').onclick=()=>leaderboard();
   $('player-button').onclick=profile;
-  $('ranked-play').onclick=roundMenu;
+  $('signup').onclick=()=>login(true);
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+  update({});
   try{
     const data=await request();
     if(data.rankedAvailable===false)return;
     update(data);
-    $('player-button').hidden=$('ranked-actions').hidden=false;
-    if(options.has('leaders'))await leaderboard();
-    else if(options.has('resume'))roundMenu();
+    document.querySelector('.account-bar').hidden=false;
+    for(const board of document.querySelectorAll('[data-board]')){
+      board.hidden=false;
+      board.onclick=()=>leaderboard(board.dataset.board);
+    }
+    if(options.has('leaders')){
+      const id=options.get('leaders');
+      await leaderboard(Object.hasOwn(courses,id)?id:'augusta');
+    }
   }catch(error){
-    $('connection').textContent=error.message+' Practice saves on this device.';
+    $('connection').textContent=error.message+' Guest scores stay on this device.';
     $('connection').hidden=false;
   }
-  $('player-button').disabled=$('ranked-play').disabled=false;
-  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 }

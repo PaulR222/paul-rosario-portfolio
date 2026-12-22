@@ -24,11 +24,20 @@ create table if not exists golf.rounds (
   updated timestamptz not null default now(),
   status text not null default 'playing' check(status in ('playing','finished','abandoned')),
   total integer,
-  check ((status='finished')=(total is not null)),
-  check (total>=18)
+  check ((status='finished')=(total is not null))
 );
-create unique index if not exists active_round on golf.rounds(player) where status='playing';
-create index if not exists best_finished on golf.rounds(player,total,updated) where status='finished';
+-- Existing rounds were all played on Augusta. This upgrade also runs on a fresh database.
+begin;
+alter table golf.rounds add column if not exists course text not null default 'augusta'
+  check(course in ('augusta','alpine'));
+alter table golf.rounds drop constraint if exists rounds_total_check;
+alter table golf.rounds add constraint rounds_total_check
+  check(total >= case course when 'alpine' then 1 else 18 end);
+create unique index if not exists active_course_round on golf.rounds(player,course) where status='playing';
+create index if not exists best_course_finish on golf.rounds(course,player,total,updated) where status='finished';
+drop index if exists golf.active_round;
+drop index if exists golf.best_finished;
+commit;
 create table if not exists golf.shots (
   round_id uuid not null references golf.rounds on delete cascade,
   revision integer not null,

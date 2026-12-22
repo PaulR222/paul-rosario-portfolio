@@ -1,16 +1,16 @@
 import {golden,air} from './light.mjs'
 import * as T from '../vendor/three.module.min.js'
-import {hole,ground,metresPerUnit,yardsToGreen,greenProfile,isFringe,surface} from '../course.mjs'
-import {loadAlpineTree} from './trees.mjs'
+import {hole,ground,yardsToGreen,isFringe,surface} from '../course.mjs'
+import {alpineTrees} from './collisions.mjs'
+import {loadAlpineTree,pineNames} from './trees.mjs'
 const file=key=>new URL(key,import.meta.url).href
-const names=['Windswept','Silver-Fir','Young-Pine']
 let pines,ridge,paints,relief,distant
 const {sin,cos,PI,abs,max,min}=Math
 export async function loadLandscape(){
   const loader=new T.TextureLoader()
   const texture=key=>loader.loadAsync(file('assets/'+key+'.png'))
   ;[pines,ridge,paints,relief,distant]=await Promise.all([
-    Promise.all(names.map(n=>loadAlpineTree(T,n,{far:true}))),texture('ridge'),texture('grass'),texture('relief'),Promise.all([0,1,2].map(i=>texture('pine-'+i)))])
+    Promise.all(pineNames.map(n=>loadAlpineTree(T,n,{far:true}))),texture('ridge'),texture('grass'),texture('relief'),Promise.all([0,1,2].map(i=>texture('pine-'+i)))])
   ridge.colorSpace=T.SRGBColorSpace
   ridge.wrapS=T.MirroredRepeatWrapping
   for(const pine of pines)for(const child of pine.children){
@@ -72,34 +72,10 @@ export function turfMaps(){
 }
 // Both rendering and collision use each model's root, scale and rotation.
 export function forest(parent){
- const trunks=new T.Group(),crown=new T.Group(),refs=[],collisionTrees=[],bins=new Map()
- const green=greenProfile(hole)
+ const trunks=new T.Group(),crown=new T.Group(),refs=[],bins=new Map()
  parent.add(trunks,crown)
- const shapes=pines.map(pine=>{
-   const attr=pine.getObjectByName('Canopy').geometry.attributes.position
-   const heights=Array.from({length:attr.count},(_,i)=>attr.getY(i))
-   const minY=Math.min(...heights),H=Math.max(...heights),step=(H-minY)/6
-   const bands=Array.from({length:6},(_,i)=>{
-     const y=minY+step*(i+.5)
-     let pts=[]
-     for(let j=0;j<attr.count;j++)if(abs(attr.getY(j)-y)<step*.64)pts.push([attr.getX(j),attr.getZ(j)])
-     const center=pts.reduce((s,p)=>[s[0]+p[0]/pts.length,s[1]+p[1]/pts.length],[0,0])
-     const radii=pts.map(p=>Math.hypot(p[0]-center[0],p[1]-center[1])).sort((a,b)=>a-b)
-     return {x:center[0],z:center[1],y,r:radii[Math.floor(.93*radii.length)]}
-   })
-   return {H,step,bands}
- })
- hole.trees.forEach(([x,z,scale],index)=>{
-   const kind=(index*53%13)<6?0:(index*53%13)<10?1:2
-   const spin=index*2.39996,sz=scale/metresPerUnit,y=ground(hole,x,z)-.006
-   const shape=shapes[kind]
-   const tree={x,y,z,index,scale,trunkRadius:sz*[.30,.35,.22][kind],trunkHeight:shape.H*sz*.78,
-     crowns:shape.bands.map(b=>({
-       x:x+sz*(b.x*cos(spin)+b.z*sin(spin)),y:y+sz*b.y,z:z+sz*(b.z*cos(spin)-b.x*sin(spin)),
-       rx:b.r*sz,rz:b.r*sz,ry:shape.step*.78*sz
-     }))}
-   tree.overhangsGreen=tree.crowns.some(p=>p.x+p.rx>=green.left&&p.x-p.rx<=green.right&&p.z+p.rz>=green.north&&p.z-p.rz<=green.south)
-   collisionTrees.push(tree)
+ const collisionTrees=alpineTrees(hole,pines)
+ collisionTrees.forEach(({x,y,z,sz,kind,spin,index})=>{
    const key=kind+':'+Math.floor(z/6)+':'+Math.sign(x)
    if(!bins.has(key))bins.set(key,[])
    bins.get(key).push({x,y,z,sz,kind,spin,index})

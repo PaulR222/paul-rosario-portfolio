@@ -1,14 +1,18 @@
 import {randomBytes,createHash,scrypt,timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
-import {courseHoles} from '../../public/golf/v1/front-nine.mjs';
+import {courses} from '../../public/golf/v1/front-nine.mjs';
 import {simulate} from './simulate.mjs';
 
 const derive=promisify(scrypt);
 const token=()=>randomBytes(32).toString('hex');
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const cookie='landing_spot_session';
-const rounds='id,card,revision,total,status';
-const validHole=n=>Number.isInteger(n)&&n>=1&&n<=courseHoles.length;
+const rounds='id,course,card,revision,total,status';
+const validHole=(course,n)=>Number.isInteger(n)&&n>=1&&n<=courses[course].holes.length;
+function courseId(id='augusta'){
+  if(typeof id!=='string'||!Object.hasOwn(courses,id))throw new Problem(400,'Unknown course.');
+  return id;
+}
 class Problem extends Error{
   constructor(status,message){super(message);this.status=status;}
 }
@@ -52,28 +56,33 @@ async function authenticate(db,{action,username,password},ip){
   return {session,player};
 }
 
-async function account(db,player){
+async function account(db,player,course='augusta'){
   if(!player)return {username:null};
-  const {rows:[round]}=await db.query(`select ${rounds} from golf.rounds where player=$1 and status='playing'`,[player.id]);
-  const {rows:[best]}=await db.query(`select min(total) as score from golf.rounds where player=$1 and status='finished'`,[player.id]);
-  return {username:player.username,round:round??null,best:best.score};
+  const states=Object.fromEntries(Object.keys(courses).map(id=>[id,{round:null,best:null}]));
+  const active=await db.query(`select ${rounds} from golf.rounds where player=$1 and status='playing'`,[player.id]);
+  const best=await db.query(`select course,min(total) as score from golf.rounds
+    where player=$1 and status='finished' group by course`,[player.id]);
+  for(const round of active.rows)states[round.course].round=round;
+  for(const row of best.rows)states[row.course].best=row.score;
+  return {username:player.username,courses:states,...states[course]};
 }
 
-async function board(db,hole,offset,player){
-  if((hole!==0&&!validHole(hole))||!Number.isSafeInteger(offset)||offset<0||offset>1000000)
+async function board(db,course,hole,offset,player){
+  const courseHoles=courses[course].holes;
+  if((hole!==0&&!validHole(course,hole))||!Number.isSafeInteger(offset)||offset<0||offset>1000000)
     throw new Problem(400,'Invalid leaderboard.');
   // One real scorecard per player, earliest qualifying finish for equal scores.
   const {rows}=await db.query(`with candidates as (
     select player,card,total,updated,case when $1::int=0 then total
       else (card->($1::int)::text->>'strokes')::int end score
-    from golf.rounds where status='finished'
+    from golf.rounds where course=$4 and status='finished'
   ), best as (
     select distinct on (player) * from candidates order by player,score,updated
   ), ranked as (
     select username,score,total,card,rank() over(order by score)::int as place,
       row_number() over(order by score,username) as rownum,
       player=$3::uuid as mine from best join golf.players on id=player
-  ) select * from ranked where (rownum>$2::int and rownum<=$2::int+26) or mine order by rownum`,[hole,offset,player?.id??null]);
+  ) select * from ranked where (rownum>$2::int and rownum<=$2::int+26) or mine order by rownum`,[hole,offset,player?.id??null,course]);
   const format=r=>({username:r.username,rank:r.place,score:r.score,total:r.total,
     scores:courseHoles.map(h=>r.card[h.number].strokes)});
   const own=rows.find(r=>r.mine);
@@ -83,23 +92,25 @@ async function board(db,hole,offset,player){
 
 async function play(db,player,body,solver){
   const {action,roundId,revision,hole}=body;
+  const course=courseId(body.course);
+  const courseHoles=courses[course].holes;
   if(action==='start'){
-    await db.query(`insert into golf.rounds(player) values($1) on conflict do nothing`,[player.id]);
-    return account(db,player);
+    await db.query(`insert into golf.rounds(player,course) values($1,$2) on conflict do nothing`,[player.id,course]);
+    return account(db,player,course);
   }
   if(typeof roundId!=='string'||!/^[a-f0-9-]{36}$/.test(roundId)||!Number.isSafeInteger(revision))throw changed();
   return db.transaction(async tx=>{
     const {rows:[round]}=await tx.query(`select ${rounds} from golf.rounds
-      where player=$1 and status='playing' for update`,[player.id]);
+      where player=$1 and course=$2 and status='playing' for update`,[player.id,course]);
     if(!round||round.id!==roundId||revision!==round.revision)throw changed();
     if(action==='abandon'){
       await tx.query("update golf.rounds set status='abandoned',updated=now() where id=$1",[roundId]);
-      return account(tx,player);
+      return account(tx,player,course);
     }
-    if(action!=='shot'||!validHole(hole)||round.card[hole]?.completed)throw changed();
+    if(action!=='shot'||!validHole(course,hole)||round.card[hole]?.completed)throw changed();
     const {label,direction,power,curve,tee}=body;
     const swing={label,direction,power,curve,tee};
-    const result=await solver(hole,round.card[hole],swing);
+    const result=await solver(hole,round.card[hole],swing,course);
     if(!result)throw new Problem(400,'Check your club and try again.');
     const {entry,animation}=result;
     round.card[hole]=entry;
@@ -130,7 +141,8 @@ export function golfApi(db,{secure=true,solver=simulate}={}){
       let result;
       if(request.method==='GET'){
         const query=url.searchParams;
-        result=query.has('board')?await board(db,Number(query.get('board')),Number(query.get('offset')),player):await account(db,player);
+        const course=courseId(query.get('course')??undefined);
+        result=query.has('board')?await board(db,course,Number(query.get('board')),Number(query.get('offset')),player):await account(db,player,course);
       }else{
         // Require a same-origin fetch. No CORS opt-in or form POSTs.
         if(request.method!=='POST'||request.headers.get('x-golf')!=='1'||!request.headers.get('content-type')?.startsWith('application/json')||

@@ -45,6 +45,33 @@ test('accounts, independent saves, out-of-order rounds and tied scores',async t=
   const first=await start(a);
   assert.equal((await start(a)).id,first.id);
   const one=(await hit(a,first,18)).round;
+  // Both cards can stay open at once. No course may consume another's shots.
+  const alpineStart={action:'start',course:'alpine'};
+  const alpine=(await a(alpineStart)).round;
+  const alpineHit=(round,hole=1,expected=200)=>a({action:'shot',course:'alpine',
+    roundId:round.id,revision:round.revision,hole},expected);
+  assert.notEqual(alpine.id,one.id);
+  await alpineHit(one,1,409);
+  await alpineHit(alpine,2,409);
+  await a({action:'start',course:'unknown'},400);
+  await guest(null,400,'?board=0&course=unknown');
+  const alpineBoard=()=>guest(null,200,'?board=0&course=alpine');
+  const partial=(await alpineHit(alpine)).round;
+  assert.deepEqual((await alpineBoard()).leaders,[]);
+  assert.deepEqual((await a()).courses.alpine.round,partial);
+  assert.deepEqual((await a()).courses.augusta.round,one);
+  const done=(await alpineHit(partial)).round;
+  assert.equal(done.total,4);
+  assert.equal(done.status,'finished');
+  assert.equal((await a()).courses.alpine.round,null);
+  assert.equal((await a()).courses.alpine.best,4);
+  assert.deepEqual((await alpineBoard()).leaders,[{rank:1,username:'Ace',total:4,score:4,scores:[4]}]);
+  assert.deepEqual((await board()).leaders,[]);
+  assert.equal((await a()).best,null);
+  const another=(await a(alpineStart)).round;
+  assert.notEqual(another.id,alpine.id);
+  await a({action:'abandon',course:'alpine',roundId:another.id,revision:0});
+  assert.deepEqual((await a()).round,one);
   assert.equal(one.card[18].strokes,1);
   await hit(a,first,18,409);
   await hit(b,one,18,409);
@@ -99,4 +126,11 @@ test('ranked Rapier simulates a drive and sinks a short putt without client scor
   const putt=await simulate(1,{x:cup[0],z:cup[1]+.035,strokes:3},{...input,label:'PT',power:.22,direction:-Math.PI/2});
   assert.equal(putt.entry.completed,true);
   assert.equal(putt.entry.strokes,4);
+  const alpineDrive=await simulate(1,null,input,'alpine');
+  assert.ok(alpineDrive.animation.landing>0);
+  assert.equal(alpineDrive.entry.strokes,1);
+  const alpinePutt=await simulate(1,{x:cup[0],z:cup[1]+.035,strokes:3},
+    {...input,label:'PT',power:.22,direction:-Math.PI/2},'alpine');
+  assert.deepEqual(alpinePutt.entry,putt.entry);
+  assert.equal(await simulate(2,null,input,'alpine'),null);
 });

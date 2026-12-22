@@ -18,23 +18,29 @@
   content:"";position:absolute;inset:0;background-position:center;background-size:cover;
 }
 .playable::before{background-image:url(augusta.webp);background-position:68% 55%}
-.playable > a{
+.course-body{
   position:relative;display:flex;flex:1;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:22px;
   min-height:clamp(368px,53dvh,510px);padding:clamp(24px,3.25vw,44px);
   color:#fff9e6;text-decoration:none;border-radius:inherit;border:1px solid #eaf5cc70;
   background:linear-gradient(0deg,#071c18ea,transparent 67%),linear-gradient(47deg,#071f1af2,transparent 62%);
 }
-.playable > a:focus-visible{outline:4px solid #fff7cd;outline-offset:-6px}
+.course-action:focus-visible{outline:4px solid #fff7cd;outline-offset:-6px}
 .course-info{display:grid;gap:10px;text-shadow:0 1px 6px #071b15a8}
 .course-location{font-size:.73rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#e2fbb1}
 .course-info strong{font:normal clamp(2rem,4.45vw,3.65rem)/1.04 Georgia,serif;letter-spacing:-.05em}
 .course-stats{font-size:clamp(.88rem,1.45vw,1.1rem);font-weight:500;word-spacing:.16em}
+.account-bar{display:flex;gap:10px;justify-content:flex-end;margin-bottom:18px}
+.account-bar button{min-height:42px;padding-inline:20px;overflow-wrap:anywhere}
+.course-actions{display:flex;align-items:stretch;gap:10px}
+.course-action::after{content:"";position:absolute;inset:0}
+.course-actions button{position:relative;border-radius:10px;padding-inline:18px;background:#102920cb;border-color:#d4ebd375;font-size:.94rem}
+.course-actions button:hover{background:#294738;border-color:#eaf5cc}
 .course-action{
-  display:inline-flex;justify-content:center;align-items:center;gap:26px;
+  display:inline-flex;justify-content:center;align-items:center;gap:14px;text-decoration:none;
   background:var(--lime);color:#163328;padding:15px 23px;border-radius:10px;
   font-weight:700;font-size:1rem;white-space:nowrap;
 }
-.playable > a:is(:focus-visible,:hover) .course-action{background:#ebffc5}
+.course-action:is(:focus-visible,:hover){background:#ebffc5}
 .future-course{
   display:grid;place-items:center;min-height:clamp(116px,18dvh,178px);
   background:#0b2722;color:#e3ead9;border:1px solid #78937a66;
@@ -79,7 +85,7 @@ body:has(#round.alpine) .scorecard-table th:first-child{text-align:left}
   #alpine-light{min-height:40px;margin-bottom:0}
   .course-list li{border-radius:14px}
   .playable:not(.alpine-card)::before{background-position:69% center}
-  .playable > a{
+  .course-body{
     flex-direction:column;align-items:stretch;justify-content:flex-end;
     min-height:clamp(246px,35dvh,365px);padding:22px 18px;gap:20px;
     background:linear-gradient(0deg,#081f1bf7 4%,#081e19da 32%,transparent 78%);
@@ -87,17 +93,19 @@ body:has(#round.alpine) .scorecard-table th:first-child{text-align:left}
   .course-info{gap:8px}
   .course-info strong{font-size:clamp(1.85rem,9.15vw,3.5rem)}
   .course-location{font-size:.64rem}
-  .course-action{padding:13px}
+  .course-actions>*{flex:1}
+  .course-actions button,.course-action{padding:12px 5px;font-size:.86rem;min-height:44px}
+  .account-bar{margin-bottom:12px}
   .future-course{font-size:clamp(.56rem,2.55vw,.72rem);letter-spacing:.11em;min-height:clamp(92px,14dvh,148px)}
   .coast::before{background-position:85% center}
 }
 @media(max-height:610px) and (max-width:539px){
   #courses{padding-block:14px}
-  .playable > a{background:linear-gradient(0deg,#081f1bf5 10%,#081e19d9 38%,transparent 66%)}
+  .course-body{background:linear-gradient(0deg,#081f1bf5 10%,#081e19d9 38%,transparent 66%)}
 }
 @media(max-height:540px) and (min-width:540px){
   #courses{padding-block:14px}
-  .playable > a{min-height:clamp(168px,52dvh,272px);padding:16px 20px;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:9px}
+  .course-body{min-height:clamp(168px,52dvh,272px);padding:16px 20px;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:9px}
   .course-info{gap:5px}
   .course-info strong{font-size:clamp(1.28rem,3.85vw,2rem)}
   .course-action{gap:12px;padding:11px 15px;font-size:.85rem}

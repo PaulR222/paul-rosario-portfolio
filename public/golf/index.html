@@ -195,8 +195,8 @@ dialog button{width:100%}
 #scorecard-body .score-row>.current-hole{background:#ffdb87;box-shadow:inset 0 0 0 1px #fff0c1}
 </style>
 <link rel="stylesheet" href="/golf/v1/bag.css?v=spread-1">
-<link rel="stylesheet" href="/golf/v1/courses.css?v=alpine-2">
-<link rel="stylesheet" href="/golf/v1/ranked.css?v=alpine-2">
+<link rel="stylesheet" href="/golf/v1/courses.css?v=boards-1">
+<link rel="stylesheet" href="/golf/v1/ranked.css?v=boards-1">
 </head>
 <body>
 <div class="golf-menu">
@@ -222,38 +222,43 @@ dialog button{width:100%}
 </div>
 <main id="courses" hidden>
   <div class="course-list">
+    <div class="account-bar" hidden>
+      <button id="player-button" type="button">Sign in</button>
+      <button id="signup" type="button" class="primary">Sign up</button>
+    </div>
     <p id="connection" role="status" hidden></p>
     <ul aria-label="Golf courses">
       <li class="playable">
-        <a id="augusta" href="?hole=1">
-          <span class="course-info">
+        <div class="course-body">
+          <div class="course-info">
             <span class="course-location">Augusta, Georgia</span>
             <strong>Augusta National</strong>
-            <span class="course-stats"></span>
-          </span>
-          <span class="course-action">Practice
-            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-          </span>
-        </a>
-        <button id="player-button" hidden>Sign in</button>
-        <div id="ranked-actions" hidden>
-          <div><strong id="round-title">Ranked round</strong>
-          <span id="round-description">Play all 18 in any order. Every shot saves automatically.</span></div>
-          <button id="ranked-play" class="primary">Play ranked</button>
-          <button id="leaders">Leaderboard</button>
+            <span class="course-stats" id="augusta-stats"></span>
+          </div>
+          <div class="course-actions">
+            <a class="course-action" id="augusta" href="?hole=1">
+              <span>Play</span>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </a>
+            <button type="button" data-board="augusta" aria-label="Augusta National leaderboard" hidden>Leaderboard</button>
+          </div>
         </div>
       </li>
       <li class="playable alpine-card">
-        <a id="alpine" href="?course=alpine&amp;hole=1">
-          <span class="course-info">
+        <div class="course-body">
+          <div class="course-info">
             <span class="course-location">Golden Hour</span>
             <strong>Alpine Golf</strong>
-            <span class="course-stats">1 hole · Par 4 · 445 yd</span>
-          </span>
-          <span class="course-action">Play course
-            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-          </span>
-        </a>
+            <span class="course-stats" id="alpine-stats"></span>
+          </div>
+          <div class="course-actions">
+            <a class="course-action" id="alpine" href="?course=alpine&amp;hole=1">
+              <span>Play</span>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </a>
+            <button type="button" data-board="alpine" aria-label="Alpine Golf leaderboard" hidden>Leaderboard</button>
+          </div>
+        </div>
       </li>
       <li class="future-course coast">Coming soon</li>
     </ul>
@@ -261,7 +266,7 @@ dialog button{width:100%}
 </main>
 <dialog id="clubhouse" aria-labelledby="clubhouse-title">
   <div class="clubhouse-header">
-    <div><span class="label">Augusta National</span><h2 id="clubhouse-title">Sign in</h2></div>
+    <div><span class="label" id="clubhouse-label">The Landing Spot</span><h2 id="clubhouse-title">Sign in</h2></div>
     <button id="clubhouse-close" aria-label="Close">×</button>
   </div>
   <div id="clubhouse-content"></div>
@@ -301,7 +306,7 @@ dialog button{width:100%}
       </button>
     </header>
   </div>
-  <div id="ranked-hud" hidden><strong>Ranked</strong><span id="ranked-player"></span><span role="status" id="sync-status"></span></div>
+  <div id="ranked-hud" hidden><span id="ranked-player"></span><span role="status" id="sync-status"></span></div>
   <div class="game">
     <div class="stage">
       <div id="course-loading" role="status">
@@ -402,6 +407,7 @@ dialog button{width:100%}
   <form method="dialog" class="card-actions">
     <button type="button" class="reset-score">Reset score</button>
     <button type="submit" autofocus>Close</button>
+    <button type="button" id="new-round" hidden>Play again</button>
     <button type="button" id="card-next" class="primary" hidden>Next hole →</button>
   </form>
 </dialog>
@@ -424,6 +430,6 @@ dialog button{width:100%}
   <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
 </dialog>
 <script defer src="/site-nav.js"></script>
-<script type="module" src="/golf/v1/bootstrap.mjs?v=alpine-2"></script>
+<script type="module" src="/golf/v1/bootstrap.mjs?v=boards-1"></script>
 </body>
 </html>

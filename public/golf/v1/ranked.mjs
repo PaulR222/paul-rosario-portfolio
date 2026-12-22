@@ -1,3 +1,5 @@
+import {courses,isAlpine} from './front-nine.mjs';
+
 export async function request(body,query=''){
   const response=await fetch('/api/golf'+query,{
     method:body?'POST':'GET',cache:'no-store',signal:AbortSignal.timeout(30000),
@@ -10,28 +12,41 @@ export async function request(body,query=''){
   return result;
 }
 
-const key=username=>'landing-spot-ranked-v1:'+username;
-// A per-player device snapshot lets the player find their most recent
-// unfinished hole. Never send positions or stroke counts back as results.
-export function lastPlayed({username,round}){
+const key=(username,course)=>'landing-spot-ranked-v1:'+username+(course==='augusta'?'':':'+course);
+// Store a resume hint only. Shot results always come from the server.
+export function resumeHole(username,course,round){
+  const card=round?.card??{};
+  const open=courses[course].holes.filter(h=>!card[h.number]?.completed);
   try{
-    const local=JSON.parse(localStorage.getItem(key(username)));
-    if(local?.id===round?.id&&round?.card[local.last]&&!round.card[local.last].completed)return local.last;
-  }catch{/* Optional on shared or storage-restricted devices. */}
-}
-export function remember({username,round},last=lastPlayed({username,round})){
-  if(!username)return;
-  try{
-    if(round)localStorage.setItem(key(username),JSON.stringify({...round,last}));
-    else localStorage.removeItem(key(username));
-  }catch{/* The server copy is authoritative, even with browser storage off. */}
+    const local=JSON.parse(localStorage.getItem(key(username,course)));
+    if(round&&local?.id===round.id&&open.some(h=>h.number===local.last))return local.last;
+  }catch{/* Browser storage is optional. */}
+  return (open.find(h=>card[h.number])??open[0])?.number??1;
 }
 
-export function rankedUrl(id,hole){
-  const query=new URLSearchParams({ranked:id,hole});
-  const quality=new URLSearchParams(location.search).get('quality');
-  if(quality)query.set('quality',quality);
+export function forgetPlayer(username){
+  try{for(const id of Object.keys(courses))localStorage.removeItem(key(username,id));}catch{/* Optional. */}
+}
+
+export function playUrl(course,hole,roundId){
+  const query=preferences();
+  if(course!=='augusta')query.set('course',course);
+  query.set('hole',hole);
+  if(roundId)query.set('round',roundId);
   return '?'+query;
+}
+
+export function boardUrl(course){
+  const query=preferences();
+  query.set('leaders',course);
+  return '?'+query;
+}
+
+function preferences(){
+  const query=new URLSearchParams();
+  const options=new URLSearchParams(location.search);
+  for(const key of ['quality','physics'])if(options.has(key))query.set(key,options.get(key));
+  return query;
 }
 
 export function pauseRound(message){
@@ -43,31 +58,56 @@ export function pauseRound(message){
 }
 
 export let ranked;
-export async function loadRanked(options){
-  const id=options.get('ranked');
-  const player=await request();
-  if(!player.username)throw new Error('Sign in on the course menu to resume your round.');
-  const {round,username}=player;
-  if(!round||round.id!==id||round.card[options.get('hole')]?.completed){
-    location.replace(round?'?resume=1':'?leaders=1');
+export async function loadRound(options){
+  const course=isAlpine(options)?'alpine':'augusta';
+  const expected=options.get('round')||options.get('ranked');
+  // Standalone drills and performance measurements don't represent course rounds.
+  if(!expected&&(options.get('debug')==='performance'||options.get('practice')==='putting'))return;
+  let account;
+  try{account=await request();}
+  catch(error){
+    if(expected)throw error;
+    document.getElementById('ranked-hud').hidden=false;
+    document.getElementById('sync-status').textContent='Offline · Saving on this device';
+    return;
+  }
+  if(!account.username){
+    if(expected)throw new Error('Sign in on the course menu to resume your round.');
+    return;
+  }
+  const {username}=account;
+  let round=account.courses[course].round;
+  if(expected&&expected!=='new'&&round?.id!==expected){
+    location.replace(boardUrl(course));
     return false;
   }
-  remember(player);
+  if(!round)round=(await request({action:'start',course})).round;
+  const holes=courses[course].holes;
+  const selected=Number(options.get('hole'));
+  const number=holes.some(h=>h.number===selected)&&!round.card[selected]?.completed?
+    selected:resumeHole(username,course,round);
+  // Normalize direct links before the terrain and game modules read the URL.
+  const address=playUrl(course,number,round.id);
+  history.replaceState(null,'',address);
   const status=document.getElementById('sync-status');
   document.getElementById('ranked-hud').hidden=false;
   document.getElementById('ranked-player').textContent=username;
-  const saved=()=>{status.textContent=Object.values(round.card).filter(e=>e.completed).length+'/18 · Saved';};
+  const saved=()=>{
+    const count=Object.values(round.card).filter(e=>e.completed).length;
+    status.textContent=count+'/'+holes.length+' · '+(round.revision?'Saved':'Autosave on');
+  };
   saved();
   ranked={
     round,
     async strike(input){
       status.textContent='Saving shot…';
-      const result=await request({action:'shot',roundId:id,revision:round.revision,...input});
+      const result=await request({action:'shot',course,roundId:round.id,revision:round.revision,...input});
       Object.assign(round,result.round);
-      remember(player,input.hole);
+      try{
+        localStorage.setItem(key(username,course),JSON.stringify({...round,last:input.hole}));
+      }catch{/* Server save succeeded. */}
       return result.animation;
     },
     saved,
   };
-  return true;
 }
