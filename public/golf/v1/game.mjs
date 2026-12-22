@@ -915,7 +915,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']){
 }
 
 const finalHole=hole.number===(matchScores?frontNine:courseHoles).length;
-$('card-next').addEventListener('click',()=>{
+function advanceRound(){
   if(phase!=='holed'||practicePutting)return;
   if(ranked){
     const open=courseHoles.filter(h=>!scorecard[h.number]?.completed);
@@ -929,7 +929,9 @@ $('card-next').addEventListener('click',()=>{
     return;
   }
   location.assign(roundUrl(options,matchScores?{scores:[...matchScores,strokes]}:{number:hole.number+1}));
-});
+}
+$('card-next').addEventListener('click',advanceRound);
+$('next').addEventListener('click',advanceRound);
 
 let showBagNextFrame=false;
 const plannerBase=document.createElement('canvas');
@@ -981,6 +983,7 @@ function updateTee(index=clubIndex) {
 }
 
 function updatePanel() {
+  $('next').hidden=phase!=='holed'||practicePutting||(ranked?Boolean(ranked.round.total):finalHole);
   speedHint.hidden=phase!=='flight'&&phase!=='rolling';
   if(speedHint.hidden)resetSpeed();
   $('hole-label').textContent='Augusta National · Hole '+hole.number;

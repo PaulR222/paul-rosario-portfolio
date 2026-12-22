@@ -129,7 +129,8 @@ h2{font-size:1.8rem;line-height:1.03;margin-top:4px}
 .track{height:8px;border-radius:4px;background:#112920;overflow:hidden}
 #fill{height:100%;width:0;background:linear-gradient(90deg,#95bf83,#e7eda1)}
 #message{margin:10px 0;color:#e2ebdc;font-size:.82rem;min-height:2.5em;line-height:1.45}
-#next{width:100%}
+#next{width:100%;min-height:44px;margin-bottom:4px}
+body:has(#scorecard-dialog[open]) #next{visibility:hidden}
 details{margin-top:11px;padding-top:8px;border-top:1px solid var(--line);font-size:.76rem;color:var(--muted)}
 details p{line-height:1.5;margin:6px 0 0}
 summary{cursor:pointer;color:#dce9cb}
@@ -317,6 +318,7 @@ dialog button{width:100%}
       </dl>
       <label class="club-control"><span class="label">Club</span><select id="club"></select></label>
       <p id="message" role="status">Pull down on the course, then swipe up and release to hit.</p>
+      <button id="next" type="button" class="primary" hidden>Next hole →</button>
       <div class="score-buttons">
         <button id="view-scorecard" type="button">View scorecard</button>
         <button class="reset-score" type="button">Reset score</button>
@@ -396,6 +398,6 @@ dialog button{width:100%}
   <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
 </dialog>
 <script defer src="/site-nav.js"></script>
-<script type="module" src="/golf/v1/bootstrap.mjs?v=controls-1"></script>
+<script type="module" src="/golf/v1/bootstrap.mjs?v=controls-2"></script>
 </body>
 </html>
