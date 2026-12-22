@@ -271,6 +271,7 @@ const contactMaterial=new THREE.MeshBasicMaterial({
 const feet=disk(golfer.root,.42,contactMaterial,-.81,.009,.27);
 feet.scale.x=.7;
 const windCount=22;
+const windStreakCycleMs=3200;
 const windVertices=new Float32Array(windCount*6);
 const windGeometry=new THREE.BufferGeometry();
 windGeometry.setAttribute('position',new THREE.BufferAttribute(windVertices,3).setUsage(THREE.DynamicDrawUsage));
@@ -1888,15 +1889,17 @@ function view(dt) {
   cameraDirty=snapCamera=false;
 }
 
-function drawWind() {
+function drawWind(now) {
   const [windX,windZ]=hole.wind;
   windStreaks.visible=qualitySettings.effects&&Boolean(windX||windZ);
   if(!windX&&!windZ)return;
   if(qualitySettings.effects){
     const speed=Math.hypot(windX,windZ);
     const dx=windX/speed,dz=windZ/speed;
+    // Use real time so idle frame skipping and shot playback don't change streak speed.
+    const cycle=now/windStreakCycleMs;
     for(let i=0;i<windCount;i++){
-      const progress=(time*.23+i*.381966)%1;
+      const progress=(cycle+i*.381966)%1;
       const travel=(progress-.5)*(3.2+speed*.97);
       const x=state.x+Math.sin(i*37.8)*3.2+dx*travel;
       const z=state.z-1.65+Math.cos(i*17.3)*5.4+dz*travel;
@@ -2301,7 +2304,7 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   drawGolfer();
   monitor?.end();
   monitor?.begin('Wind animation');
-  drawWind();
+  drawWind(now);
   monitor?.end();
   monitor?.begin('Minimap');
   drawMap(pinDistance,onGreen);
