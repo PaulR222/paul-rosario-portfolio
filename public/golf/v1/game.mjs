@@ -1,14 +1,15 @@
 import * as THREE from './vendor/three.module.min.js';
-import { hole, terrainTiming, aerialData, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, suggestedClub, lieAdjustment, basePuttFeet, baseCarry, teeSetup, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
+import { hole, terrainTiming, aerialData, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, onTee, suggestedClub, lieAdjustment, basePuttFeet, baseCarry, teeSetup, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
 import { frontNine, backNine, courseHoles, matchSummary, readRound, roundUrl } from './front-nine.mjs';
-import { aimStep, beginStrike, fullPullPixels, launchHeading, releaseWindowMs, shotLabel, swipeShot } from './swing.mjs?v=dispersion-1';
+import { aimStep, beginStrike, fullPullPixels, launchHeading, releaseWindowMs, shotLabel, swipeShot } from './swing.mjs?v=club-lies-1';
 import { makeCup } from './cup-physics.mjs';
 import { cutCup } from './cup-geometry.mjs';
 import { elevationColors } from './green-contours.mjs';
 import { loadRapier, makeGroundPhysics } from './ground-physics.mjs';
 import { golfAudio } from './sound.mjs';
 import { makeGolfer } from './golfer.mjs';
-import { createBag } from './bag.mjs';
+import { createBag } from './bag.mjs?v=club-lies-1';
+import { clubPlay } from './club-play.mjs';
 import { makeGrass } from './grass.mjs';
 import { firstTreeHit, intersectTree, treeVelocity } from './tree-physics.mjs';
 import { chooseGraphics, createQuality, pixelRatio } from './graphics-quality.mjs';
@@ -971,8 +972,7 @@ function openBag(){
   if(phase!=='ready'||charging||drag||contextLost||document.querySelector('dialog[open]'))return;
   turnKey=null;
   stopOrbit();
-  const lie=surface(hole,state.x,state.z);
-  planner.show(clubIndex,angle,strokes+1,lieLabel(lie),lieAdjustment(lie,clubs[clubIndex]));
+  planner.show(clubIndex,angle,strokes+1);
 }
 $('open-bag').onclick=openBag;
 document.addEventListener('keydown',event=>{
@@ -1007,11 +1007,22 @@ function updatePanel() {
   $('hole-name').textContent=hole.name;
   const lie=surface(hole,state.x,state.z);
   $('lie').textContent=lieLabel(lie)??'–';
-  $('lie-strength').textContent=lieAdjustment(lie,clubs[clubIndex])||'0%';
   const [windX,windZ]=hole.wind;
   const windLabel=Math.round(Math.hypot(windX,windZ)*4)+' mph';
   $('course-wind-value').textContent=windLabel;
   $("course-wind-direction").hidden=!windX&&!windZ;
+  if(phase==='ready'){
+    const atTee=onTee(hole,state.x,state.z);
+    for(const [i,club] of clubs.entries()){
+      const option=$('club').options[i];
+      const {blocked,risky}=clubPlay(lie,club,atTee);
+      option.disabled=Boolean(blocked);
+      const distance=club.flight?club.carry+' yd carry':basePuttFeet(1)+' ft roll';
+      option.textContent=club.name+' · '+(blocked||distance+(risky?' · Risky':''));
+    }
+    if($('club').options[clubIndex].disabled)clubIndex=suggestedClub(hole,state.x,state.z);
+  }
+  $('lie-strength').textContent=lieAdjustment(lie,clubs[clubIndex])||'0%';
   $('club').value=String(clubIndex);
   lockShotControls(phase!=='ready'||Boolean(drag)||charging);
   updateTee();
@@ -1188,7 +1199,8 @@ function cancelAim() {
 }
 
 function shoot(direction,curve=0) {
-  if(phase!=='ready'||power<=0){
+  const lie=surface(hole,state.x,state.z);
+  if(phase!=='ready'||power<=0||clubPlay(lie,clubs[clubIndex],onTee(hole,state.x,state.z)).blocked){
     setPower(0);
     updatePanel();
     return;
@@ -1206,7 +1218,7 @@ function shoot(direction,curve=0) {
   const club=clubs[clubIndex];
   const putt=!club.flight;
   swing={club,direction,teeHeight,age:0,contact:putt?.16:.25,end:putt?.44:.84,power};
-  const heading=benchmarkMode?direction:launchHeading(direction,surface(hole,state.x,state.z),club.flight);
+  const heading=benchmarkMode?direction:launchHeading(direction,lie,club);
   shot=makeShot(hole,club,state,heading,power,curve,teeLevel());
   shotYardage=club.flight?estimatedYards(hole,shot):0;
   phase='swing';
@@ -2280,10 +2292,14 @@ try{
       clubOptions.set(club.group,group);
       $('club').append(group);
     }
-    clubOptions.get(club.group).append(new Option(club.name+(club.carry?' · '+club.carry+' yd carry':''),i));
+    clubOptions.get(club.group).append(new Option(club.name,i));
   }
   teeControl.addEventListener('change',()=>updateTee(planner.open?planner.selection:clubIndex));
-  $('club').addEventListener('change',()=>{clubIndex=Number($('club').value);updatePanel();});
+  $('club').addEventListener('change',()=>{
+    const choice=$('club').selectedOptions[0];
+    if(choice&&!choice.disabled)clubIndex=Number(choice.value);
+    updatePanel();
+  });
   $('restart').addEventListener('click',()=>restartHole());
   if(!matchScores)$('play-again').addEventListener('click',()=>restartHole());
   $('view-scorecard').addEventListener('click',showScorecard);

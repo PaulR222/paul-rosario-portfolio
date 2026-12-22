@@ -5,8 +5,8 @@ const vector=(x,y,z)=>new THREE.Vector3(x,y,z);
 const up=vector(0,1,0);
 const material=(color)=>new THREE.MeshStandardMaterial({color,roughness:.76});
 const clubInches={
-  DR:45.5,'3W':43.25,'5W':42.5,'7W':42,'9W':41.5,'3H':40.5,'4H':40,'5H':39.5,
-  '1I':40,'2I':39.5,'3I':39,'4I':38.5,'5I':38,'6I':37.5,'7I':37,'8I':36.5,'9I':36,
+  DR:45.5,'3W':43.25,'5W':42.5,'3H':40.5,'4H':40,
+  '4I':38.5,'5I':38,'6I':37.5,'7I':37,'8I':36.5,'9I':36,
   PW:35.75,GW:35.5,SW:35.25,LW:35,PT:34,
 };
 

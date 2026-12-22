@@ -1,3 +1,4 @@
+import {clubConditions,clubPlay} from './club-play.mjs';
 import { courseHoles, readRound } from './front-nine.mjs';
 
 export const yardsPerUnit = 14;
@@ -47,33 +48,27 @@ export const terrainTiming=diagnostics?{terrainStarted,terrainHeaders,terrainDec
 // Club name, abbreviation, full carry (yards), flight time, loft, typical launch angle, and rollout speed.
 const clubGroups = [
   ['Driver and woods', [
-    ['Driver','DR',260,2.00,10.5,12,5.80],
-    ['3 Wood','3W',225,1.90,15,14.5,4.60],
-    ['5 Wood','5W',210,1.87,18,16.5,4.25],
-    ['7 Wood','7W',195,1.84,21,18.5,3.89],
-    ['9 Wood','9W',180,1.79,24,20.5,3.43],
+    ['Driver','DR',285,2.00,10.5,12,5.80],
+    ['3 Wood','3W',255,1.90,15,14.5,4.60],
+    ['5 Wood','5W',235,1.87,18,16.5,4.25],
   ]],
   ['Hybrids', [
-    ['3 Hybrid','3H',205,1.85,19,15.5,4.13],
-    ['4 Hybrid','4H',194,1.80,22,17.5,3.86],
-    ['5 Hybrid','5H',183,1.76,25,19.5,3.56],
+    ['3 Hybrid','3H',220,1.85,19,15.5,4.13],
+    ['4 Hybrid','4H',205,1.80,22,17.5,3.86],
   ]],
   ['Irons', [
-    ['1 Iron','1I',218,1.91,16,10.5,4.90],
-    ['2 Iron','2I',209,1.87,18,12,4.60],
-    ['3 Iron','3I',200,1.83,21,14,4.25],
-    ['4 Iron','4I',191,1.79,24,16,3.90],
-    ['5 Iron','5I',182,1.76,27,18,3.60],
-    ['6 Iron','6I',170,1.72,30,20,3.31],
-    ['7 Iron','7I',157,1.69,34,22,3.05],
-    ['8 Iron','8I',145,1.65,38,25,2.80],
-    ['9 Iron','9I',130,1.56,42,27,2.45],
+    ['4 Iron','4I',195,1.79,24,16,3.90],
+    ['5 Iron','5I',185,1.76,27,18,3.60],
+    ['6 Iron','6I',172,1.72,30,20,3.31],
+    ['7 Iron','7I',160,1.69,34,22,3.05],
+    ['8 Iron','8I',147,1.65,38,25,2.80],
+    ['9 Iron','9I',135,1.56,42,27,2.45],
   ]],
   ['Wedges', [
-    ['Pitching Wedge','PW',102,1.45,46,29,1.95],
-    ['Gap Wedge','GW',87,1.33,50,31,1.70],
-    ['Sand Wedge','SW',67,1.20,56,34,1.45],
-    ['Lob Wedge','LW',54,1.12,60,37,1.12],
+    ['Pitching Wedge','PW',120,1.45,46,29,1.95],
+    ['Gap Wedge','GW',105,1.33,50,31,1.70],
+    ['Sand Wedge','SW',85,1.20,56,34,1.45],
+    ['Lob Wedge','LW',65,1.12,60,37,1.12],
   ]],
   ['Putter', [
     ['Putter','PT',0,0,3,0,0],
@@ -86,7 +81,6 @@ export const clubs=clubGroups.flatMap(([group,options])=>
 export const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
 export const gap = (x,z,[px,pz]) => Math.hypot(x-px,z-pz);
 const blend = (a,b,t) => a+(b-a)*t;
-const measures={tee:1,fairway:1,firstCut:.95,rough:.88,tallRough:.82,green:1,sand:.70};
 const flightPace=2.43;
 const descentBias=.65;
 const carryEase=.22;
@@ -198,8 +192,12 @@ export function greenProfile(hole) {
   return {low,high,left,right,north,south};
 }
 
-export function lieStrength(lie) {
-  return measures[lie]??1;
+export function onTee(hole,x,z) {
+  return x===hole.tee[0]&&z===hole.tee[1];
+}
+
+export function lieStrength(lie,club) {
+  return clubConditions(lie,club).strength;
 }
 
 export function isFringe(lie,distanceToGreen) {
@@ -214,9 +212,18 @@ export function suggestedClub(hole,x,z) {
   if(lie==='green'||isFringe(lie,distanceToGreen)) return clubs.findIndex(club=>club.label==='PT');
   if(distanceToGreen<19) return clubs.findIndex(club=>club.label==='LW');
   const range=gap(x,z,hole.cup)*yardsPerUnit;
-  let best=0;
+  const tee=onTee(hole,x,z);
+  // Prefer the shortest safe club that can reach. When out of range, take
+  // the longest safe option and leave riskier recovery shots to the player.
+  let best,reach=0;
   for(const [index,club] of clubs.entries()){
-    if(club.carry<clubs[best].carry && club.carry*lieStrength(lie,club)>=range*.91) best=index;
+    const play=clubPlay(lie,club,tee);
+    if(!club.flight||play.blocked||play.risky)continue;
+    const carry=club.carry*play.strength;
+    if(reach<range?carry>reach:carry>=range&&carry<reach){
+      best=index;
+      reach=carry;
+    }
   }
   return best;
 }
@@ -240,7 +247,7 @@ export function lieAdjustment(lie,club) {
 // Only the actual teeing spot allows a tee, including a replay after a penalty.
 // Heights use the same 2x display scale as the ball. Irons sit closer to the turf.
 export function teeSetup(hole,club,start,level=0) {
-  if(!club.flight||start.x!==hole.tee[0]||start.z!==hole.tee[1])return null;
+  if(!club.flight||!onTee(hole,start.x,start.z))return null;
   const driver=club.label==='DR';
   const wood=club.group==='Driver and woods'||club.group==='Hybrids';
   const step=driver ? 4 : wood ? 3 : 2;

@@ -1,4 +1,5 @@
-import {clubs,hole,surface,isFringe,yardsToGreen,gap,yardsPerUnit,basePuttFeet} from './course.mjs';
+import {clubPlay} from './club-play.mjs';
+import {clubs,hole,surface,onTee,lieAdjustment,isFringe,yardsToGreen,gap,yardsPerUnit,basePuttFeet} from './course.mjs';
 
 const $=id=>document.getElementById(id);
 const range=club=>club.flight?club.carry+' yd':basePuttFeet(1)+' ft';
@@ -38,6 +39,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
   const motion=$('bag-motion'),expand=$('bag-expand'),rack=$('bag-clubs');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const motionPreference='landing-spot-bag-motion';
+  let lie,plays;
   let selected,preview,target,model,cartModule,projection,background,view,heading;
   let initialClub,initialTee,lastPick,disposed=false;
   let enableMotion=true;
@@ -79,9 +81,10 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
 
   function describe(index){
     const club=clubs[index];
-    $('bag-caption-label').textContent=index===selected?'Selected club':'Preview';
+    const {blocked,risky}=plays[index];
+    $('bag-caption-label').textContent=blocked?'Unavailable':index===selected?'Selected club':'Preview';
     $('bag-name').textContent=club.name;
-    $('bag-range').textContent=range(club)+(club.flight?' carry':' max roll');
+    $('bag-range').textContent=blocked||(range(club)+(risky?' · More spread':club.flight?' carry':' max roll'));
   }
   function hover(index){
     if(preview===index)return;
@@ -93,6 +96,8 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
   }
   function select(index){
     selected=index;
+    const penalty=lieAdjustment(lie,clubs[index]);
+    $('bag-lie').textContent=lieLabel(lie)+(penalty?' · '+penalty:'');
     updateTee(index);
     buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selected)));
     hover(undefined);
@@ -103,6 +108,11 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
   }
   // The 3D rack and the list have identical click and touch behavior.
   function pick(index,event){
+    if(plays[index].blocked){
+      lastPick=undefined;
+      hover(index);
+      return;
+    }
     const now=event.timeStamp;
     const twice=event.detail>0&&lastPick?.index===index&&lastPick.source===event.currentTarget&&
       (event.detail===2||now-lastPick.time<330);
@@ -126,8 +136,6 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
       if(!types.includes(club.group))return;
       const button=document.createElement('button');
       button.type='button';
-      button.title=club.name+' · '+range(club);
-      button.setAttribute('aria-label',button.title);
       const yards=document.createElement('small');
       yards.textContent=range(club);
       button.append(club.label,yards);
@@ -268,7 +276,10 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
     event.preventDefault();
     if(event.repeat)return;
     const index=buttons.indexOf(event.target);
-    if(index!==-1)select(index);
+    if(index!==-1){
+      if(plays[index].blocked){hover(index);return;}
+      select(index);
+    }
     close(true);
   }
   document.addEventListener('keydown',confirmKey);
@@ -276,7 +287,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
   // Fetch the small cart module after the first course frame. Only allocate a
   // second graphics context when the player actually opens the bag.
   function preload(){
-    return cartModule??=import('./cart.mjs').catch(error=>{
+    return cartModule??=import('./cart.mjs?v=club-lies-1').catch(error=>{
       console.warn('Cart unavailable, using club list.',error);
       scene.hidden=true;
     });
@@ -292,7 +303,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
         return;
       }
     }
-    model.show(selected,preview,!dialog.classList.contains('still'));
+    model.show(selected,preview,!dialog.classList.contains('still'),plays);
   }
 
   return {
@@ -308,8 +319,19 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
       view={...viewport};
       draw();
     },
-    show(index,angle,stroke,lie,penalty){
+    show(index,angle,stroke){
       if(dialog.open)return;
+      lie=surface(hole,state.x,state.z);
+      const atTee=onTee(hole,state.x,state.z);
+      plays=clubs.map(club=>clubPlay(lie,club,atTee));
+      buttons.forEach((button,i)=>{
+        const {blocked,risky}=plays[i];
+        const club=clubs[i];
+        button.setAttribute('aria-disabled',String(Boolean(blocked)));
+        button.classList.toggle('risky',Boolean(risky));
+        button.title=club.name+' · '+(blocked||(range(club)+(risky?' · Increased spread':'')));
+        button.setAttribute('aria-label',button.title);
+      });
       initialClub=index;
       initialTee=teeControl.querySelector('input:checked');
       lastPick=undefined;
@@ -317,10 +339,11 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
       $('bag-hole').textContent='Hole '+hole.number+'  ·  Par '+hole.par+'  ·  Shot '+stroke;
       $('bag-title').textContent=hole.name;
       const pin=document.createElement('strong');pin.id='bag-pin';
-      $('bag-situation').replaceChildren(pin,lie+(penalty?' · '+penalty:''));
+      const status=document.createElement('span');status.id='bag-lie';
+      $('bag-situation').replaceChildren(pin,status);
       // Keep the hit targets in place across two taps, even when switching
       // to the putter removes the tee controls.
-      $('bag-tee').classList.toggle('at-tee',state.x===hole.tee[0]&&state.z===hole.tee[1]);
+      $('bag-tee').classList.toggle('at-tee',atTee);
       $('bag-tee').append(teeControl);
       dialog.showModal();
       dialog.querySelector('.bag-body').scrollTop=0;

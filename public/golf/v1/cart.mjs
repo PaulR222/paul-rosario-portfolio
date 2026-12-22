@@ -113,19 +113,21 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
   }
 
   const heads=[];
+  const muted=new THREE.MeshStandardMaterial({color:'#38433e',roughness:1});
   // Bring the selected head into the foreground. Reuse its casting and metals.
   const detail=new THREE.Group();
   detail.position.set(.95,.66,2.35);
   scene.add(detail);
   let offset=0;
   // A staggered rack lets the shorter clubs sit in front of the long woods.
-  for(const [row,count] of [5,4,5,4,4].entries()){
+  for(let row=0;offset<clubs.length;row++){
+    const count=Math.min(4,clubs.length-offset);
     for(let j=0;j<count;j++){
       const index=offset++,club=clubs[index],group=new THREE.Group();
       const [width]=headSize(club);
       const side=j-(count-1)/2;
-      const x=side*(count===5?.64:.65);
-      const y=3.48-row*.367-.028*side*side;
+      const x=side*.69+(row%2?.12:-.12);
+      const y=3.45-row*.43-.028*side*side;
       const z=-.13+row*.238;
       const model=makeClubHead(club,true,parts);
       model.scale.setScalar((row===0?.586:.514)/width);
@@ -165,7 +167,13 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
       const grip=mesh(detail,rod,row===0?dark:steel,0,0,0,.049,3,.049);
       grip.position.copy(joint).addScaledVector(stem,1.5);
       grip.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),stem);
-      heads.push({group,model,x,y,z,close,grip,hit:new THREE.Vector3()});
+      // The rack shares metal finishes with the close-up. Swap materials on
+      // the rack meshes only, so dimming one club never changes another.
+      const finishes=[];
+      group.traverse(part=>{
+        if(part.isMesh&&part.material!==model.userData.label)finishes.push([part,part.material]);
+      });
+      heads.push({group,model,x,y,z,close,grip,finishes,hit:new THREE.Vector3()});
     }
   }
   let selected,preview,frame=0,active=false,motion=false;
@@ -202,7 +210,7 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
     const nudge=Math.sin(shift*Math.PI);
     detail.rotation.y=-.28*(1-shift);
     for(const [i,{group,model,x,y,z,close,grip,hit}] of heads.entries()){
-      const chosen=i===selected,over=i===preview;
+      const chosen=i===selected,over=i===preview&&!heads[i].blocked;
       close.visible=grip.visible=i===current;
       const lift=over?.10:chosen?.075:0;
       const side=Math.sign(x-heads[current].x);
@@ -219,7 +227,7 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
   canvas.onpointermove=e=>{
     if(e.pointerType!=='mouse'||!active)return;
     const index=pick(e);
-    canvas.style.cursor=index===undefined?'default':'pointer';
+    canvas.style.cursor=index===undefined?'default':heads[index].blocked?'not-allowed':'pointer';
     hover(index);
   };
   canvas.onpointerleave=()=>hover(undefined);
@@ -239,7 +247,12 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
       renderer.setDrawingBufferSize(w,h,ratio);
       request();
     },
-    show(index,over,animate){
+    show(index,over,animate,plays){
+      heads.forEach((head,i)=>{
+        head.blocked=Boolean(plays[i].blocked);
+        for(const [part,finish] of head.finishes)part.material=head.blocked?muted:finish;
+        head.model.userData.label.color.setScalar(head.blocked?.42:1);
+      });
       active=true;
       selected=index;preview=over;motion=animate;
       entryStart=shiftStart=performance.now();
@@ -260,7 +273,7 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
     pause(){active=false;cancelAnimationFrame(frame);frame=0;},
     dispose(){
       this.pause();
-      const resources=new Set();
+      const resources=new Set([muted]);
       for(const {model} of heads){
         resources.add(model.userData.normal);
         resources.add(model.userData.highlight);

@@ -1,3 +1,5 @@
+import {clubConditions} from './club-play.mjs';
+
 export const releaseWindowMs=350;
 
 // Measure once at pointer-down so the scale stays fixed during the swing.
@@ -54,14 +56,11 @@ export function swipeShot(drag,x,y,airborne){
   return {direction:angle,curve:strength===0?0:Math.sign(tilt)*strength};
 }
 
-// Maximum sideways miss as a fraction of carry, before wind and ground contact.
-const spread={tee:.012,fairway:.015,firstCut:.020,rough:.025,tallRough:.033,sand:.040,green:.012};
-
-export function launchHeading(aim,lie,airborne,random=Math.random){
-  if(!airborne)return aim;
+export function launchHeading(aim,lie,club,random=Math.random){
+  if(!club.flight)return aim;
   // Sample once per swing. A triangular distribution favors the intended line
   // equally on either side. Rotate the launch direction without changing spin.
-  const miss=(random()-random())*(spread[lie]??spread.fairway);
+  const miss=(random()-random())*clubConditions(lie,club).spread;
   return aim+Math.asin(miss);
 }
 

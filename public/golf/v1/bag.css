@@ -33,7 +33,7 @@ body:has(#bag[open]){overflow:hidden}
 #bag-rack{padding:20px;align-self:center;min-width:0}
 .bag-group+.bag-group{margin-top:15px}
 .bag-group h3{margin:0 0 6px}
-.bag-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.bag-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:6px}
 .bag-row button{
   display:grid;gap:2px;place-content:center;min-height:50px;padding:4px 0;
   font-size:.94rem;line-height:1.2;background:#203f34;font-variant-numeric:tabular-nums;
@@ -41,6 +41,9 @@ body:has(#bag[open]){overflow:hidden}
 .bag-row small{font-size:.74rem;font-weight:450;opacity:.84;white-space:nowrap}
 .bag-row button:is(:hover,.preview){border-color:var(--lime);background:#365b44}
 .bag-row button[aria-pressed=true]{background:var(--lime);color:#142e26;border-color:var(--lime)}
+.bag-row button[aria-disabled=true]{opacity:.48;cursor:not-allowed;background:#162e26;border-color:var(--line)}
+.bag-row button.risky:not([aria-pressed=true]){border-color:#d6a762;color:#ffdf9c}
+.bag-row button.risky small::before{content:"⚠ ";font-size:.9em}
 #bag-tee.at-tee{margin-top:18px}
 #bag-tee #tee-control{margin:0}
 #bag-tee.at-tee:has([hidden])::after{
@@ -92,6 +95,7 @@ body:has(#bag[open]){overflow:hidden}
   #bag-range{font-size:.75rem}
   #bag-rack{grid-column:1/-1;padding:12px}
   .bag-group+.bag-group{margin-top:9px}
+  .bag-row{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
   .bag-row button{min-height:44px;font-size:.85rem}
   .bag-row small{font-size:.69rem}
   #bag-tee.at-tee{margin-top:10px}
@@ -121,7 +125,7 @@ body:has(#bag[open]){overflow:hidden}
   #bag-range{font-size:.74rem}
 }
 /* Short screens keep the tee and confirmation controls within reach. The
-   same 22 buttons become a scrollable row, or expand into the grouped grid. */
+   same buttons become a scrollable row, or expand into the grouped grid. */
 @media(max-width:740px) and (max-height:839px),(min-width:741px) and (max-height:709px){
   #bag-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
   #bag-expand{padding:6px 10px;font-size:.76rem;min-height:36px;color:var(--lime)}
