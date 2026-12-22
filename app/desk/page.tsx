@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "../../src/lib/metadata";
 import DeskDiorama from "../../components/DeskDiorama";
 import { SiteNav } from "../../components/SiteNav";
 import styles from "./desk.module.css";
 
-export const metadata: Metadata = {
-  title: "Desk",
-  description: "Explore Paul's interactive desk, flip through photos, and play a little music.",
-};
+export const metadata = pageMetadata(
+  "/desk",
+  "Interactive 3D Desk | Paul Rosario",
+  "Look around Paul Rosario’s interactive 3D desk. Click objects, flip through photos, play music, and switch between day and night.",
+);
 
 export default function DeskPage() {
   return (

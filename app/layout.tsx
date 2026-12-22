@@ -13,8 +13,7 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const sourceSerif = Source_Serif_4({ variable: "--font-source-serif", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Home",
-  description: "Strategy, analysis and systems for smarter paid media growth.",
+  title: "Paul Rosario",
   icons: { icon: "/favicon.svg", shortcut: "/favicon.svg" },
 };
 

@@ -7,7 +7,7 @@ const updatedAt = process.env.NEXT_PUBLIC_SITE_UPDATED_AT;
 export function LastUpdated() {
   const isClient = useSyncExternalStore(() => () => {}, () => true, () => false);
   if (!updatedAt) return null;
-  if (!isClient) return <p className="last-updated" aria-hidden="true" />;
+  if (!isClient) return <div data-nosnippet="" className="last-updated" aria-hidden="true" />;
 
     const date = new Date(updatedAt);
     if (Number.isNaN(date.getTime())) return null;
@@ -17,5 +17,5 @@ export function LastUpdated() {
       date: `${date.toLocaleString("en-US", { month: "long" })} ${day}${suffix}, ${date.getFullYear()}`,
       time: date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" }),
     };
-  return <p className="last-updated">Last update:<br /><time dateTime={updatedAt}>{display.date}<br />{display.time}</time></p>;
+  return <div data-nosnippet="" className="last-updated">Last update:<br /><time dateTime={updatedAt}>{display.date}<br />{display.time}</time></div>;
 }

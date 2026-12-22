@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "../../src/lib/metadata";
 import type { CSSProperties } from "react";
 import photosData from "../../src/data/photos.json";
 import type { Photo } from "../../src/types/photo";
 
-export const metadata: Metadata = {
-  title: "Photography",
-  description: "A personal photography archive by Paul Rosario.",
-};
+export const metadata = pageMetadata(
+  "/photography",
+  "Photography | Paul Rosario",
+  "Browse Paul Rosario’s photos and short videos, from Chicago’s river bridges and downtown architecture to golf courses, cats, and everyday moments.",
+);
 
 function imageAlt(photo: Photo) {
   return photo.alt || photo.caption || (photo.location ? `Photograph taken in ${photo.location}` : "Photograph from Paul Rosario's archive");

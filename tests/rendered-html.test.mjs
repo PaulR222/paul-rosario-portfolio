@@ -90,3 +90,22 @@ test("Archive follows Golf and links to Desk across both navigation templates", 
     assert.match(html, /src="\/site-nav.js"/);
   }
 });
+
+test("public pages identify Paul and describe the page at its canonical URL", async () => {
+  for (const [path, subject] of [
+    ["/", /photography/i],
+    ["/photography", /Chicago/],
+    ["/desk", /desk/i],
+    ["/golf", /The Landing Spot/],
+  ]) {
+    const html = path === "/golf"
+      ? readFileSync(new URL("../public/golf/index.html", import.meta.url), "utf8")
+      : await (await render(path)).text();
+    const title = html.match(/<title>(.*?)<\/title>/)?.[1];
+    const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+    assert.match(title, /Paul Rosario/);
+    assert.match(description, subject);
+    assert.doesNotMatch(html, /paid media growth/i);
+    assert.ok(html.includes(`rel="canonical" href="https://www.paulrosario.com${path}"`));
+  }
+});

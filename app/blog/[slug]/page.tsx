@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteNav } from "../../../components/SiteNav";
+import { pageMetadata } from "../../../src/lib/metadata";
 import { posts } from "../posts";
 import "../blog.css";
 
@@ -12,7 +13,8 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const post = posts.find((item) => item.slug === slug);
-  return post ? { title: "Blog", description: post.excerpt } : {};
+  if (!post) notFound();
+  return pageMetadata(`/blog/${slug}`, `${post.title} | Paul Rosario`, post.excerpt);
 }
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {

@@ -61,7 +61,7 @@ export function SiteNav({ current, theme = "paper" }: {
         {destinations.map((item) => (
           <li key={item.path}>
             {"comingSoon" in item ? (
-              <span className="site-nav-soon" role="link" aria-label={item.label} aria-disabled="true" aria-describedby={`${item.label.toLowerCase()}-soon`} tabIndex={0}>
+              <span data-nosnippet="" className="site-nav-soon" role="link" aria-label={item.label} aria-disabled="true" aria-describedby={`${item.label.toLowerCase()}-soon`} tabIndex={0}>
                 {item.label}
                 <span id={`${item.label.toLowerCase()}-soon`} className="site-nav-tip" role="tooltip">Coming soon</span>
               </span>
