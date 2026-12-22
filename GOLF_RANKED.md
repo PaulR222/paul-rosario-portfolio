@@ -14,7 +14,7 @@ The last cup changes the round to finished. The all-time board ranks each player
 
 ## Hosted setup
 
-The Next.js Node route at `/api/golf` needs a dedicated PostgreSQL database. Run `db/golf.sql` with a migration role and grant a separate runtime role only schema usage and the necessary table privileges. Use a pooled, certificate-verified TLS connection in the server-only `GOLF_DATABASE_URL`. On Supabase keep the `golf` schema outside exposed Data API schemas. No Supabase service key or database URL belongs in the browser. Use separate staging and production databases. Without configuration the hosted route returns 503 and guest practice stays available.
+The Next.js Node route at `/api/golf` needs a dedicated PostgreSQL database. Run `db/golf.sql` with a migration role and grant a separate runtime role only schema usage and the necessary table privileges. Use a pooled, certificate-verified TLS connection in the server-only `GOLF_DATABASE_URL`. On Supabase keep the `golf` schema outside exposed Data API schemas. No Supabase service key or database URL belongs in the browser. Use separate staging and production databases. Without configuration the lobby request reports that ranked play is unavailable. Only guest practice is shown. Ranked actions return 503.
 
 Before public release, verify session cookies over HTTPS, rate limits with the actual trusted proxy headers, recovery and deletion policy, backups, username moderation, and load on the deployment plan. The server caches two collision worlds per process. Measure cold and warm response times under concurrent play. Keep the terrain files in Next output tracing. Changes to club distances, course geometry or gameplay rules may warrant a new leaderboard season.
 

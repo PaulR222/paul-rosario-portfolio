@@ -28,7 +28,7 @@ if(startsRound(options)){
   for(const key of ['leaders','resume','ranked'])practice.searchParams.delete(key);
   card.href=practice.href;
   document.getElementById('courses').hidden=false;
-  const {lobby}=await import('./lobby.mjs');
+  const {lobby}=await import('./lobby.mjs?v=controls-3');
   await lobby(options);
 }
 

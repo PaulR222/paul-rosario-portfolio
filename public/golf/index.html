@@ -196,7 +196,7 @@ dialog button{width:100%}
 </style>
 <link rel="stylesheet" href="/golf/v1/bag.css?v=controls-1">
 <link rel="stylesheet" href="/golf/v1/courses.css?v=controls-1">
-<link rel="stylesheet" href="/golf/v1/ranked.css?v=controls-1">
+<link rel="stylesheet" href="/golf/v1/ranked.css?v=controls-3">
 </head>
 <body>
 <div class="golf-menu">
@@ -235,8 +235,8 @@ dialog button{width:100%}
             <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
           </span>
         </a>
-        <button id="player-button">Sign in</button>
-        <div id="ranked-actions">
+        <button id="player-button" hidden>Sign in</button>
+        <div id="ranked-actions" hidden>
           <div><strong id="round-title">Ranked round</strong>
           <span id="round-description">Play all 18 in any order. Every shot saves automatically.</span></div>
           <button id="ranked-play" class="primary">Play ranked</button>
@@ -404,6 +404,6 @@ dialog button{width:100%}
   <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
 </dialog>
 <script defer src="/site-nav.js"></script>
-<script type="module" src="/golf/v1/bootstrap.mjs?v=controls-2"></script>
+<script type="module" src="/golf/v1/bootstrap.mjs?v=controls-3"></script>
 </body>
 </html>

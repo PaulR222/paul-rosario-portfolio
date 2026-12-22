@@ -4,8 +4,8 @@
 #player-button,#ranked-actions button,#clubhouse button,#clubhouse select,#sync-error button{min-height:42px;padding:10px 16px}
 #player-button{position:absolute;top:14px;right:14px;border-radius:24px;background:#152f28}
 #connection,#clubhouse-error{color:#ffcdad;font-size:.9rem}
-#courses #augusta{min-height:clamp(225px,35dvh,370px);border-radius:18px 18px 0 0}
-.playable::before{bottom:76px}
+#courses .playable:has(#ranked-actions:not([hidden])) #augusta{min-height:clamp(225px,35dvh,370px);border-radius:18px 18px 0 0}
+.playable:has(#ranked-actions:not([hidden]))::before{bottom:76px}
 #ranked-actions{position:relative;background:#19382e;border:1px solid #62826a;border-top:0;border-radius:0 0 18px 18px;padding:14px clamp(18px,3.25vw,44px)}
 #ranked-actions div{flex:1}
 #round-title{display:block;font:normal 1.35rem Georgia,serif;color:#fff5d9}
@@ -47,8 +47,8 @@
 #sync-status{margin-left:auto}
 #sync-error a{margin-top:10px;display:block;text-align:center}
 @media(max-width:720px){
-  #courses #augusta{min-height:clamp(258px,41dvh,375px);border-radius:14px 14px 0 0}
-  .playable::before{bottom:122px}
+  #courses .playable:has(#ranked-actions:not([hidden])) #augusta{min-height:clamp(258px,41dvh,375px);border-radius:14px 14px 0 0}
+  .playable:has(#ranked-actions:not([hidden]))::before{bottom:122px}
   #ranked-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:15px;border-radius:0 0 14px 14px}
   #ranked-actions div{grid-column:1/-1}
   #round-title{font-size:1.16rem}
@@ -61,11 +61,11 @@
   #clubhouse h2{font-size:1.55rem}
 }
 @media(max-height:540px) and (min-width:540px){
-  #courses #augusta{min-height:145px;padding-top:56px}
+  #courses .playable:has(#ranked-actions:not([hidden])) #augusta{min-height:145px;padding-top:56px}
   #player-button{top:8px;right:12px}
   #ranked-actions{display:flex;padding:8px 12px}
   #round-description{display:none}
-  .playable::before{bottom:54px}
+  .playable:has(#ranked-actions:not([hidden]))::before{bottom:54px}
 }
 @media(min-width:721px){.play-area:has(#ranked-hud:not([hidden])){grid-template-rows:auto auto minmax(320px,1fr)}}
 @media(max-width:370px){.hole-grid{grid-template-columns:repeat(4,1fr)}}

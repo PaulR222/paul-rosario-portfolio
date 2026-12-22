@@ -7,6 +7,9 @@ export const dynamic = "force-dynamic";
 let handler: ReturnType<typeof golfApi> | undefined;
 async function handle(request: Request) {
   const url = process.env.GOLF_DATABASE_URL;
+  if (!url && request.method === "GET" && !new URL(request.url).search) {
+    return Response.json({ rankedAvailable: false }, { headers: { "Cache-Control": "private, no-store" } });
+  }
   if (!url) return Response.json({error:"Ranked play is unavailable. Practice is still open."},
     {status:503,headers:{"Cache-Control":"private, no-store"}});
   handler ??= golfApi(postgres(url));

@@ -192,7 +192,10 @@ export async function lobby(options){
   $('player-button').onclick=profile;
   $('ranked-play').onclick=roundMenu;
   try{
-    update(await request());
+    const data=await request();
+    if(data.rankedAvailable===false)return;
+    update(data);
+    $('player-button').hidden=$('ranked-actions').hidden=false;
     if(options.has('leaders'))await leaderboard();
     else if(options.has('resume'))roundMenu();
   }catch(error){
