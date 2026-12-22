@@ -224,3 +224,34 @@
   .portfolio-intro-body { padding: 0; }
 }
 .social-links svg { width: 22px; height: 22px; }
+
+.github-calendar {
+  display: block;
+  width: min(100%, 528px);
+  margin-top: 22px;
+  color: #666;
+  font-size: 13px;
+  line-height: 1.5;
+  text-decoration: none;
+}
+.github-calendar-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.github-calendar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--portfolio-ink);
+}
+.github-grid { display: block; width: 100%; margin-top: 9px; }
+.github-grid rect:has(title):hover { stroke: var(--portfolio-ink); }
+.github-calendar:hover .github-calendar-label { color: var(--portfolio-green); }
+.github-calendar:focus-visible { outline: 2px solid var(--portfolio-green); outline-offset: 5px; }
+@media (max-width: 380px) {
+  .github-calendar { font-size: 12px; }
+}

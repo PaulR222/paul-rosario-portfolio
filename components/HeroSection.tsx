@@ -1,3 +1,4 @@
+import { GitHubCalendar } from "./GitHubCalendar";
 import { LastUpdated } from "./LastUpdated";
 
 export function HeroSection() {
@@ -17,6 +18,7 @@ export function HeroSection() {
         <a href="https://www.linkedin.com/in/paulrosario22/" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.2 3a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2ZM3.4 8.6h3.5V21H3.4V8.6Zm5.8 0h3.3v1.7h.1c.5-.9 1.6-2 3.6-2 3.8 0 4.4 2.5 4.4 5.7v7h-3.5v-6.2c0-1.5 0-3.4-2.1-3.4s-2.4 1.6-2.4 3.3V21H9.2V8.6Z" /></svg></a>
       </footer>
           <LastUpdated />
+          <GitHubCalendar />
         </div>
         <figure className="portfolio-portrait">
           {/* eslint-disable-next-line @next/next/no-img-element */}
