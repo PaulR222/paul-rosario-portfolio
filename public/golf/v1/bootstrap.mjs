@@ -38,6 +38,11 @@ function setupMobileView(){
   const round=document.getElementById('round');
   const toggle=document.getElementById('mobile-view');
   const label=toggle.querySelector('span');
+  // Some mobile browsers still rubber-band the page during a pullback.
+  // Limit the fallback to the stage so the bag, scorecard and sidebar can scroll.
+  round.querySelector('.stage').addEventListener('touchmove',event=>{
+    if(event.cancelable&&event.touches.length===1)event.preventDefault();
+  },{passive:false});
   function setView(full){
     round.classList.toggle('course-only',full);
     toggle.setAttribute('aria-expanded',String(!full));

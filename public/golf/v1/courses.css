@@ -153,6 +153,7 @@
 @media(max-width:360px){#mobile-view[aria-expanded=true]{padding-inline:6px;font-size:.7rem;gap:3px}}
 #round.mobile-layout #alpine-camera{min-height:44px}
 html:has(#round.course-only){overflow:hidden;overscroll-behavior:none}
+body:has(#round.course-only){position:fixed;inset:0;min-height:0;overflow:hidden;overscroll-behavior:none}
 body:has(#round.course-only) .golf-menu,
 #round.course-only :is(.round-controls,.sidebar,.attribution,#ranked-hud,#alpine-camera){display:none}
 #round.course-only{position:fixed;inset:0;width:100%;height:100dvh;padding:0}
