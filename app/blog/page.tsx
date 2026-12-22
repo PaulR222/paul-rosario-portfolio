@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "../../src/lib/metadata";
 import Link from "next/link";
 import { posts } from "./posts";
 import { SiteNav } from "../../components/SiteNav";
 import "./blog.css";
 
-export const metadata: Metadata = {
-  title: "Blog",
-  description: "Writing by Paul Rosario.",
+export const metadata = {
+  ...pageMetadata("/blog", "Blog | Paul Rosario", posts.length ? "Read the latest posts by Paul Rosario." : "Posts coming soon."),
+  robots: { index: posts.length > 0 },
 };
 
 export default function BlogPage() {
