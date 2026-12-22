@@ -9,7 +9,14 @@ if(startsRound(options)){
   }
   document.getElementById('course-return').href=location.pathname+(preferences.size?'?'+preferences:'');
   document.getElementById('round').hidden=false;
-  await startRound();
+  if(options.has('ranked')){
+    const {loadRanked,pauseRound}=await import('./ranked.mjs');
+    try{
+      if(options.has('debug')||options.has('mode')||options.has('practice')||
+         !courseHoles.some(h=>String(h.number)===options.get('hole')))throw new Error('Choose an open hole from the course menu.');
+      if(await loadRanked(options))await startRound();
+    }catch(error){pauseRound(error.message);}
+  }else await startRound();
 }else{
   const card=document.getElementById('augusta');
   const par=courseHoles.reduce((sum,hole)=>sum+hole.par,0);
@@ -17,7 +24,12 @@ if(startsRound(options)){
   card.querySelector('.course-stats').textContent=
     courseHoles.length+' holes  ·  Par '+par+'  ·  '+yards.toLocaleString('en-US')+' yd';
   card.href=roundUrl(options,{number:1});
+  const practice=new URL(card.href);
+  for(const key of ['leaders','resume','ranked'])practice.searchParams.delete(key);
+  card.href=practice.href;
   document.getElementById('courses').hidden=false;
+  const {lobby}=await import('./lobby.mjs');
+  await lobby(options);
 }
 
 async function startRound(){
@@ -36,9 +48,9 @@ async function startRound(){
   const slow=setTimeout(()=>{
     if(!loading.hidden)document.getElementById('load-status').textContent='Still preparing the course…';
   },12000);
-  const game='./game.mjs?v=club-lies-1';
+  const game='./game.mjs?v=ranked-1';
   const modules=[game,'./vendor/three.module.min.js','./vendor/three.core.min.js'];
-  if(options.get('physics')!=='classic')modules.push('./vendor/rapier-0.19.3.mjs');
+  if(!options.has('ranked')&&options.get('physics')!=='classic')modules.push('./vendor/rapier-0.19.3.mjs');
   for(const file of modules){
     const link=document.createElement('link');
     link.rel='modulepreload';

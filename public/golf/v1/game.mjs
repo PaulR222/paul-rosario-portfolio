@@ -1,9 +1,10 @@
+import {ranked,rankedUrl,pauseRound} from './ranked.mjs';
 import * as THREE from './vendor/three.module.min.js';
 import { hole, terrainTiming, aerialData, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, onTee, suggestedClub, lieAdjustment, basePuttFeet, baseCarry, teeSetup, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
 import { frontNine, backNine, courseHoles, matchSummary, readRound, roundUrl } from './front-nine.mjs';
 import { aimStep, beginStrike, fullPullPixels, launchHeading, releaseWindowMs, shotLabel, swipeShot } from './swing.mjs?v=club-lies-1';
 import { makeCup } from './cup-physics.mjs';
-import { cutCup } from './cup-geometry.mjs';
+import {ballRadius,visibleBallRadius,cupOpening,cupDepth,terrainShape,treeShapes} from './collision-course.mjs';
 import { elevationColors } from './green-contours.mjs';
 import { loadRapier, makeGroundPhysics } from './ground-physics.mjs';
 import { golfAudio } from './sound.mjs';
@@ -80,11 +81,6 @@ const cameraPosition=new THREE.Vector3();
 const cameraLook=new THREE.Vector3();
 const shotAudio=golfAudio({persistent:!benchmarkMode, muted:labMode});
 const cameraTarget=new THREE.Vector3();
-const ballRadius=.04267/2/metresPerUnit;
-const visibleBallRadius=ballRadius*2;
-// Match the regulation cup-to-ball ratio at the displayed ball size.
-const cupOpening=visibleBallRadius*(.10795/.04267);
-const cupDepth=.1016/metresPerUnit;
 const cup=makeCup(hole.cup,cupOpening,visibleBallRadius,cupDepth,cupGravity);
 const contourOverlay={value:false};
 
@@ -95,7 +91,7 @@ const matchScores=round.scores;
 let rapier,groundPhysics,groundPhysicsRunning=false;
 const rapierStart=debugPerformance?performance.now():0;
 let rapierError;
-const rapierReady=options.get('physics')==='classic'?null:loadRapier()
+const rapierReady=ranked||options.get('physics')==='classic'?null:loadRapier()
   .then(engine=>{rapier=engine;startupMark('Rapier import and startup',rapierStart);})
   .catch(error=>{
     rapierError=error;
@@ -115,34 +111,40 @@ let teeMesh, teeHeight=0;
 const teeControl=$('tee-control');
 const teeLevel=()=>Number(teeControl.querySelector('input:checked').value);
 const scorecardKey='landing-spot-front-nine-scorecard-v1';
-let scorecard={};
-try {
+let scorecard=ranked?.round.card??{};
+if(!ranked)try {
   const saved=benchmarkMode?{}:JSON.parse(localStorage.getItem(scorecardKey)||'{}');
   if(saved&&typeof saved==='object'&&!Array.isArray(saved))scorecard=saved;
 } catch { /* Browser storage is optional. */ }
 
 function saveScorecard(completed=false) {
+  if(ranked){
+    scorecard=ranked.round.card;
+    ranked.saved();
+    for(const option of $('select-hole').options)option.disabled=Boolean(scorecard[option.value]?.completed);
+    return;
+  }
   if(practicePutting||benchmarkMode)return;
   scorecard[hole.number]={strokes,x:state.x,z:state.z,completed};
   try {localStorage.setItem(scorecardKey,JSON.stringify(scorecard));} catch { /* Browser storage is optional. */ }
 }
 
 function clearCurrentScore() {
-  if(practicePutting||benchmarkMode)return;
+  if(ranked||practicePutting||benchmarkMode)return;
   delete scorecard[hole.number];
   try {localStorage.setItem(scorecardKey,JSON.stringify(scorecard));} catch { /* Browser storage is optional. */ }
 }
 
 const resetDialog=$('reset-dialog');
 for(const button of document.querySelectorAll('.reset-score')){
-  button.hidden=benchmarkMode;
+  button.hidden=benchmarkMode||Boolean(ranked);
   button.addEventListener('click',()=>{
     turnKey=null;
     resetDialog.showModal();
   });
 }
 $('confirm-reset').addEventListener('click',()=>{
-  if(benchmarkMode)return;
+  if(ranked||benchmarkMode)return;
   // Stop an in-flight shot from saving again while the next page loads.
   suspendFrame();
   try{
@@ -203,6 +205,14 @@ function showScorecard() {
   const cardNext=$('card-next');
   cardNext.hidden=phase!=='holed'||practicePutting||(finalHole&&!matchScores);
   cardNext.textContent=finalHole?'Match results':'Next hole →';
+  if(ranked){
+    const total=ranked.round.total;
+    $('scorecard-summary').textContent=total?
+      'Round complete · '+total+' strokes · '+scoreText(total-courseHoles.reduce((sum,h)=>sum+h.par,0))+'. Your best round counts on the leaderboard.':
+      completed+' of 18 complete · Ranked shots save automatically.';
+    cardNext.hidden=phase!=='holed';
+    cardNext.textContent=total?'Leaderboard →':'Next hole →';
+  }
   if(!$('scorecard-dialog').open)$('scorecard-dialog').showModal();
   if(!cardNext.hidden)cardNext.focus({preventScroll:true});
   const current=$('scorecard-body').querySelector('.current-hole');
@@ -318,14 +328,7 @@ function makeBallGeometry() {
 
 function buildTerrain() {
   const started=monitor?performance.now():0;
-  const geometry=new THREE.PlaneGeometry(hole.width,hole.length,hole.elevationWidth-1,hole.elevationHeight-1);
-  geometry.rotateX(-Math.PI/2);
-  const points=geometry.getAttribute('position');
-  for(let i=0;i<points.count;i++){
-    const x=points.getX(i),z=points.getZ(i);
-    points.setY(i,ground(hole,x,z));
-  }
-  const {liner,floorY,segments}=cutCup(geometry,hole.cup,cupOpening,cupDepth,(x,z)=>ground(hole,x,z));
+  const {geometry,liner,floorY,segments}=terrainShape(hole);
   monitor?.mark('Terrain and cup mesh generation',started);
   terrainMesh=new THREE.Mesh(geometry,groundMaterial); // Physics only, never decimated.
   terrainView=terrainDetail(geometry,hole);
@@ -360,15 +363,8 @@ function buildTerrain() {
 }
 
 function addTrees() {
-  // The exported Azalea grove covers the tee and the middle of its launch lane.
-  // Filter once before building both instanced trees and colliders.
-  const places=hole.number!==13?hole.trees:hole.trees.filter(([x,z,scale])=>{
-    const ahead=hole.tee[1]-z;
-    if(ahead<-.6||ahead>6)return true;
-    return Math.abs(x-fairwayX(hole,z))>.54*scale+.32+Math.max(0,ahead)*.13;
-  });
   const transform=new THREE.Object3D();
-  const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.017,.038,1.0,8),trunk,places.length);
+  const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.017,.038,1.0,8),trunk,hole.trees.length);
   const crownGeometry=new THREE.IcosahedronGeometry(1,1);
   const coordinates=crownGeometry.attributes.position;
   for(let i=0;i<coordinates.count;i++){
@@ -385,34 +381,23 @@ function addTrees() {
   }
   crownGeometry.setAttribute('color',new THREE.Float32BufferAttribute(shades,3));
   leaves.vertexColors=true;
-  const crown=new THREE.InstancedMesh(crownGeometry,leaves,places.length*7);
+  const crown=new THREE.InstancedMesh(crownGeometry,leaves,hole.trees.length*7);
   const palette=['#32513c','#4c7048','#597c4a','#607744','#395f47','#677f4b','#486d4f'].map(color=>new THREE.Color(color));
-  const collisionTrees=[];
-  places.forEach(([x,z,scale],i)=>{
-    const y=ground(hole,x,z);
-    const tree={index:i,x,y,z,scale,crowns:[]};
-    collisionTrees.push(tree);
+  const collisionTrees=treeShapes(hole,(cluster,i,n)=>{
+    cluster.updateMatrix();
+    crown.setMatrixAt(i*7+n,cluster.matrix);
+    const foliage=palette[(i+n*3)%palette.length].clone();
+    crown.setColorAt(i*7+n,foliage.multiplyScalar(n===0?1.17:.72+n*.063));
+  });
+  trunks.count=collisionTrees.length;
+  crown.count=collisionTrees.length*7;
+  collisionTrees.forEach((tree,i)=>{
+    const {x,y,z,scale}=tree;
     transform.position.set(x,y+.49*scale,z);
     transform.rotation.set(Math.sin(i*41)*.058,i*.81,Math.sin(i*9)*.04);
     transform.scale.set(scale,scale,scale);
     transform.updateMatrix();
     trunks.setMatrixAt(i,transform.matrix);
-    for(let n=0;n<7;n++){
-      const a=i*2.17+n*2.399, spread=(n===0?.02:.12+.18*Math.abs(Math.sin(n*81+i)))*scale;
-      transform.position.set(x+Math.cos(a)*spread,y+(n===0?1.55:1.02+n*.073)*scale,z+Math.sin(a)*spread);
-      transform.scale.set((n===0?.24:.19+.09*Math.abs(Math.sin(a)))*scale,(n===0?.31:.12+.10*Math.abs(Math.cos(a)))*scale,(.17+.11*Math.abs(Math.sin(a+1)))*scale);
-      transform.rotation.set(.16*Math.sin(a),a,.17*Math.cos(a));
-      const c=Math.cos(a),s=Math.sin(a);
-      const {x:rx,y:ry,z:rz}=transform.scale;
-      tree.crowns.push({
-        x:transform.position.x,y:transform.position.y,z:transform.position.z,
-        rx:Math.hypot(rx*c,rz*s),ry,rz:Math.hypot(rx*s,rz*c),
-      });
-      transform.updateMatrix();
-      crown.setMatrixAt(i*7+n,transform.matrix);
-      const foliage=palette[(i+n*3)%palette.length].clone();
-      crown.setColorAt(i*7+n,foliage.multiplyScalar(n===0?1.17:.72+n*.063));
-    }
     tree.overhangsGreen=tree.crowns.some(volume=>{
       const reach=Math.max(volume.rx,volume.rz)*1.18;
       return volume.x+reach>=greenTerrain.left&&volume.x-reach<=greenTerrain.right
@@ -939,6 +924,12 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']){
 const finalHole=hole.number===(matchScores?frontNine:courseHoles).length;
 $('card-next').addEventListener('click',()=>{
   if(phase!=='holed'||practicePutting)return;
+  if(ranked){
+    const open=courseHoles.filter(h=>!scorecard[h.number]?.completed);
+    const next=open.find(h=>h.number>hole.number)??open[0];
+    location.assign(next?rankedUrl(ranked.round.id,next.number):'?leaders=1');
+    return;
+  }
   if(finalHole){
     $('scorecard-dialog').close();
     if(matchScores)showResults();
@@ -1030,6 +1021,7 @@ function updatePanel() {
 }
 
 function restartHole({restore=false}={}) {
+  if(ranked&&!restore)return;
   turnKey=null;
   delete canvas.parentElement.dataset.late;
   const start=monitor?performance.now():0;
@@ -1198,7 +1190,8 @@ function cancelAim() {
   lockShotControls(phase!=='ready');
 }
 
-function shoot(direction,curve=0) {
+let playbackShot;
+async function shoot(direction,curve=0) {
   const lie=surface(hole,state.x,state.z);
   if(phase!=='ready'||power<=0||clubPlay(lie,clubs[clubIndex],onTee(hole,state.x,state.z)).blocked){
     setPower(0);
@@ -1217,8 +1210,26 @@ function shoot(direction,curve=0) {
   origin={x:state.x,z:state.z};
   const club=clubs[clubIndex];
   const putt=!club.flight;
+  if(ranked){
+    phase='saving';
+    swing=null;
+    turnKey=null;
+    lockShotControls(true);
+    $('select-hole').disabled=true;
+    $('view-scorecard').disabled=true;
+    $('message').textContent='Playing ranked shot…';
+    try{
+      playbackShot=await ranked.strike({hole:hole.number,label:club.label,direction,power,curve,tee:teeLevel()});
+    }catch(error){
+      pauseRound(error.message);
+      return;
+    }
+    $('sync-status').textContent='Shot saved';
+    previousTime=undefined;
+    scheduleFrame();
+  }
   swing={club,direction,teeHeight,age:0,contact:putt?.16:.25,end:putt?.44:.84,power};
-  const heading=benchmarkMode?direction:launchHeading(direction,lie,club);
+  const heading=ranked?playbackShot.heading:benchmarkMode?direction:launchHeading(direction,lie,club);
   shot=makeShot(hole,club,state,heading,power,curve,teeLevel());
   shotYardage=club.flight?estimatedYards(hole,shot):0;
   phase='swing';
@@ -1896,8 +1907,43 @@ function startRoll() {
   $('message').textContent='Ball rolling…';
 }
 
+// Ranked shots come from the server. Interpolate the same 60 Hz track for
+// both normal and accelerated playback, then restore the exact saved lie.
+function advanceRanked(){
+  const {frames,landing,penalty,trunk,canopy}=playbackShot;
+  const last=frames.length/3-1;
+  const tick=Math.min(last,shotAge*60);
+  const i=Math.min(last-1,Math.floor(tick)),t=tick-i;
+  const sample=axis=>(frames[i*3+axis]*(1-t)+frames[i*3+3+axis]*t)/1e6;
+  state.x=sample(0);
+  state.z=sample(2);
+  if(phase==='flight'&&landing&&shotAge>=landing){
+    startRoll();
+    shotAudio.play(surface(hole,state.x,state.z)==='sand'?'sand':'land');
+  }
+  if(tick<last)return sample(1)+ballRadius-visibleBallRadius;
+  const entry=ranked.round.card[hole.number];
+  Object.assign(state,{x:entry.x,z:entry.z,vx:0,vz:0});
+  strokes=entry.strokes;
+  $('select-hole').disabled=false;
+  $('view-scorecard').disabled=false;
+  playbackShot=null;
+  if(entry.completed)finishHole();
+  else if(penalty){
+    if(penalty==='water')shotAudio.play('splash');
+    snapCamera=true;
+    finishShot((penalty==='water'?'Water':'Out of bounds')+'. One penalty stroke. Replay from your last lie.');
+  }else{
+    if(trunk)treeNotice='The ball bounced off a trunk.';
+    else if(canopy)treeNotice='The canopy slowed the ball.';
+    finishShot(lieLabel(surface(hole,state.x,state.z))+'. Pick your club and aim the next shot.');
+  }
+  return ground(hole,state.x,state.z)+ballRadius;
+}
+
 function advance(dt) {
   shotAge+=dt;
+  if(ranked)return advanceRanked();
   if(groundPhysicsRunning){
     accumulated+=dt;
     while(accumulated>=step&&groundPhysicsRunning){
@@ -2066,7 +2112,7 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   monitor?.begin('Ball simulation');
   // Advance more simulation time per frame while retaining the 120 Hz solver.
   let elapsed=advanceSwing(dt*playback);
-  while(phase==='flight'&&!groundPhysicsRunning&&elapsed>step){
+  while(!ranked&&phase==='flight'&&!groundPhysicsRunning&&elapsed>step){
     height=monitor?monitor.physics(()=>advance(step)):advance(step);
     elapsed-=step;
   }
@@ -2250,6 +2296,7 @@ try{
   });
   window.addEventListener('pageshow',event=>{
     if(!event.persisted)return;
+    if(ranked){location.reload();return;}
     // A history entry may hold the scorecard from before a full reset.
     try{
       if(!benchmarkMode&&(strokes||Object.keys(scorecard).length)&&!localStorage.getItem(scorecardKey)){
@@ -2273,12 +2320,18 @@ try{
     holePicker.append(group);
   }
   holePicker.value=String(hole.number);
-  holePicker.addEventListener('change',()=>{
-    location.assign(roundUrl(options,{number:Number(holePicker.value)}));
-  });
+  if(ranked){
+    $('restart').hidden=true;
+    $('course-return').href='?resume=1';
+    for(const option of holePicker.options)option.disabled=Boolean(scorecard[option.value]?.completed);
+  }
+  function visitHole(){
+    location.assign(ranked?rankedUrl(ranked.round.id,holePicker.value):roundUrl(options,{number:Number(holePicker.value)}));
+  }
+  holePicker.addEventListener('change',visitHole);
   $('hole-picker').addEventListener('submit',event=>{
     event.preventDefault();
-    location.assign(roundUrl(options,{number:Number(holePicker.value)}));
+    visitHole();
   });
   if(matchScores){
     $('match-status').textContent='Hole '+hole.number+' of 9 · '+matchSummary(matchScores);

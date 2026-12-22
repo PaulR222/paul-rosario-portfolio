@@ -11,6 +11,7 @@ function lastCommitTime(): string {
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  outputFileTracingIncludes: { "/api/golf": ["./public/golf/v1/terrain/*.bin", "./public/golf/v1/terrain/*layout.json"] },
   env: { NEXT_PUBLIC_SITE_UPDATED_AT: lastCommitTime() },
   async headers() {
     return [

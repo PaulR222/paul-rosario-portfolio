@@ -197,6 +197,7 @@ dialog button{width:100%}
 </style>
 <link rel="stylesheet" href="/golf/v1/bag.css?v=club-lies-1">
 <link rel="stylesheet" href="/golf/v1/courses.css">
+<link rel="stylesheet" href="/golf/v1/ranked.css">
 </head>
 <body>
 <div class="golf-menu">
@@ -231,7 +232,11 @@ dialog button{width:100%}
       </svg>
       The Landing Spot
     </h1>
-    <h2 id="course-heading">Choose a course</h2>
+    <div class="player-bar">
+      <h2 id="course-heading">Choose a course</h2>
+      <button id="player-button">Sign in</button>
+    </div>
+    <p id="connection" role="status" hidden></p>
     <ul aria-labelledby="course-heading">
       <li class="playable">
         <a id="augusta" href="?hole=1">
@@ -240,16 +245,36 @@ dialog button{width:100%}
             <strong>Augusta National</strong>
             <span class="course-stats"></span>
           </span>
-          <span class="course-action">Play course
+          <span class="course-action">Practice
             <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
           </span>
         </a>
+        <div id="ranked-actions">
+          <div><strong id="round-title">Ranked round</strong>
+          <span id="round-description">Play all 18 in any order. Every shot saves automatically.</span></div>
+          <button id="ranked-play" class="primary">Play ranked</button>
+          <button id="leaders">Leaderboard</button>
+        </div>
       </li>
       <li class="future-course coast">Coming soon</li>
       <li class="future-course mountains">Coming soon</li>
     </ul>
   </div>
 </main>
+<dialog id="clubhouse" aria-labelledby="clubhouse-title">
+  <div class="clubhouse-header">
+    <div><span class="label">Augusta National</span><h2 id="clubhouse-title">Sign in</h2></div>
+    <button id="clubhouse-close" aria-label="Close">×</button>
+  </div>
+  <div id="clubhouse-content"></div>
+  <p role="alert" id="clubhouse-error" hidden></p>
+</dialog>
+<dialog id="sync-error" aria-labelledby="sync-title">
+  <h2 id="sync-title">Round paused</h2>
+  <p id="sync-message"></p>
+  <button class="primary" id="sync-reload">Reload round</button>
+  <a class="round-link" href="/golf">Back to courses</a>
+</dialog>
 <main id="round" hidden>
 <div class="play-area">
   <div class="round-controls">
@@ -277,6 +302,7 @@ dialog button{width:100%}
       </button>
     </header>
   </div>
+  <div id="ranked-hud" hidden><strong>Ranked</strong><span id="ranked-player"></span><span role="status" id="sync-status"></span></div>
   <div class="game">
     <div class="stage">
       <div id="course-loading" role="status">
@@ -402,6 +428,6 @@ dialog button{width:100%}
   <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
 </dialog>
 <script defer src="/site-nav.js"></script>
-<script type="module" src="/golf/v1/bootstrap.mjs?v=club-lies-1"></script>
+<script type="module" src="/golf/v1/bootstrap.mjs?v=ranked-1"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 import { Vector3 } from './vendor/three.module.min.js';
-import { flightAcceleration, flightVelocity, ground, metresPerUnit, slopeAt, surface } from './course.mjs';
+import { flightAcceleration, flightVelocity, ground, metresPerUnit, slopeAt, surface } from './course-model.mjs';
 
 import { firstTreeHit, treeVelocity } from './tree-physics.mjs';
 
