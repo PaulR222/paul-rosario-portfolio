@@ -88,6 +88,31 @@ export function yardsToGreen(hole,x,z) {
   return Math.sqrt(nearestSquared)*yardsPerUnit;
 }
 
+// Alpine shares Augusta's opening terrain. Keep the original mask intact
+// and repair only the approach to the first fairway in Alpine's copy.
+function alpineOpeningLies(hole) {
+  const lies=new Uint8Array(hole.lies);
+  const {maskWidth,maskHeight,width,length,tee}=hole;
+  for(let row=0;row<maskHeight;row++){
+    const z=((row+.5)/maskHeight-.5)*length;
+    const forward=(tee[1]-z)*yardsPerUnit;
+    if(forward<20||forward>90)continue;
+    const center=fairwayX(hole,z);
+    for(let col=0;col<maskWidth;col++){
+      const index=row*maskWidth+col;
+      const x=((col+.5)/maskWidth-.5)*width;
+      const side=(x-center)*yardsPerUnit;
+      // Blend the strip across the tee exit into the surrounding short rough.
+      if(surfaces[lies[index]]==='tallRough'&&(side/10)**2+((forward-36)/16)**2<1)
+        lies[index]=surfaces.indexOf('rough');
+      // The unused forward tee is entirely surrounded by fairway.
+      if(surfaces[lies[index]]==='tee'&&forward>70&&Math.abs(side)<10)
+        lies[index]=surfaces.indexOf('fairway');
+    }
+  }
+  return lies;
+}
+
 export function createHole(number,data,heights,lies,course='augusta') {
   if(heights.length!==data.elevationWidth*data.elevationHeight||lies.length!==data.maskWidth*data.maskHeight)
     throw Error('Incomplete terrain for hole '+number);
@@ -112,6 +137,7 @@ export function createHole(number,data,heights,lies,course='augusta') {
     ...data,course,wind:courses[course].wind,...courses[course].holes[number-1],
     distance:Math.hypot(data.tee[0]-data.cup[0],data.tee[1]-data.cup[1]),
   };
+  if(course==='alpine'&&number===1)hole.lies=alpineOpeningLies(hole);
   function sampleHeight(hole,x,z) {
     const {elevationWidth:w,elevationHeight:h}=hole;
     const u=clamp((x/hole.width+.5)*w-.5,0,w-1.0001);

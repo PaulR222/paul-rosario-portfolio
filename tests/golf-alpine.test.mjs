@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {alpineHoles} from '../public/golf/v1/alpine/holes.mjs';
-import {surface,yardsPerUnit} from '../public/golf/v1/course-model.mjs';
+import {readFile} from 'node:fs/promises';
+import {terrainUrl} from '../public/golf/v1/assets.mjs';
+import {createHole,fairwayX,surface,yardsPerUnit} from '../public/golf/v1/course-model.mjs';
 import {validate} from '../scripts/alpine/validate.mjs';
 import {simulate} from '../src/golf/simulate.mjs';
 
@@ -20,6 +22,27 @@ test('Alpine terrain, trees, hazards and landing zones agree with the nine-hole 
     if(entry.id==='quarry')assert.equal(hole.bunkers.length,15);
   }
   assert.deepEqual(wet,[4,6,7,9]);
+});
+
+test('Alpine 1 clears the tee exit and forward tee without altering Augusta',async()=>{
+  const load=name=>readFile(terrainUrl(1,name,'alpine'));
+  const data=JSON.parse(await load('layout.json'));
+  const raw=await load('heights.bin'),lies=await load('lies.bin');
+  const heights=new Float32Array(raw.buffer,raw.byteOffset,raw.length/4);
+  const augusta=createHole(1,data,heights,lies);
+  const alpine=createHole(1,data,heights,lies,'alpine');
+  const lie=(hole,yards,offset=0)=>{
+    const z=hole.tee[1]-yards/yardsPerUnit;
+    return surface(hole,fairwayX(hole,z)+offset/yardsPerUnit,z);
+  };
+  assert.equal(lie(augusta,36),'tallRough');
+  assert.equal(lie(augusta,78),'tee');
+  assert.equal(lie(alpine,0),'tee');
+  assert.equal(lie(alpine,36,16),'tallRough');
+  for(let yard=30;yard<=42;yard++)assert.equal(lie(alpine,yard),'rough');
+  for(let yard=70;yard<=90;yard++){
+    for(let side=-6;side<=6;side++)assert.equal(lie(alpine,yard,side),'fairway');
+  }
 });
 
 test('Alpine lake and stream shots cost a stroke and replay from the tee',async t=>{
