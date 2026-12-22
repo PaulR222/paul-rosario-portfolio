@@ -1047,10 +1047,12 @@ function updatePanel() {
   $('hole-name').textContent=hole.name;
   const lie=surface(hole,state.x,state.z);
   $('lie').textContent=lieLabel(lie)??'–';
-  const [windX,windZ]=hole.wind;
-  const windLabel=Math.round(Math.hypot(windX,windZ)*4)+' mph';
-  $('course-wind-value').textContent=windLabel;
-  $("course-wind-direction").hidden=!windX&&!windZ;
+  const windMph=Math.round(Math.hypot(...hole.wind)*4);
+  const arrow=$('course-wind-direction');
+  $('course-wind-value').textContent=windMph+' mph';
+  arrow.hidden=!windMph;
+  // One pass per second at 4 mph. Cap the animation rate in strong winds.
+  if(windMph)arrow.style.setProperty('--wind-duration',Math.max(.3,4/windMph)+'s');
   if(phase==='ready'){
     const atTee=onTee(hole,state.x,state.z);
     for(const [i,club] of clubs.entries()){

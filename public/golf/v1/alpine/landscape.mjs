@@ -115,10 +115,11 @@ export function forest(parent){
  }
 }
 export function surroundings(scene,groundMaterial){
- // A unit of wind is 4 mph. At a cloud height of about 400 m that is
- // 0.0045 cloud heights per second, independent of shot playback speed.
- const cycleSeconds=60
- const travel=new T.Vector2(...hole.wind).multiplyScalar(.0045*cycleSeconds)
+ // A 4 mph wind completes a drift cycle in 30 seconds. Scale the
+ // rate, keeping the displacement bounded above the painted ridgeline.
+ const travel=new T.Vector2(...hole.wind)
+ const cyclesPerSecond=travel.length()/30
+ travel.setLength(.27)
  const phase={value:0}
  const sky=new T.Mesh(new T.SphereGeometry(104,56,32),new T.ShaderMaterial({
    side:T.BackSide,depthWrite:false,toneMapped:false,
@@ -176,7 +177,7 @@ export function surroundings(scene,groundMaterial){
    // Skip time spent in the bag or a background tab.
    const elapsed=Math.min(now-(lastPaint??now),250)
    lastPaint=now
-   if(!reducedMotion.matches)phase.value=(phase.value+elapsed/(1000*cycleSeconds))%1
+   if(!reducedMotion.matches)phase.value=(phase.value+elapsed*cyclesPerSecond/1000)%1
  }
  sky.frustumCulled=false;sky.renderOrder=-100;scene.add(sky)
  // Continuous foothills beyond the existing out-of-bounds line.

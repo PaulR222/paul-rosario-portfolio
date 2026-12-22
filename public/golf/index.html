@@ -97,7 +97,7 @@ canvas[data-aiming],canvas[data-orbiting]{cursor:grabbing}
 .map-actions button{padding:5px 7px;font-size:.69rem;background:#183129f5}
 #map-control{width:100%;display:grid;gap:0;padding:0;overflow:hidden;border:1px solid #7a9a80;border-radius:7px;background:#173b2e;color:#fff4d6;text-align:center;cursor:default}
 #map{display:block;width:100%;height:auto;aspect-ratio:260/360}
-#map-yardage{display:block;border-top:1px solid #72917a;padding:5px 2px;font-size:.72rem;font-variant-numeric:tabular-nums}
+#map-yardage{display:block;border-top:1px solid #72917a;padding:5px 2px;font-size:.72rem;font-weight:700;font-variant-numeric:tabular-nums}
 .club-control{display:grid;gap:5px;margin:10px 0}
 #tee-control{margin:0;padding:0;border:0;min-width:0}
 #tee-control legend{width:100%;padding:0;margin-bottom:5px}
@@ -128,7 +128,7 @@ dd{margin:3px 0 0;font-size:.79rem;font-weight:700}
 .course-wind-label{display:block;font-size:.55rem;letter-spacing:.10em;text-transform:uppercase;color:#c1d6c7}
 .wind-arrow{width:24px;height:17px;display:block;position:relative;transform-origin:center}
 .wind-arrow::before{content:"";position:absolute;right:1px;top:5px;width:6px;height:6px;border-right:2px solid #b1ead9;border-top:2px solid #b1ead9;transform:rotate(45deg)}
-.wind-arrow::after{content:"";position:absolute;left:1px;right:2px;top:8px;height:2px;background:repeating-linear-gradient(90deg,#b1ead9 0 4px,transparent 4px 7px);animation:wind-flow .5s linear infinite}
+.wind-arrow::after{content:"";position:absolute;left:1px;right:2px;top:8px;height:2px;background:repeating-linear-gradient(90deg,#b1ead9 0 4px,transparent 4px 7px);animation:wind-flow var(--wind-duration,1s) linear infinite}
 @keyframes wind-flow{to{background-position:14px 0}}
 @media(max-width:480px){.stage-controls{gap:4px;right:6px}.stage-controls button,.stage-controls select{padding:6px;min-height:33px;font-size:.66rem}.course-wind{left:6px;padding:4px 5px;gap:3px;font-size:.64rem}.wind-arrow{width:17px}.contour-controls{bottom:6px;left:6px}}
 @media(prefers-reduced-motion:reduce){.wind-arrow::after{animation:none}}
@@ -460,6 +460,6 @@ dialog button{width:100%}
   <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
 </dialog>
 <script defer src="/site-nav.js"></script>
-<script type="module" src="/golf/v1/bootstrap.mjs?v=swipe-1"></script>
+<script type="module" src="/golf/v1/bootstrap.mjs?v=wind-1"></script>
 </body>
 </html>
