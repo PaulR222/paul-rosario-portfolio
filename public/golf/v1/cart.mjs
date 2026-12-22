@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import {makeClubHead,headSize,clubParts} from './club-models.mjs';
+import {makeClubHead,headSize,clubParts,attachBagShaft} from './club-models.mjs';
 
 // The cart has its own small on-demand viewport. Nothing animates when closed.
 export function createCart(canvas,clubs,choose,hover,lightweight=false){
@@ -136,13 +136,6 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
       model.rotation.y=-side*.13+.16;
       model.rotation.x=-.15;
       group.add(model);
-      model.updateMatrix();
-      const top=new THREE.Vector3(width*-.37-.004,.025,0).applyMatrix4(model.matrix);
-      const bottom=new THREE.Vector3(x*.26-x,-y+1.21,(bagZ-z)*.83);
-      const delta=top.clone().sub(bottom);
-      const shaft=mesh(group,rod,row===0?dark:steel,0,0,0,.022,delta.length(),.022);
-      shaft.position.copy(top).lerp(bottom,.5);
-      shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
       group.position.set(x,y,z);
       cart.add(group);
       const close=new THREE.Group();
@@ -161,19 +154,19 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
       close.rotation.order='YXZ';
       close.rotation.set(club.label==='PT'?-.69:-.36,-.39,Math.PI+.28);
       detail.add(close);
-      close.updateMatrix();
-      const joint=new THREE.Vector3(width*-.37-.004,.025,0).applyMatrix4(close.matrix);
-      const stem=new THREE.Vector3(.32,-1,.04).normalize();
-      const grip=mesh(detail,rod,row===0?dark:steel,0,0,0,.049,3,.049);
-      grip.position.copy(joint).addScaledVector(stem,1.5);
-      grip.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),stem);
+      // Fan out the short clubs toward the rim so the shafts enter the bag
+      // without crossing behind the neighbouring heads.
+      const finish=row===0?dark:steel;
+      const bottom=new THREE.Vector3(side*(.23+.065*row)-x,1.21-y,(bagZ-z)*.83);
+      attachBagShaft(model,bottom,rod,finish);
+      attachBagShaft(close,new THREE.Vector3(1.5,-3,.2),rod,finish);
       // The rack shares metal finishes with the close-up. Swap materials on
       // the rack meshes only, so dimming one club never changes another.
       const finishes=[];
       group.traverse(part=>{
         if(part.isMesh&&part.material!==model.userData.label)finishes.push([part,part.material]);
       });
-      heads.push({group,model,x,y,z,close,grip,finishes,hit:new THREE.Vector3()});
+      heads.push({group,model,x,y,z,close,finishes,hit:new THREE.Vector3()});
     }
   }
   let selected,preview,frame=0,active=false,motion=false;
@@ -209,9 +202,9 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
     const current=preview??selected;
     const nudge=Math.sin(shift*Math.PI);
     detail.rotation.y=-.28*(1-shift);
-    for(const [i,{group,model,x,y,z,close,grip,hit}] of heads.entries()){
+    for(const [i,{group,model,x,y,z,close,hit}] of heads.entries()){
       const chosen=i===selected,over=i===preview&&!heads[i].blocked;
-      close.visible=grip.visible=i===current;
+      close.visible=i===current;
       const lift=over?.10:chosen?.075:0;
       const side=Math.sign(x-heads[current].x);
       const neighbor=Math.abs(i-current)===1&&Math.abs(y-heads[current].y)<.2;

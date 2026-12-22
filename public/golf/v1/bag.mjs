@@ -273,7 +273,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
   // Fetch the small cart module after the first course frame. Only allocate a
   // second graphics context when the player actually opens the bag.
   function preload(){
-    return cartModule??=import('./cart.mjs?v=club-lies-1').catch(error=>{
+    return cartModule??=import('./cart.mjs?v=hosel-1').catch(error=>{
       console.warn('Cart unavailable, using club list.',error);
       scene.hidden=true;
     });

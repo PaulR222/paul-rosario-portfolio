@@ -139,11 +139,15 @@ export function makeClubHead(club,closeUp=false,parts=(swingParts??=clubParts())
     blade.rotation.x=closeUp?0:club.loft*Math.PI/180;
   }
   // Socket, dark ferrule and a narrow trim ring connect the shaft to the heel.
+  const socket=new THREE.Group();
+  socket.name='hosel';
+  socket.position.x=heel;
+  socket.rotation.z=.16;
+  head.add(socket);
   for(const [y,r,length,mat] of [[.011,.006,.035,wood?carbon:finish],[.031,.005,.009,black],[.034,.0051,.0014,trim]]){
     if(parts.lightweight&&mat===trim)continue;
-    const ring=add(head,parts.socket,mat,heel-y*.16,y,0);
+    const ring=add(socket,parts.socket,mat,0,y,0);
     ring.scale.set(r,length,r);
-    ring.rotation.z=.16;
   }
   if(closeUp){
     const badge=active=>paintTexture(160,80,c=>{
@@ -164,4 +168,18 @@ export function makeClubHead(club,closeUp=false,parts=(swingParts??=clubParts())
     head.userData.highlight=badge(true);
   }
   return head;
+}
+
+// The endpoint is in the rack or detail view's coordinates. Build the shaft
+// on the hosel's own axis so the joint stays straight as the head moves.
+export function attachBagShaft(head,end,geometry,material){
+  head.updateMatrix();
+  const socket=head.getObjectByName('hosel');
+  const axis=end.clone().applyMatrix4(head.matrix.clone().invert()).sub(socket.position);
+  const inset=.03; // Start inside the ferrule.
+  const length=axis.length()-inset;
+  socket.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());
+  const shaft=add(socket,geometry,material,0,inset+length/2,0);
+  shaft.scale.set(.0039,length,.0039);
+  return shaft;
 }
