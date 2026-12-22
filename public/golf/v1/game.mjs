@@ -9,7 +9,7 @@ import { elevationColors } from './green-contours.mjs';
 import { loadRapier, makeGroundPhysics } from './ground-physics.mjs';
 import { golfAudio } from './sound.mjs';
 import { makeGolfer } from './golfer.mjs';
-import { createBag } from './bag.mjs?v=club-lies-1';
+import { createBag } from './bag.mjs?v=controls-1';
 import { clubPlay } from './club-play.mjs';
 import { makeGrass } from './grass.mjs';
 import { firstTreeHit, intersectTree, treeVelocity } from './tree-physics.mjs';
@@ -61,13 +61,6 @@ const quality=createQuality({
   compact,selected:chooseGraphics(options,benchmarkMode),locked:benchmarkMode,isolated:benchmarkMode,apply:applyQuality,
 });
 let qualitySettings=quality.settings();
-const qualityDescriptions={
-  auto:'Adjusts resolution and detail to match sustained performance.',
-  performance:'Lighter shadows and grass for smoother play.',
-  balanced:'A balance of image detail and frame rate.',
-  high:'Full grass density and the original shadow quality.',
-  ultra:'Full scene detail and sharper rendering on high-DPI displays.',
-};
 const scene=new THREE.Scene();
 const holeResources=new Set();
 scene.background=new THREE.Color('#b5c9d2');
@@ -984,10 +977,7 @@ function updateTee(index=clubIndex) {
   teeHeight=tee?.height??0;
   teeControl.hidden=!tee;
   teeMesh.visible=Boolean(tee);
-  if(tee){
-    teeMesh.scale.y=teeHeight;
-    $('tee-launch').textContent=tee.launch+'° launch';
-  }
+  if(tee)teeMesh.scale.y=teeHeight;
 }
 
 function updatePanel() {
@@ -1385,7 +1375,7 @@ canvas.addEventListener('pointerdown',event=>{
     strike:null,moved:false,
   };
   lockShotControls(true);
-  $('message').textContent=`Adjust distance, then swipe up and release within ${releaseWindowMs/1000} seconds.`;
+  $('message').textContent='Adjust distance, then swipe up and release quickly.';
 });
 canvas.addEventListener('contextmenu',event=>event.preventDefault());
 
@@ -1400,7 +1390,7 @@ $('expand-course').addEventListener('click',event=>{
 
 function expireSwipe(){
   cancelAim();
-  $('message').textContent=`Too late. Try again and release within ${releaseWindowMs/1000} seconds of swiping up.`;
+  $('message').textContent='Too late. Swipe up and release quickly.';
   canvas.parentElement.dataset.late='Too late. Try again.';
 }
 
@@ -1466,7 +1456,7 @@ canvas.addEventListener('pointerup',event=>{
     const moved=drag.moved;
     cancelAim();
     if(moved){
-      $('message').textContent='Swipe up until the solid line appears, then release.';
+      $('message').textContent='Swipe up until the solid line appears, then release quickly.';
       canvas.parentElement.dataset.late='Swipe up until the line is solid.';
     }
     return;
@@ -1579,9 +1569,7 @@ function applyQuality(settings) {
   }
   grass?.setDensity(settings.grass);
   resize(false);
-  const {selected,effective}=quality.snapshot();
-  $('graphics-quality').value=selected;
-  $('graphics-description').textContent=qualityDescriptions[selected]+(selected==='auto'?' Current detail: '+effective+'.':'');
+  $('graphics-quality').value=quality.snapshot().selected;
 }
 
 let drawingWidth,drawingHeight,drawingRatio;
@@ -2231,7 +2219,6 @@ try{
   grass=makeGrass(compact);
   applyQuality(qualitySettings);
   $('graphics-quality').disabled=benchmarkMode;
-  $('graphics-reset').disabled=benchmarkMode;
   function selectGraphics(value){
     if(benchmarkMode)return;
     quality.select(value,performance.now(),{save:true});
@@ -2243,7 +2230,6 @@ try{
     }
   }
   $('graphics-quality').addEventListener('change',event=>selectGraphics(event.target.value));
-  $('graphics-reset').addEventListener('click',()=>selectGraphics('auto'));
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)suspendFrame();
     else{
@@ -2356,10 +2342,6 @@ try{
   $('restart').addEventListener('click',()=>restartHole());
   if(!matchScores)$('play-again').addEventListener('click',()=>restartHole());
   $('view-scorecard').addEventListener('click',showScorecard);
-  $('center-camera').addEventListener('click',()=>{
-    orbitYaw=0;
-    cameraDirty=snapCamera=true;
-  });
   const updateSound=()=>{
     $('sound').textContent=shotAudio.enabled?'Sound on':'Sound off';
     $('sound').setAttribute('aria-pressed',String(shotAudio.enabled));
@@ -2392,5 +2374,5 @@ try{
   monitor?.failure('errors',error);
   console.error(error);
   $('graphics-error').hidden=false;
-  for(const id of ['restart','view-scorecard','center-camera','club','green-contours','sound']) $(id).disabled=true;
+  for(const id of ['restart','view-scorecard','club','green-contours','sound']) $(id).disabled=true;
 }

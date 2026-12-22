@@ -31,19 +31,15 @@ test('bag map preserves distance and direction for hole and rotated green views'
   }
 });
 
-test('automatic bag modes skip the green and fringe and respect the exact teeing spot',async t=>{
+test('the bag opens automatically except on the green and fringe',async t=>{
   t.mock.method(globalThis,'fetch',async url=>new Response(await readFile(url)));
   const {autoOpenBag}=await import('../public/golf/v1/bag.mjs');
-  const tee=[2,11],start={x:2,z:11},nearby={x:2,z:10.99};
-  for(const mode of ['on','tee','off']){
-    assert.equal(autoOpenBag(mode,start,tee,'tee',400),mode!=='off');
-    assert.equal(autoOpenBag(mode,nearby,tee,'tee',400),mode==='on');
-    const approach={x:0,z:-8};
-    assert.equal(autoOpenBag(mode,approach,tee,'green',0),false);
-    for(const lie of ['fairway','firstCut']){
-      assert.equal(autoOpenBag(mode,approach,tee,lie,1.5),false);
-      assert.equal(autoOpenBag(mode,approach,tee,lie,1.51),mode==='on');
-    }
-    assert.equal(autoOpenBag(mode,approach,tee,'rough',.3),mode==='on');
+  assert.equal(autoOpenBag('tee',400),true);
+  assert.equal(autoOpenBag('green',0),false);
+  for(const lie of ['fairway','firstCut']){
+    assert.equal(autoOpenBag(lie,1.5),false);
+    assert.equal(autoOpenBag(lie,1.51),true);
   }
+  assert.equal(autoOpenBag('rough',.3),true);
+  assert.equal(autoOpenBag('sand',.3),true);
 });

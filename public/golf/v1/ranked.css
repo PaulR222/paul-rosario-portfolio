@@ -1,11 +1,8 @@
-.player-bar,#ranked-actions,.clubhouse-header,.board-controls,.board-row,.player-stats,#ranked-hud{
+#ranked-actions,.clubhouse-header,.board-controls,.board-row,.player-stats,#ranked-hud{
   display:flex;align-items:center;gap:12px
 }
-.player-bar{justify-content:space-between;margin:20px 0 15px}
-#courses #course-heading{margin:0}
-#course-heading::before,#course-heading::after{display:none}
 #player-button,#ranked-actions button,#clubhouse button,#clubhouse select,#sync-error button{min-height:42px;padding:10px 16px}
-#player-button{border-radius:24px;background:#152f28}
+#player-button{position:absolute;top:14px;right:14px;border-radius:24px;background:#152f28}
 #connection,#clubhouse-error{color:#ffcdad;font-size:.9rem}
 #courses #augusta{min-height:clamp(225px,35dvh,370px);border-radius:18px 18px 0 0}
 .playable::before{bottom:76px}
@@ -57,7 +54,6 @@
   #round-title{font-size:1.16rem}
   #round-description{font-size:.8rem}
   #ranked-actions button{padding:10px 3px}
-  .player-bar{margin:14px 0;gap:5px}
   #player-button{max-width:53%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #clubhouse{padding:16px}
   #clubhouse .nine{font-size:.72rem}
@@ -65,11 +61,11 @@
   #clubhouse h2{font-size:1.55rem}
 }
 @media(max-height:540px) and (min-width:540px){
-  #courses #augusta{min-height:145px}
+  #courses #augusta{min-height:145px;padding-top:56px}
+  #player-button{top:8px;right:12px}
   #ranked-actions{display:flex;padding:8px 12px}
   #round-description{display:none}
   .playable::before{bottom:54px}
-  .player-bar{margin:6px 0}
 }
 @media(min-width:721px){.play-area:has(#ranked-hud:not([hidden])){grid-template-rows:auto auto minmax(320px,1fr)}}
 @media(max-width:370px){.hole-grid{grid-template-columns:repeat(4,1fr)}}

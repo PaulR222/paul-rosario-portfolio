@@ -17,9 +17,7 @@ body:has(#bag[open]){overflow:hidden}
 .bag-header,.bag-footer{flex:none;display:flex;align-items:center;gap:16px;padding:16px 22px;background:#1b382e}
 .bag-header{border-bottom:1px solid var(--line)}
 .bag-header h2{font:normal 1.75rem/1.08 Georgia,serif;margin:3px 0 0}
-#bag-situation{text-align:right;margin-left:auto;color:#cfdecd;font-size:.86rem;font-variant-numeric:tabular-nums}
-#bag-situation strong{display:block;white-space:nowrap;color:#fff3d8;font-size:1.1rem}
-#bag-close{flex:none;border-radius:50%;width:38px!important;height:38px;padding:0;font:normal 25px/1 system-ui}
+#bag-close{margin-left:auto;flex:none;border-radius:50%;width:38px!important;height:38px;padding:0;font:normal 25px/1 system-ui}
 .bag-body{display:grid;grid-template-columns:36fr 37fr 27fr;min-height:0;overflow:auto;overscroll-behavior:contain}
 #bag-view{position:relative;min-height:475px;background:linear-gradient(#bad9dd,#8fb87b 45%,#173930)}
 #bag-scene{touch-action:manipulation}
@@ -31,8 +29,8 @@ body:has(#bag[open]){overflow:hidden}
 #bag-name{font:normal 2rem/1.1 Georgia,serif;max-width:58%}
 #bag-range{font-size:.88rem;color:#f6f0d7}
 #bag-rack{padding:20px;align-self:center;min-width:0}
-.bag-group+.bag-group{margin-top:15px}
-.bag-group h3{margin:0 0 6px}
+.bag-group+.bag-group{margin-top:12px}
+.bag-group h3{margin:0 0 4px}
 .bag-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:6px}
 .bag-row button{
   display:grid;gap:2px;place-content:center;min-height:50px;padding:4px 0;
@@ -45,7 +43,6 @@ body:has(#bag[open]){overflow:hidden}
 .bag-row button.risky:not([aria-pressed=true]){border-color:#d6a762;color:#ffdf9c}
 .bag-row button.risky small::before{content:"⚠ ";font-size:.9em}
 #bag-tee.at-tee{margin-top:18px}
-#bag-tee #tee-control{margin:0}
 #bag-tee.at-tee:has([hidden])::after{
   content:"The putter plays from the ground.";
   display:grid;place-items:center;min-height:64px;color:var(--muted);font-size:.8rem;
@@ -56,18 +53,10 @@ body:has(#bag[open]){overflow:hidden}
 #bag-map{cursor:crosshair;touch-action:none}
 #bag-map:focus-visible{outline:2px solid var(--lime);outline-offset:-3px}
 #bag-clear{position:absolute;right:7px;bottom:7px;font-size:.73rem;background:#10281fee}
-#bag-measure{min-height:42px;text-align:center;color:var(--muted);font-size:.8rem}
+#bag-measure{display:flex;flex-direction:column;justify-content:center;min-height:42px;text-align:center;color:var(--muted);font-size:.8rem}
 #bag-measure strong{display:block;color:#fff4d6;font-size:.94rem;margin-bottom:2px}
-.bag-footer{border-top:1px solid var(--line);justify-content:space-between;padding-block:13px}
+.bag-footer{border-top:1px solid var(--line);justify-content:flex-end;padding-block:13px}
 #bag-strip{display:none}
-.bag-footer label{display:flex;align-items:center;gap:8px;font-size:.82rem;color:#e3edd9;cursor:pointer}
-#auto-bag{width:auto;font-size:inherit;min-height:40px}
-#bag-motion{accent-color:var(--lime);width:16px;height:16px;margin:0}
-.bag-motion{min-height:40px}
-.bag-motion:has(:disabled){opacity:.5}
-.bag-hint{font-size:.75rem;color:var(--muted);text-align:center;flex:1}
-#bag-use{margin-left:auto}
-@media(max-width:1020px),(pointer:coarse){.bag-hint{display:none}}
 #bag-use{min-width:195px;padding:12px 20px;font-size:.92rem}
 #bag-use::after{content:' →';margin-left:14px}
 @media(max-width:960px){
@@ -76,15 +65,21 @@ body:has(#bag[open]){overflow:hidden}
   .bag-row{gap:4px}
   #bag-plan{padding:14px 12px 14px 0}
 }
+/* Leave room for a second row of irons on short tablets and laptops. */
+@media(min-width:741px) and (min-height:710px) and (max-height:785px){
+  #bag-rack{padding-block:10px}
+  .bag-group+.bag-group,#bag-tee.at-tee{margin-top:8px}
+  .bag-row button{min-height:46px}
+}
 @media(max-width:740px){
   #bag{border-radius:13px;max-height:98dvh}
   .bag-header,.bag-footer{padding:10px 12px;gap:8px}
   .bag-header h2{font-size:1.22rem}
   .bag-header svg{display:none}
-  #bag-situation,#bag-measure{font-size:.7rem}
-  #bag-situation strong,#bag-measure strong{font-size:.78rem}
+  #bag-measure{font-size:.7rem}
+  #bag-measure strong{font-size:.78rem}
   #bag .label{font-size:.61rem}
-  .bag-body{grid-template-columns:53fr 47fr;grid-template-rows:clamp(248px,31dvh,335px) auto}
+  .bag-body{grid-template-columns:53fr 47fr;grid-template-rows:clamp(240px,29dvh,335px) auto}
   #bag-view{min-height:0}
   #bag-plan{grid-area:1/2;gap:6px;padding:8px}
   .bag-map-frame{min-height:0}
@@ -99,17 +94,12 @@ body:has(#bag[open]){overflow:hidden}
   .bag-row button{min-height:44px;font-size:.85rem}
   .bag-row small{font-size:.69rem}
   #bag-tee.at-tee{margin-top:10px}
-  #bag-use{min-width:0;padding:11px;font-size:.82rem}
+  .bag-footer{padding:8px}
+  #bag-use{flex:1;min-width:0;min-height:44px;padding:7px 9px;font-size:.82rem;line-height:1.2}
   #bag-use::after{margin-left:4px}
-  .bag-footer label{font-size:.72rem;gap:4px}
-  .bag-mode span{display:none}
-  #auto-bag{padding:8px 20px 8px 6px;background-position:right 4px center}
-  .bag-footer{padding:8px;gap:6px}
-  #bag-use{min-height:44px;padding:7px 9px;line-height:1.2}
 }
 @media(max-width:360px){
-  #bag-caption-label{font-size:.54rem!important}
-  #bag-motion{width:14px;height:14px}
+  #bag-rack{padding-inline:8px}
   #bag-use::after{content:none}
 }
 @media(max-height:520px) and (min-width:540px){
@@ -153,7 +143,6 @@ body:has(#bag[open]){overflow:hidden}
 @media(max-height:365px) and (min-width:540px){
   #bag-rack{padding-block:2px}
   #bag-tee.at-tee{margin-top:2px}
-  #bag-caption-label{display:none}
   #bag-range{font-size:.65rem}
   #bag-strip{margin-bottom:2px}
   #bag-plan{gap:3px;padding:6px 6px 6px 0}

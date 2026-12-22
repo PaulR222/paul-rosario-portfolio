@@ -44,8 +44,9 @@ button:focus-visible,canvas:focus-visible{outline:2px solid var(--lime);outline-
 button:disabled{opacity:.55;cursor:default}
 button.primary{background:var(--lime);color:#1d392b;border-color:var(--lime)}
 .round-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.round-picker{display:flex;align-items:center;gap:7px;flex:1 1 240px;max-width:350px}
-.round-picker select{flex:1 1 auto;width:auto}
+.round-picker{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;flex:1 1 355px;max-width:520px;min-width:0}
+.round-picker label{display:flex;align-items:center;gap:7px;min-width:0}
+.round-picker select{flex:1;min-height:36px}
 .round-link{display:inline-flex;align-items:center;justify-content:center;color:#f4edda;background:#213d32;border:1px solid var(--line);border-radius:7px;padding:8px 12px;font-size:.82rem;font-weight:650;text-decoration:none}
 .round-link:hover{border-color:var(--lime)}
 #match-status{margin:0 0 0 auto;color:var(--muted);font-size:.78rem}
@@ -78,9 +79,8 @@ canvas[data-aiming],canvas[data-orbiting]{cursor:grabbing}
 #map{display:block;width:100%;height:auto;aspect-ratio:260/360}
 #map-yardage{display:block;border-top:1px solid #72917a;padding:5px 2px;font-size:.72rem;font-variant-numeric:tabular-nums}
 .club-control{display:grid;gap:5px;margin:10px 0}
-#tee-control{margin:10px 0;padding:0;border:0;min-width:0}
+#tee-control{margin:0;padding:0;border:0;min-width:0}
 #tee-control legend{width:100%;padding:0;margin-bottom:5px}
-#tee-launch{float:right;color:var(--muted);font-size:.76rem;font-variant-numeric:tabular-nums}
 .tee-options{display:flex;gap:3px;padding:3px;border:1px solid var(--line);background:#162e24;border-radius:8px}
 .tee-options label{position:relative;flex:1;cursor:pointer}
 .tee-options input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
@@ -113,11 +113,6 @@ dd{margin:3px 0 0;font-size:.79rem;font-weight:700}
 @media(max-width:480px){.stage-controls{gap:4px;right:6px}.stage-controls button,.stage-controls select{padding:6px;min-height:33px;font-size:.66rem}.course-wind{left:6px;padding:4px 5px;gap:3px;font-size:.64rem}.wind-arrow{width:17px}.contour-controls{bottom:6px;left:6px}}
 @media(prefers-reduced-motion:reduce){.wind-arrow::after{animation:none}}
 #graphics-error{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:25px;text-align:center;background:#243e36;z-index:8}
-.graphics-settings{grid-column:1/-1;margin:0 0 8px;color:#e9e0c7;font-size:.8rem}
-.graphics-settings summary{width:max-content;cursor:pointer;min-height:28px;line-height:28px}
-.graphics-settings > div{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
-.graphics-settings select{width:auto}
-#graphics-description{margin:4px 0 0}
 .panel{background:#203a30;border:1px solid var(--line);padding:15px;border-radius:12px;align-self:start}
 .swing-instructions{margin:12px 0 0;padding:12px;border:1px solid var(--line);border-radius:7px;background:#193128;color:#e2ebdc;font-size:.78rem;line-height:1.5}.swing-instructions strong{display:block;margin-bottom:4px;color:var(--lime);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase}
 .score-buttons{display:flex;gap:6px;margin-top:4px}
@@ -154,9 +149,6 @@ dialog button{width:100%}
  main{padding-inline:8px}
  .play-area{display:grid;grid-template-rows:auto minmax(320px,1fr);height:100dvh;padding-block:8px}
  .round-controls{margin-bottom:8px}
- .round-picker{flex-basis:190px}
- .graphics-settings{border:0;padding:0;margin:0}
- .graphics-settings[open]{order:1;flex-basis:100%}
  .game{grid-template-columns:minmax(0,1fr) clamp(236px,20vw,268px);grid-template-rows:minmax(0,1fr);gap:8px}
  .stage{min-height:0}
  canvas#course{height:100%}
@@ -179,7 +171,7 @@ dialog button{width:100%}
  .club-control,.stats,#message{margin-block:6px}
 }
 @media(pointer:coarse){
- .panel-contours button,.graphics-settings summary{min-height:36px;line-height:36px}
+ .panel-contours button{min-height:36px;line-height:36px}
 }
 @media(max-width:720px){
  main{width:calc(100% - 18px);padding-top:12px}
@@ -195,9 +187,9 @@ dialog button{width:100%}
 #scorecard-body .score-row>*,#match-scorecard tr>:nth-child(3){background:#c9e1aa;color:#152e24;font-weight:750;font-variant-numeric:tabular-nums}
 #scorecard-body .score-row>.current-hole{background:#ffdb87;box-shadow:inset 0 0 0 1px #fff0c1}
 </style>
-<link rel="stylesheet" href="/golf/v1/bag.css?v=club-lies-1">
-<link rel="stylesheet" href="/golf/v1/courses.css">
-<link rel="stylesheet" href="/golf/v1/ranked.css">
+<link rel="stylesheet" href="/golf/v1/bag.css?v=controls-1">
+<link rel="stylesheet" href="/golf/v1/courses.css?v=controls-1">
+<link rel="stylesheet" href="/golf/v1/ranked.css?v=controls-1">
 </head>
 <body>
 <div class="golf-menu">
@@ -218,26 +210,13 @@ dialog button{width:100%}
 </nav>
 </div>
 <div id="golf-start" role="status">
-  <span>Loading The Landing Spot…</span>
+  <span>Loading…</span>
   <a href="" class="round-link">Retry</a>
 </div>
 <main id="courses" hidden>
   <div class="course-list">
-    <h1>
-      <svg class="course-emblem" viewBox="0 0 54 62" fill="none" aria-hidden="true">
-        <ellipse cx="25" cy="52" rx="23" ry="7" stroke="#c9de97" stroke-width="2"/>
-        <ellipse cx="25" cy="52" rx="6" ry="2" fill="#c9de97"/>
-        <path d="M25 52V4" stroke="#fff3ce" stroke-width="2.5" stroke-linecap="round"/>
-        <path d="M26 6Q33 3 41 7T53 8L48 16L53 24Q45 26 39 22T26 21Z" fill="#ff8757"/>
-      </svg>
-      The Landing Spot
-    </h1>
-    <div class="player-bar">
-      <h2 id="course-heading">Choose a course</h2>
-      <button id="player-button">Sign in</button>
-    </div>
     <p id="connection" role="status" hidden></p>
-    <ul aria-labelledby="course-heading">
+    <ul aria-label="Golf courses">
       <li class="playable">
         <a id="augusta" href="?hole=1">
           <span class="course-info">
@@ -249,6 +228,7 @@ dialog button{width:100%}
             <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
           </span>
         </a>
+        <button id="player-button">Sign in</button>
         <div id="ranked-actions">
           <div><strong id="round-title">Ranked round</strong>
           <span id="round-description">Play all 18 in any order. Every shot saves automatically.</span></div>
@@ -283,20 +263,17 @@ dialog button{width:100%}
       <span>Courses</span>
     </a>
     <form class="round-picker" id="hole-picker" method="get">
-      <label for="select-hole" class="label">Hole</label>
-      <select id="select-hole" name="hole"></select>
+      <label><span class="label">Hole</span><select id="select-hole" name="hole"></select></label>
+      <label><span class="label">Quality</span>
+        <select id="graphics-quality">
+          <option value="auto">Auto</option><option value="performance">Performance</option>
+          <option value="balanced">Balanced</option><option value="high">High</option><option value="ultra">Ultra</option>
+        </select>
+      </label>
     </form>
-    <details class="graphics-settings">
-      <summary>Graphics settings</summary>
-      <div><label for="graphics-quality">Quality</label><select id="graphics-quality">
-        <option value="auto">Auto (Recommended)</option><option value="performance">Performance</option>
-        <option value="balanced">Balanced</option><option value="high">High</option><option value="ultra">Ultra</option>
-      </select><button type="button" id="graphics-reset">Reset to default</button></div>
-      <p id="graphics-description"></p>
-    </details>
     <p id="match-status" hidden></p>
     <header><button type="button" id="open-bag" aria-haspopup="dialog" aria-keyshortcuts="B" title="Open golf bag (B)" disabled>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 10h12l-1 12H7zM9 10 7 3H3v2h4m5 5V2h4v2h-4m3 6 3-5h3v2h-4M7 15h10"/></svg>Bag</button><button id="center-camera" type="button" title="Center the view behind the shot line">Center</button><button id="sound" type="button" aria-pressed="true">Sound on</button><button id="restart" type="button">Restart hole</button>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 10h12l-1 12H7zM9 10 7 3H3v2h4m5 5V2h4v2h-4m3 6 3-5h3v2h-4M7 15h10"/></svg>Bag</button><button id="sound" type="button" aria-pressed="true">Sound on</button><button id="restart" type="button">Restart hole</button>
       <button id="expand-course" type="button" aria-controls="shot-panel" aria-expanded="true" title="Hide shot panel" aria-label="Hide shot panel">
         <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="2.5" width="17" height="15" rx="2"/><path d="M13 3v14M6 7l3 3-3 3"/></svg>
       </button>
@@ -310,7 +287,7 @@ dialog button{width:100%}
         <progress id="load-progress" value="0" max="4" aria-label="Course preparation"></progress>
         <span id="load-status">Loading terrain…</span>
       </div>
-      <canvas id="course" tabindex="0" aria-label="3D golf course. Pull down anywhere on the course, then swipe up and release within 0.35 seconds. Hold left click or Space during a shot for 3× speed. Right-drag to orbit. Scroll to zoom. Tap the left or right arrow to aim, or hold to turn faster."></canvas>
+      <canvas id="course" tabindex="0" aria-label="3D golf course. Pull down anywhere on the course, then swipe up and release quickly. Hold left click or Space during a shot for 3× speed. Right-drag to orbit. Scroll to zoom. Tap the left or right arrow to aim, or hold to turn faster."></canvas>
       <span id="shot-speed" hidden>Hold for 3× speed</span>
       <span id="pin-indicator" hidden aria-hidden="true"></span>
       <span id="aim-distance" hidden aria-hidden="true"><span id="aim-value"></span><span id="aim-max" hidden>MAX</span></span>
@@ -339,20 +316,12 @@ dialog button{width:100%}
         <div><dt>Lie penalty</dt><dd id="lie-strength" class="lie-penalty" title="Percentage taken off the selected club’s shot because of the lie."></dd></div>
       </dl>
       <label class="club-control"><span class="label">Club</span><select id="club"></select></label>
-      <fieldset id="tee-control" hidden>
-        <legend><span class="label">Tee height</span><output id="tee-launch"></output></legend>
-        <div class="tee-options">
-          <label><input type="radio" name="tee-height" value="-1"><span style="--height:9px">Low</span></label>
-          <label><input type="radio" name="tee-height" value="0" checked><span style="--height:12px">Mid</span></label>
-          <label><input type="radio" name="tee-height" value="1"><span style="--height:16px">High</span></label>
-        </div>
-      </fieldset>
       <p id="message" role="status">Pull down on the course, then swipe up and release to hit.</p>
       <div class="score-buttons">
         <button id="view-scorecard" type="button">View scorecard</button>
         <button class="reset-score" type="button">Reset score</button>
       </div>
-      <p class="swing-instructions"><strong>How to hit</strong>Pull down for distance. Swipe straight up for a straight shot, up-left for a draw or up-right for a slice. Release within 0.35 seconds of the solid line appearing.</p>
+      <p class="swing-instructions"><strong>How to hit</strong>Pull down for distance. Swipe straight up for a straight shot, up-left for a draw or up-right for a slice. Release quickly.</p>
     </section><div class="panel-contours"><button id="green-contours" type="button" aria-pressed="false">Press V for green contours</button></div></div>
   </div>
 </div>
@@ -362,13 +331,12 @@ dialog button{width:100%}
   <div class="bag-header">
     <svg width="32" height="40" viewBox="0 0 32 40" aria-hidden="true"><ellipse cx="15" cy="33" rx="13" ry="4" fill="none" stroke="#d9efac" stroke-width="1.5"/><path d="M14 33V3" stroke="#fff4cf" stroke-width="2"/><path fill="#ff8c60" d="M15 3 31 9 15 16Z"/></svg>
     <div><div class="label" id="bag-hole"></div><h2 id="bag-title"></h2></div>
-    <div id="bag-situation"></div>
     <button id="bag-close" type="button" title="Cancel changes (Esc)" aria-label="Cancel club and tee changes">×</button>
   </div>
   <div class="bag-body">
     <div id="bag-view">
       <canvas id="bag-scene" aria-label="Choose a club from the back of the cart, or use the adjacent club list"></canvas>
-      <div id="bag-caption"><span class="label" id="bag-caption-label">Selected club</span><strong id="bag-name"></strong><span id="bag-range"></span></div>
+      <div id="bag-caption"><strong id="bag-name"></strong><span id="bag-range"></span></div>
     </div>
     <section id="bag-rack" aria-label="Club selection">
       <div id="bag-strip">
@@ -376,7 +344,16 @@ dialog button{width:100%}
         <button type="button" id="bag-expand" aria-controls="bag-clubs" aria-expanded="false">All clubs</button>
       </div>
       <div id="bag-clubs"></div>
-      <div id="bag-tee"></div>
+      <div id="bag-tee">
+        <fieldset id="tee-control" hidden>
+          <legend><span class="label">Tee height</span></legend>
+          <div class="tee-options">
+            <label><input type="radio" name="tee-height" value="-1"><span style="--height:9px">Low</span></label>
+            <label><input type="radio" name="tee-height" value="0" checked><span style="--height:12px">Medium</span></label>
+            <label><input type="radio" name="tee-height" value="1"><span style="--height:16px">High</span></label>
+          </div>
+        </fieldset>
+      </div>
     </section>
     <section id="bag-plan" aria-label="Shot planner">
       <div class="bag-map-frame">
@@ -387,15 +364,6 @@ dialog button{width:100%}
     </section>
   </div>
   <div class="bag-footer">
-    <label class="bag-mode"><span>Open bag</span>
-      <select id="auto-bag" aria-label="When to open the bag automatically off the green">
-        <option value="on">Every shot</option>
-        <option value="tee">Tee only</option>
-        <option value="off">Manual</option>
-      </select>
-    </label>
-    <label class="bag-motion"><input type="checkbox" id="bag-motion" checked>Motion</label>
-    <span class="bag-hint">Double-click to equip · Enter to confirm · Esc to cancel</span>
     <button id="bag-use" type="button" class="primary" autofocus>Use driver</button>
   </div>
 </dialog>
@@ -428,6 +396,6 @@ dialog button{width:100%}
   <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
 </dialog>
 <script defer src="/site-nav.js"></script>
-<script type="module" src="/golf/v1/bootstrap.mjs?v=ranked-1"></script>
+<script type="module" src="/golf/v1/bootstrap.mjs?v=controls-1"></script>
 </body>
 </html>
