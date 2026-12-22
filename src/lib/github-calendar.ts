@@ -1,4 +1,4 @@
-export const githubUser = "PaulR222";
+const githubUser = "PaulR222";
 
 const dayMs = 86_400_000;
 
@@ -18,7 +18,7 @@ export function parseCalendar(html: string) {
     !Number.isInteger(day.level) || !Number.isSafeInteger(day.count) ||
     (day.level === 0) !== (day.count === 0))) return null;
 
-  return { days, total: days.reduce((sum, day) => sum + day.count, 0) };
+  return days;
 }
 
 export async function getCalendar() {

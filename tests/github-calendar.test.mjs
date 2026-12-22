@@ -11,13 +11,12 @@ const cells = Array.from({ length: 367 }, (_, i) => {
 
 test("GitHub calendar restores date order and includes the current partial week", () => {
   const calendar = parseCalendar(cells.toReversed().join(""));
-  assert.equal(calendar.total, 13);
-  assert.equal(calendar.days.length, 367);
-  assert.equal(calendar.days[35].count, 1);
-  assert.deepEqual(calendar.days.at(-1), { date: Date.UTC(2026, 11, 22), count: 12, level: 4 });
+  assert.equal(calendar.length, 367);
+  assert.equal(calendar[35].count, 1);
+  assert.deepEqual(calendar.at(-1), { date: Date.UTC(2026, 11, 22), count: 12, level: 4 });
 });
 
-test("unrecognized, missing or invalid cells fall back to the profile link", () => {
+test("unrecognized, missing or invalid cells hide the grid", () => {
   assert.equal(parseCalendar("<html>Unavailable</html>"), null);
   assert.equal(parseCalendar(cells.toSpliced(35, 1).join("")), null);
   assert.equal(parseCalendar(cells.join("").replace('data-level="4"', 'data-level="7"')), null);

@@ -226,32 +226,38 @@
 .social-links svg { width: 22px; height: 22px; }
 
 .github-calendar {
-  display: block;
+  container-type: inline-size;
   width: min(100%, 528px);
   margin-top: 22px;
   color: #666;
-  font-size: 13px;
-  line-height: 1.5;
-  text-decoration: none;
+  font-size: 11px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
-.github-calendar-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
+.github-months { position: relative; height: 1.4em; margin-bottom: 6px; }
+.github-months span { position: absolute; }
+.github-years { display: flex; justify-content: space-between; margin-top: 6px; }
+.github-days { position: relative; touch-action: pan-y pinch-zoom; user-select: none; }
+.github-days:focus-visible { outline: 2px solid var(--portfolio-green); outline-offset: 3px; }
+.github-grid { display: block; width: 100%; }
+.github-highlight, .github-tooltip { position: absolute; pointer-events: none; }
+.github-highlight {
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 2px;
+  outline: 1px solid #333;
 }
-.github-calendar-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 600;
-  color: var(--portfolio-ink);
+.github-tooltip {
+  width: max-content;
+  max-width: 100%;
+  margin-bottom: 10px;
+  border-radius: 6px;
+  padding: 6px 9px;
+  background: #24292f;
+  color: white;
+  font-size: 12px;
+  box-shadow: 0 2px 6px #0002;
 }
-.github-grid { display: block; width: 100%; margin-top: 9px; }
-.github-grid rect:has(title):hover { stroke: var(--portfolio-ink); }
-.github-calendar:hover .github-calendar-label { color: var(--portfolio-green); }
-.github-calendar:focus-visible { outline: 2px solid var(--portfolio-green); outline-offset: 5px; }
-@media (max-width: 380px) {
-  .github-calendar { font-size: 12px; }
+@container (max-width: 420px) {
+  .github-months span:nth-child(even) { display: none; }
 }
