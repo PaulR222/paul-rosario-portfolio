@@ -115,16 +115,45 @@ export function forest(parent){
  }
 }
 export function surroundings(scene,groundMaterial){
+ // A unit of wind is 4 mph. At a cloud height of about 400 m that is
+ // 0.0045 cloud heights per second, independent of shot playback speed.
+ const cycleSeconds=60
+ const travel=new T.Vector2(...hole.wind).multiplyScalar(.0045*cycleSeconds)
+ const phase={value:0}
  const sky=new T.Mesh(new T.SphereGeometry(104,56,32),new T.ShaderMaterial({
-   side:T.BackSide,depthWrite:false,toneMapped:false,uniforms:{art:{value:ridge},uGold:golden},
-   vertexShader:`varying vec3 dir;
-   void main(){dir=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);}`,
-   fragmentShader:`varying vec3 dir;uniform sampler2D art;uniform float uGold;
+   side:T.BackSide,depthWrite:false,toneMapped:false,
+   uniforms:{art:{value:ridge},uGold:golden,windTravel:{value:travel},phase},
+   vertexShader:`varying vec3 dir;varying vec2 drift;uniform vec2 windTravel;
+   void main(){
+     dir=position;
+     vec3 ray=normalize(position);
+     float horizontal=max(length(ray.xz),.01);
+     vec2 forward=ray.xz/horizontal;
+     // Project horizontal wind onto the panorama's azimuth and elevation.
+     float across=dot(windTravel,vec2(-forward.y,forward.x));
+     float along=dot(windTravel,forward);
+     drift=vec2(.6366197724*across*ray.y/horizontal,-2.26*along*ray.y*ray.y);
+     gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
+   }`,
+   fragmentShader:`varying vec3 dir;varying vec2 drift;
+   uniform sampler2D art;uniform float uGold;uniform float phase;
    void main(){
      vec3 n=normalize(dir);
      float u=.52+atan(n.x,-n.z)*.6366197724;
      float v=.076+asin(clamp(n.y,-1.,1.))*2.26;
-     vec3 col=texture2D(art,vec2(u,clamp(v,.004,.996))).rgb;
+     // Clouds and mountains share ridge.png. Follow the mirrored skyline
+     // and ease in motion only above the peaks, fading out near the zenith.
+     float acrossRidge=1.-abs(mod(u,2.)-1.);
+     float crest=.58-.29*smoothstep(-.10,.65,acrossRidge);
+     float mask=smoothstep(crest,crest+.16,v)*(1.-smoothstep(.88,1.12,v));
+     vec2 uv=vec2(u,clamp(v,.004,.996));
+     vec2 flow=drift*mask;
+     // Crossfade two passes over the same art so the drift never snaps back.
+     vec3 col=texture2D(art,uv-flow*phase).rgb;
+     if(mask>0. && phase>0.){
+       vec3 next=texture2D(art,uv+flow*(1.-phase)).rgb;
+       col=mix(col,next,smoothstep(0.,1.,phase));
+     }
      col=mix(col,vec3(.48,.62,.66),smoothstep(.85,1.42,v));
      if(uGold>.5){
        float ridgeLine=1.-smoothstep(.075,.265,n.y);
@@ -140,6 +169,15 @@ export function surroundings(scene,groundMaterial){
      #include <colorspace_fragment>
    }`
  }))
+ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+ let lastPaint
+ sky.onBeforeRender=()=>{
+   const now=performance.now()
+   // Skip time spent in the bag or a background tab.
+   const elapsed=Math.min(now-(lastPaint??now),250)
+   lastPaint=now
+   if(!reducedMotion.matches)phase.value=(phase.value+elapsed/(1000*cycleSeconds))%1
+ }
  sky.frustumCulled=false;sky.renderOrder=-100;scene.add(sky)
  // Continuous foothills beyond the existing out-of-bounds line.
  const W=hole.width*.5,L=hole.length*.5
