@@ -135,7 +135,7 @@ const resetDialog=$('reset-dialog');
 for(const button of document.querySelectorAll('.reset-score')){
   button.hidden=benchmarkMode||Boolean(ranked);
   button.addEventListener('click',()=>{
-    turnKey=null;
+    turnHold=null;
     resetDialog.showModal();
   });
 }
@@ -155,7 +155,7 @@ $('confirm-reset').addEventListener('click',()=>{
 });
 
 function showScorecard() {
-  turnKey=null;
+  turnHold=null;
   const entries=courseHoles.map(({number})=>{
     if(number===hole.number&&!practicePutting)return {strokes,completed:phase==='holed',current:true};
     const entry=scorecard[number];
@@ -874,6 +874,7 @@ function formatShotDistance(yards) {
 }
 
 const mapPanel=$('map-panel');
+const touchAim=$('touch-aim');
 function updatePinIndicator(distance) {
   pinIndicator.hidden=phase==='holed';
   if(pinIndicator.hidden)return;
@@ -894,7 +895,10 @@ function updatePinIndicator(distance) {
   // Reserve room for the widest label, wind, playback controls and minimap.
   const left=clamp(x,42,w-42);
   const minY=left<116||(!speedHint.hidden&&left>w-188)?82:38;
-  const maxY=left+42>mapPanel.offsetLeft?mapPanel.offsetTop-6:h-8;
+  let maxY=left+42>mapPanel.offsetLeft?mapPanel.offsetTop-6:h-8;
+  if(left-42<touchAim.offsetLeft+touchAim.offsetWidth&&touchAim.offsetHeight){
+    maxY=Math.min(maxY,touchAim.offsetTop-6);
+  }
   const top=clamp(y,minY,maxY);
   const side=x<42?'left':x>w-42?'right':y<minY?'up':'down';
   if(pinIndicator.dataset.side!==side)pinIndicator.dataset.side=side;
@@ -1002,7 +1006,7 @@ const planner=createBag({
 
 function openBag(){
   if(phase!=='ready'||charging||drag||contextLost||document.querySelector('dialog[open]'))return;
-  turnKey=null;
+  turnHold=null;
   stopOrbit();
   planner.show(clubIndex,angle,strokes+1);
 }
@@ -1014,6 +1018,7 @@ document.addEventListener('keydown',event=>{
 });
 
 function lockShotControls(locked) {
+  touchAim.hidden=locked;
   $('open-bag').disabled=locked;
   $('club').disabled=locked;
   teeControl.disabled=locked;
@@ -1062,7 +1067,7 @@ function updatePanel() {
 
 function restartHole({restore=false}={}) {
   if(ranked&&!restore)return;
-  turnKey=null;
+  turnHold=null;
   delete canvas.parentElement.dataset.late;
   const start=monitor?performance.now():0;
   const saved=restore&&!practicePutting?scorecard[hole.number]:null;
@@ -1253,7 +1258,7 @@ async function shoot(direction,curve=0) {
   if(ranked){
     phase='saving';
     swing=null;
-    turnKey=null;
+    turnHold=null;
     lockShotControls(true);
     $('select-hole').disabled=true;
     $('view-scorecard').disabled=true;
@@ -1403,7 +1408,9 @@ function stopOrbit() {
 }
 
 canvas.addEventListener('pointerdown',event=>{
-  turnKey=null;
+  // Programmatic focus can leave a keyboard outline around the entire touch surface.
+  canvas.toggleAttribute('data-touch',event.pointerType==='touch');
+  turnHold=null;
   if(event.button===0&&!speedHint.hidden&&speedPointer===null){
     event.preventDefault();
     canvas.focus({preventScroll:true});
@@ -1438,7 +1445,10 @@ canvas.addEventListener('pointerdown',event=>{
   lockShotControls(true);
   $('message').textContent='Adjust distance, then swipe up and release quickly.';
 });
-canvas.addEventListener('contextmenu',event=>event.preventDefault());
+for(const target of [canvas,touchAim]){
+  target.addEventListener('contextmenu',event=>event.preventDefault());
+  target.addEventListener('selectstart',event=>event.preventDefault());
+}
 
 $('expand-course').addEventListener('click',event=>{
   const hidden=canvas.closest('.game').classList.toggle('expanded');
@@ -1544,22 +1554,44 @@ canvas.addEventListener('wheel',event=>{
   cameraZoom=clamp(cameraZoom*Math.exp(clamp(event.deltaY*units,-180,180)*.0026),.74,4.2);
 },{passive:false});
 // A tap always gives one precise step. Holding ramps up independently of OS repeat.
-let turnKey=null;
+let turnHold=null;
 function turnBy(amount){
   angle+=amount;
   if(!charging)viewHeading=angle;
 }
 function advanceTurn(now){
-  if(!turnKey)return;
+  if(!turnHold)return;
   if(phase!=='ready'||drag||orbitDrag||document.querySelector('dialog[open]')){
-    turnKey=null;
+    turnHold=null;
     return;
   }
-  const seconds=Math.max(0,(now-turnKey.start-160)/1000);
+  const seconds=Math.max(0,(now-turnHold.start-160)/1000);
   const ramp=Math.min(seconds,.55);
   const steps=12*seconds+40*ramp*(seconds-ramp/2);
-  turnBy((steps-turnKey.steps)*turnKey.step);
-  turnKey.steps=steps;
+  turnBy((steps-turnHold.steps)*turnHold.step);
+  turnHold.steps=steps;
+}
+// Start with a fine nudge, then use the keyboard's normal turn acceleration.
+for(const button of touchAim.querySelectorAll('button')){
+  const direction=Number(button.dataset.turn);
+  button.addEventListener('pointerdown',event=>{
+    if(event.button!==0||!event.isPrimary||turnHold||touchAim.hidden||orbitDrag)return;
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    turnHold={pointerId:event.pointerId,start:performance.now(),steps:0,step:direction*aimStep(false)};
+    turnBy(direction*aimStep(true));
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture']){
+    button.addEventListener(type,event=>{
+      if(event.pointerId!==turnHold?.pointerId)return;
+      if(type==='pointerup')advanceTurn(performance.now());
+      turnHold=null;
+    });
+  }
+  // Keyboard and assistive clicks have no preceding pointer press.
+  button.addEventListener('click',event=>{
+    if(event.detail===0&&!touchAim.hidden&&!orbitDrag)turnBy(direction*aimStep(true));
+  });
 }
 document.addEventListener('keydown',event=>{
   if(!['ArrowLeft','ArrowRight'].includes(event.code)||event.altKey||event.ctrlKey||event.metaKey||
@@ -1567,17 +1599,18 @@ document.addEventListener('keydown',event=>{
   event.preventDefault();
   if(event.repeat)return;
   const step=(event.code==='ArrowLeft'?-1:1)*aimStep(event.shiftKey);
-  turnKey={code:event.code,start:performance.now(),steps:0,step};
+  turnHold={code:event.code,start:performance.now(),steps:0,step};
   turnBy(step);
 });
 document.addEventListener('keyup',event=>{
-  if(event.code===turnKey?.code){
+  if(event.code===turnHold?.code){
     advanceTurn(performance.now());
-    turnKey=null;
+    turnHold=null;
   }
 });
 
 canvas.addEventListener('keydown',event=>{
+  canvas.removeAttribute('data-touch');
   if(event.code==='Space'&&!speedHint.hidden){
     event.preventDefault();
     if(!event.repeat){speedKey=true;updateSpeed();}
@@ -1612,7 +1645,11 @@ canvas.addEventListener('keyup',event=>{
   clearSwipe();
   shoot(direction);
 });
-canvas.addEventListener('blur',()=>{resetSpeed();if(charging)cancelAim();});
+canvas.addEventListener('blur',()=>{
+  canvas.removeAttribute('data-touch');
+  resetSpeed();
+  if(charging)cancelAim();
+});
 
 function setupAlpineControls(){
   $('round').classList.add('alpine');
@@ -1696,7 +1733,7 @@ function scheduleFrame(){
   if(!labMode&&!frameRequest&&!document.hidden&&!contextLost)frameRequest=requestAnimationFrame(now=>{
     frameRequest=0;
     if(!debugPerformance){
-      if((phase!=='ready'&&phase!=='holed')||turnKey||drag||charging||orbitDrag||cameraDirty||snapCamera)lastActivity=now;
+      if((phase!=='ready'&&phase!=='holed')||turnHold||drag||charging||orbitDrag||cameraDirty||snapCamera)lastActivity=now;
       if(now-lastActivity>2200&&now-lastPaint<100){
         previousTime=now;
         scheduleFrame();
@@ -1715,7 +1752,7 @@ function scheduleFrame(){
 }
 
 function suspendFrame(){
-  turnKey=null;
+  turnHold=null;
   resetSpeed();
   cancelAnimationFrame(frameRequest);
   frameRequest=0;
@@ -2338,7 +2375,7 @@ try{
     }
   });
   window.addEventListener('blur',()=>{
-  turnKey=null;
+    turnHold=null;
     resetSpeed();
     cancelAim();
     stopOrbit();

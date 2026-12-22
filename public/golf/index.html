@@ -61,6 +61,18 @@ button.primary{background:var(--lime);color:#1d392b;border-color:var(--lime)}
 #continue-match{width:100%;margin-bottom:8px;background:var(--lime);color:#1d392b}
 .game{display:grid;grid-template-columns:minmax(0,1fr) 278px;gap:14px}
 .stage{position:relative;overflow:hidden;border:1px solid #507769;border-radius:12px;background:#284c44}
+/* Prevent long presses on the game from opening selection or image menus. */
+.stage,.stage canvas,.stage button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.stage canvas,#touch-aim button{-webkit-tap-highlight-color:transparent}
+#course[data-touch]:focus{outline:none}
+#shot-speed:not([hidden])~#map-panel{pointer-events:none}
+#touch-aim,.touch-tip{display:none}
+@media(any-pointer:coarse){
+ #touch-aim{position:absolute;left:9px;bottom:9px;display:flex;gap:6px}
+ #touch-aim button{display:grid;place-items:center;width:46px;height:46px;padding:0;background:#183129ed;border:1px solid #8caa91;touch-action:none}
+ #touch-aim button:active{color:#172d28;background:var(--lime)}
+ .touch-tip{display:block;margin-top:5px}
+}
 canvas#course{display:block;width:100%;height:clamp(410px,70dvh,680px);touch-action:none;cursor:grab}
 canvas[data-aiming],canvas[data-orbiting]{cursor:grabbing}
 #shot-speed{position:absolute;z-index:6;box-shadow:0 3px 12px #10231a55}
@@ -314,7 +326,7 @@ dialog button{width:100%}
         <progress id="load-progress" value="0" max="4" aria-label="Course preparation"></progress>
         <span id="load-status">Loading terrain…</span>
       </div>
-      <canvas id="course" tabindex="0" aria-label="3D golf course. Pull down anywhere on the course, then swipe up and release quickly. Hold left click or Space during a shot for 3× speed. Right-drag to orbit. Scroll to zoom. Tap the left or right arrow to aim, or hold to turn faster."></canvas>
+      <canvas id="course" tabindex="0" aria-label="3D golf course. Pull down anywhere on the course, then swipe up and release quickly. Press and hold the course or hold Space during a shot for 3× speed. Right-drag to orbit. Scroll to zoom. Tap the left or right arrow to aim, or hold to turn faster."></canvas>
       <span id="shot-speed" hidden>Hold for 3× speed</span>
       <span id="pin-indicator" hidden aria-hidden="true"></span>
       <span id="aim-distance" hidden aria-hidden="true"><span id="aim-value"></span><span id="aim-max" hidden>MAX</span></span>
@@ -327,6 +339,14 @@ dialog button{width:100%}
       </div>
       <div id="alpine-views" class="stage-controls" hidden>
         <select id="alpine-camera" aria-label="Camera"><option value="follow">Follow</option><option value="angled">Elevated</option><option value="overhead">Full hole</option><option value="green-overhead">Green</option></select>
+      </div>
+      <div id="touch-aim" role="group" aria-label="Aim. Tap to adjust or hold to turn faster." hidden>
+        <button type="button" aria-label="Aim left" data-turn="-1">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <button type="button" aria-label="Aim right" data-turn="1">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
       </div>
       <div id="map-panel" data-state="compact" role="group" aria-label="Minimap">
         <div id="map-control" role="img" aria-label="Hole map">
@@ -353,7 +373,7 @@ dialog button{width:100%}
         <button id="view-scorecard" type="button">View scorecard</button>
         <button class="reset-score" type="button">Reset score</button>
       </div>
-      <p class="swing-instructions"><strong>How to hit</strong>Pull down for distance. Swipe straight up for a straight shot, up-left for a draw or up-right for a slice. Release quickly.</p>
+      <p class="swing-instructions"><strong>How to hit</strong>Pull down for distance. Swipe straight up for a straight shot, up-left for a draw or up-right for a slice. Release quickly.<span class="touch-tip">Tap the arrows to aim. Hold to turn faster.</span></p>
     </section><div class="panel-contours"><button id="green-contours" type="button" aria-pressed="false">Press V for green contours</button></div></div>
   </div>
 </div>
