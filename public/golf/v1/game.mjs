@@ -9,7 +9,7 @@ import { elevationColors } from './green-contours.mjs';
 import { loadRapier, makeGroundPhysics } from './ground-physics.mjs';
 import { golfAudio } from './sound.mjs';
 import { makeGolfer } from './golfer.mjs';
-import { createBag } from './bag.mjs?v=controls-1';
+import { createBag } from './bag.mjs?v=spread-1';
 import { clubPlay } from './club-play.mjs';
 import { makeGrass } from './grass.mjs';
 import { firstTreeHit, intersectTree, treeVelocity } from './tree-physics.mjs';
@@ -1006,6 +1006,7 @@ function updatePanel() {
     }
     if($('club').options[clubIndex].disabled)clubIndex=suggestedClub(hole,state.x,state.z);
   }
+  $('club-spread').hidden=phase!=='ready'||!clubPlay(lie,clubs[clubIndex],onTee(hole,state.x,state.z)).risky;
   $('lie-strength').textContent=lieAdjustment(lie,clubs[clubIndex])||'0%';
   $('club').value=String(clubIndex);
   lockShotControls(phase!=='ready'||Boolean(drag)||charging);

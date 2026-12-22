@@ -48,7 +48,7 @@ async function startRound(){
   const slow=setTimeout(()=>{
     if(!loading.hidden)document.getElementById('load-status').textContent='Still preparing the course…';
   },12000);
-  const game='./game.mjs?v=controls-2';
+  const game='./game.mjs?v=spread-1';
   const modules=[game,'./vendor/three.module.min.js','./vendor/three.core.min.js'];
   if(!options.has('ranked')&&options.get('physics')!=='classic')modules.push('./vendor/rapier-0.19.3.mjs');
   for(const file of modules){

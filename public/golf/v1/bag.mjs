@@ -76,6 +76,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
     hover(undefined);
     describe(index);
     model?.highlight(index);
+    $('bag-spread').hidden=!plays[index].risky;
     $('bag-use').textContent='Use '+clubs[index].name;
     draw();
   }

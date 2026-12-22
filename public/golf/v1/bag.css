@@ -41,7 +41,8 @@ body:has(#bag[open]){overflow:hidden}
 .bag-row button[aria-pressed=true]{background:var(--lime);color:#142e26;border-color:var(--lime)}
 .bag-row button[aria-disabled=true]{opacity:.48;cursor:not-allowed;background:#162e26;border-color:var(--line)}
 .bag-row button.risky:not([aria-pressed=true]){border-color:#d6a762;color:#ffdf9c}
-.bag-row button.risky small::before{content:"⚠ ";font-size:.9em}
+.bag-row button.risky[aria-pressed=true]{background:#ffcf85;border-color:#ffcf85;color:#30240f}
+.spread-note{color:#ffcf85;font-size:.8rem;line-height:1.4;text-wrap:balance}
 #bag-tee.at-tee{margin-top:18px}
 #bag-tee.at-tee:has([hidden])::after{
   content:"The putter plays from the ground.";
@@ -95,6 +96,8 @@ body:has(#bag[open]){overflow:hidden}
   .bag-row small{font-size:.69rem}
   #bag-tee.at-tee{margin-top:10px}
   .bag-footer{padding:8px}
+  #bag-spread{max-width:54%;font-size:.75rem}
+  #bag-spread:not([hidden])+#bag-use{min-width:max-content}
   #bag-use{flex:1;min-width:0;min-height:44px;padding:7px 9px;font-size:.82rem;line-height:1.2}
   #bag-use::after{margin-left:4px}
 }
