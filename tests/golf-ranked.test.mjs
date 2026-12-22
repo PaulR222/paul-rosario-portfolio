@@ -52,7 +52,7 @@ test('accounts, independent saves, out-of-order rounds and tied scores',async t=
     roundId:round.id,revision:round.revision,hole},expected);
   assert.notEqual(alpine.id,one.id);
   await alpineHit(one,1,409);
-  await alpineHit(alpine,2,409);
+  await alpineHit(alpine,10,409);
   await a({action:'start',course:'unknown'},400);
   await guest(null,400,'?board=0&course=unknown');
   const alpineBoard=()=>guest(null,200,'?board=0&course=alpine');
@@ -60,12 +60,24 @@ test('accounts, independent saves, out-of-order rounds and tied scores',async t=
   assert.deepEqual((await alpineBoard()).leaders,[]);
   assert.deepEqual((await a()).courses.alpine.round,partial);
   assert.deepEqual((await a()).courses.augusta.round,one);
-  const done=(await alpineHit(partial)).round;
-  assert.equal(done.total,4);
+  // Completed cards from the old single-hole course must not outrank nine holes.
+  await db.query(`insert into golf.rounds (course,player,status,total,card)
+    select 'alpine',id,'finished',4,$1 from golf.players where username='Ace'`,
+    [JSON.stringify({1:{completed:true,strokes:4}})]);
+  let done=(await alpineHit(partial)).round;
+  assert.equal(done.total,null);
+  assert.equal((await a()).courses.alpine.best,null);
+  assert.deepEqual((await alpineBoard()).leaders,[]);
+  for(let n=9;n>=2;n--){
+    done=(await alpineHit(done,n)).round;
+    assert.deepEqual((await alpineBoard()).leaders,[]);
+    done=(await alpineHit(done,n)).round;
+  }
+  assert.equal(done.total,36);
   assert.equal(done.status,'finished');
   assert.equal((await a()).courses.alpine.round,null);
-  assert.equal((await a()).courses.alpine.best,4);
-  assert.deepEqual((await alpineBoard()).leaders,[{rank:1,username:'Ace',total:4,score:4,scores:[4]}]);
+  assert.equal((await a()).courses.alpine.best,36);
+  assert.deepEqual((await alpineBoard()).leaders,[{rank:1,username:'Ace',total:36,score:36,scores:Array(9).fill(4)}]);
   assert.deepEqual((await board()).leaders,[]);
   assert.equal((await a()).best,null);
   const another=(await a(alpineStart)).round;
@@ -73,6 +85,7 @@ test('accounts, independent saves, out-of-order rounds and tied scores',async t=
   await a({action:'abandon',course:'alpine',roundId:another.id,revision:0});
   assert.deepEqual((await a()).round,one);
   assert.equal(one.card[18].strokes,1);
+  await db.query('delete from golf.limits');
   await hit(a,first,18,409);
   await hit(b,one,18,409);
   const restored=await phone({...credentials,action:'login'});
@@ -132,5 +145,5 @@ test('ranked Rapier simulates a drive and sinks a short putt without client scor
   const alpinePutt=await simulate(1,{x:cup[0],z:cup[1]+.035,strokes:3},
     {...input,label:'PT',power:.22,direction:-Math.PI/2},'alpine');
   assert.deepEqual(alpinePutt.entry,putt.entry);
-  assert.equal(await simulate(2,null,input,'alpine'),null);
+  assert.equal(await simulate(10,null,input,'alpine'),null);
 });

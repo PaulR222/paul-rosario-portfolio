@@ -25,7 +25,7 @@ if(startsRound(options)){
     document.getElementById(id).href=playUrl(id,1);
   }
   document.getElementById('courses').hidden=false;
-  const {lobby}=await import('./lobby.mjs?v=boards-1');
+  const {lobby}=await import('./lobby.mjs?v=nine-1');
   await lobby(options);
 }
 
@@ -37,7 +37,7 @@ async function startRound(){
   async function retry(reduced){
     const next=new URL(location.href);
     if(reduced)next.searchParams.set('quality','performance');
-    if(number)await import('./assets.mjs').then(m=>m.clearTerrain(number)).catch(()=>{});
+    if(number)await import('./assets.mjs').then(m=>m.clearTerrain(number,alpine?'alpine':'augusta')).catch(()=>{});
     location.assign(next);
   }
   document.getElementById('graphics-retry').onclick=()=>retry(false);
@@ -45,7 +45,7 @@ async function startRound(){
   const slow=setTimeout(()=>{
     if(!loading.hidden)document.getElementById('load-status').textContent='Still preparing the course…';
   },12000);
-  const game='./game.mjs?v=boards-1';
+  const game='./game.mjs?v=nine-1';
   const modules=[game,'./vendor/three.module.min.js','./vendor/three.core.min.js'];
   if(!ranked&&options.get('physics')!=='classic')modules.push('./vendor/rapier-0.19.3.mjs');
   for(const file of modules){

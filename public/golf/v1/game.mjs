@@ -96,7 +96,7 @@ const rapierReady=ranked||options.get('physics')==='classic'?null:loadRapier()
 const step=1/120;
 const labels={tee:'Tee box',fairway:'Fairway',firstCut:'First cut',rough:'Rough',tallRough:'Tall rough',green:'Green',sand:'Bunker',water:'Water'};
 const mapViews={
-  hole:{x:0,z:0,depth:hole.length+.8,upX:0,upZ:-1},
+  hole:{x:0,z:0,depth:Math.max(hole.length+.8,(hole.width+.6)*minimap.height/minimap.width),upX:0,upZ:-1},
   green:{x:hole.cup[0],z:hole.cup[1],depth:6.6,upX:0,upZ:-1},
 };
 for(const view of Object.values(mapViews))view.width=view.depth*minimap.width/minimap.height;
@@ -145,6 +145,7 @@ $('confirm-reset').addEventListener('click',()=>{
   suspendFrame();
   try{
     localStorage.removeItem(scorecardKey);
+    if(alpine)localStorage.removeItem('landing-spot-alpine-last-round');
     for(const {number} of courseHoles){
       localStorage.removeItem(bestKey(number));
     }
@@ -160,7 +161,7 @@ function showScorecard() {
     const entry=scorecard[number];
     return entry&&Number.isSafeInteger(entry.strokes)&&entry.strokes>0?entry:null;
   });
-  const cardColumns=alpine?courseHoles:[...frontNine,'Out',...backNine,'In','Total'];
+  const cardColumns=alpine?[...courseHoles,'Total']:[...frontNine,'Out',...backNine,'In','Total'];
   const totals={Out:frontNine,In:backNine,Total:courseHoles};
   const rows=[
     ['Hole',...cardColumns.map(column=>column.number??column)],
@@ -197,11 +198,20 @@ function showScorecard() {
     return row;
   }));
   const completed=entries.filter(e=>e?.completed).length;
-  $('scorecard-summary').textContent=practicePutting?'Practice shots are not saved.':alpine?
-    (completed?'Hole complete. Restart to play again.':'Your next shot resumes from the last saved lie.'):`${completed} of ${courseHoles.length} holes complete. Score total includes holes in progress. Restart hole clears that hole’s score.`;
+  $('scorecard-summary').textContent=practicePutting?'Practice shots are not saved.':`${completed} of ${courseHoles.length} holes complete. Score total includes holes in progress. Restart hole clears that hole’s score.`;
   const cardNext=$('card-next');
+  if(alpine){
+    const complete=completed===courseHoles.length;
+    $('card-courses').hidden=false;
+    $('card-courses').href=$('course-return').href;
+    if(!ranked){
+      $('new-round').hidden=!complete;
+      if(complete)$('scorecard-summary').textContent='Round complete · '+entries.reduce((sum,h)=>sum+h.strokes,0)+' strokes · Saved on this device';
+    }
+  }
   cardNext.hidden=phase!=='holed'||practicePutting||(finalHole&&!matchScores);
-  cardNext.textContent=finalHole?'Match results':'Next hole →';
+  cardNext.textContent=finalHole&&matchScores?'Match results':'Next hole →';
+  if(alpine)cardNext.hidden=phase!=='holed'||practicePutting||!nextOpenHole();
   if(ranked){
     const total=ranked.round.total;
     $('scorecard-summary').textContent=total?
@@ -934,22 +944,38 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']){
 }
 
 const finalHole=hole.number===(matchScores?frontNine:courseHoles).length;
+function nextOpenHole(){
+  const open=courseHoles.filter(h=>!scorecard[h.number]?.completed);
+  return open.find(h=>h.number>hole.number)??open[0];
+}
 function advanceRound(){
   if(phase!=='holed'||practicePutting)return;
+  if(alpine&&!ranked){
+    const next=nextOpenHole();
+    if(next)location.assign(roundUrl(options,{number:next.number}));
+    return;
+  }
   if(ranked){
-    const open=courseHoles.filter(h=>!scorecard[h.number]?.completed);
-    const next=open.find(h=>h.number>hole.number)??open[0];
+    const next=nextOpenHole();
     location.assign(next?playUrl(ranked.round.course,next.number,ranked.round.id):boardUrl(ranked.round.course));
     return;
   }
   if(finalHole){
     $('scorecard-dialog').close();
-    if(matchScores)showResults();
+    if(matchScores)showMatchResults();
     return;
   }
   location.assign(roundUrl(options,matchScores?{scores:[...matchScores,strokes]}:{number:hole.number+1}));
 }
-$('new-round').onclick=()=>location.assign(playUrl(ranked.round.course,1,'new'));
+$('new-round').onclick=()=>{
+  if(ranked)return location.assign(playUrl(ranked.round.course,1,'new'));
+  if(!alpine||nextOpenHole())return;
+  try{
+    localStorage.setItem('landing-spot-alpine-last-round',JSON.stringify(scorecard));
+    localStorage.removeItem(scorecardKey);
+  }catch{/* Storage is optional. */}
+  location.assign(roundUrl(options,{number:1}));
+};
 $('card-next').addEventListener('click',advanceRound);
 $('next').addEventListener('click',advanceRound);
 
@@ -1003,7 +1029,7 @@ function updateTee(index=clubIndex) {
 }
 
 function updatePanel() {
-  $('next').hidden=phase!=='holed'||practicePutting||(ranked?Boolean(ranked.round.total):finalHole);
+  $('next').hidden=phase!=='holed'||practicePutting||(ranked?Boolean(ranked.round.total):alpine?!nextOpenHole():finalHole);
   speedHint.hidden=phase!=='flight'&&phase!=='rolling';
   if(speedHint.hidden)resetSpeed();
   $('hole-label').textContent=courseName+' · Hole '+hole.number;
@@ -1089,7 +1115,7 @@ function restartHole({restore=false}={}) {
   snapCamera=cameraDirty=true;
   showBagNextFrame=phase==='ready';
   monitor?.mark(restore?'Initial hole setup':'Hole restart',start);
-  $('message').textContent=phase==='holed'?(alpine?'Hole complete. Restart to play again.':'Hole complete. View the scorecard or choose another hole.'):'Pull down on the course, then swipe up and release to hit.';
+  $('message').textContent=phase==='holed'?'Hole complete. View the scorecard or choose another hole.':'Pull down on the course, then swipe up and release to hit.';
 }
 
 function setPower(value) {
@@ -1346,8 +1372,13 @@ function finishHole() {
   }
   $('message').textContent=strokes===1?'Hole in one!':scoreText(strokes-hole.par)+' on this hole.';
   if(benchmarkMode)return;
-  if(alpine&&!ranked)showResults();
-  else showScorecard();
+  if(alpine&&!ranked){
+    try{
+      const key=bestKey(hole.number);
+      localStorage.setItem(key,String(Math.min(Number(localStorage.getItem(key))||strokes,strokes)));
+    }catch{/* Storage is optional. */}
+  }
+  showScorecard();
 }
 
 function checkHazard() {
@@ -1585,18 +1616,12 @@ canvas.addEventListener('blur',()=>{resetSpeed();if(charging)cancelAim();});
 
 function setupAlpineControls(){
   $('round').classList.add('alpine');
-  $('select-hole').closest('label').hidden=true;
   $('alpine-views').hidden=false;
-  $('scorecard-title').textContent=courseName+' · 1 hole';
+  $('scorecard-title').textContent=courseName+' · '+courseHoles.length+' holes';
   $('scorecard-dialog').querySelector('table').setAttribute('aria-label','Alpine Golf scorecard');
   $('reset-title').textContent='Reset Alpine Golf?';
-  $('reset-note').textContent='Clear the saved shot, score and best result for Alpine Golf on this device. Your Augusta scores will stay saved.';
+  $('reset-note').textContent='Clear all Alpine shots, scores and personal bests on this device. Your Augusta scores will stay saved.';
   $('confirm-reset').textContent='Reset Alpine Golf';
-  $('results-title').textContent='Alpine Golf · Hole complete';
-  const coursesLink=$('continue-match');
-  coursesLink.href=$('course-return').href;
-  coursesLink.textContent='Back to courses';
-  coursesLink.hidden=false;
   const light=$('alpine-light');
   light.hidden=false;
   light.onclick=()=>{
@@ -1853,43 +1878,29 @@ function scoreText(toPar) {
   return toPar===0?'Even par':Math.abs(toPar)+(toPar<0?' under par':' over par');
 }
 
-function showResults() {
-  if(matchScores){
-    const scores=[...matchScores,strokes];
-    const final=scores.length===frontNine.length;
-    $('results-title').textContent=final?'Match complete':'Hole '+hole.number+' complete';
-    $('total').textContent=matchSummary(scores)+' · '+scores.length+' of '+frontNine.length+' holes played';
-    $('best').hidden=true;
-    const rows=frontNine.map(({number,par},index)=>{
-      const result=scores[index];
-      const outcome=result===undefined?'—':result<par?'Won':result===par?'Halved':'Lost';
-      const row=document.createElement('tr');
-      for(const value of [number,par,result??'—',outcome]){
-        const cell=document.createElement('td');
-        cell.textContent=String(value);
-        row.append(cell);
-      }
-      return row;
-    });
-    $('match-scorecard').tBodies[0].replaceChildren(...rows);
-    $('match-scorecard').hidden=false;
-    $('continue-match').textContent=final?'Play another match':'Play hole '+(hole.number+1);
-    $('continue-match').href=roundUrl(options,{scores:final?[]:scores});
-    $('continue-match').hidden=false;
-    $('play-again').textContent='Close scorecard';
-    $('results').showModal();
-    return;
-  }
-  const noun=strokes===1?' stroke':' strokes';
-  $('total').textContent=strokes+noun+' · '+scoreText(strokes-hole.par);
-  let best=strokes;
-  try{
-    const key=bestKey(hole.number);
-    if(benchmarkMode)throw new Error('Benchmark storage disabled');
-    best=Math.min(Number(localStorage.getItem(key))||strokes,strokes);
-    localStorage.setItem(key,String(best));
-  }catch{ /* Browser storage is optional. */ }
-  $('best').textContent='Best on this device: '+best+(best===1?' stroke':' strokes');
+function showMatchResults() {
+  const scores=[...matchScores,strokes];
+  const final=scores.length===frontNine.length;
+  $('results-title').textContent=final?'Match complete':'Hole '+hole.number+' complete';
+  $('total').textContent=matchSummary(scores)+' · '+scores.length+' of '+frontNine.length+' holes played';
+  $('best').hidden=true;
+  const rows=frontNine.map(({number,par},index)=>{
+    const result=scores[index];
+    const outcome=result===undefined?'—':result<par?'Won':result===par?'Halved':'Lost';
+    const row=document.createElement('tr');
+    for(const value of [number,par,result??'—',outcome]){
+      const cell=document.createElement('td');
+      cell.textContent=String(value);
+      row.append(cell);
+    }
+    return row;
+  });
+  $('match-scorecard').tBodies[0].replaceChildren(...rows);
+  $('match-scorecard').hidden=false;
+  $('continue-match').textContent=final?'Play another match':'Play hole '+(hole.number+1);
+  $('continue-match').href=roundUrl(options,{scores:final?[]:scores});
+  $('continue-match').hidden=false;
+  $('play-again').textContent='Close scorecard';
   $('results').showModal();
 }
 
@@ -2200,6 +2211,7 @@ function frame(now, renderFrame=true, scheduleNext=true) {
     if(traveled>0&&traveled<.4)ballMesh.rotateOnWorldAxis(rollAxis.set(dz,0,-dx).normalize(),traveled/visibleBallRadius);
   }
   ballMesh.position.set(state.x,height+visibleBallRadius-ballRadius,state.z);
+  if(alpine&&hole.water)alpine.waterTime.value=time;
   if(alpine)ballSurface.emissive.setScalar(phase==='flight' ? .95 : .25);
   const traceRoll=swing?.club.group==='Irons'||swing?.club.label==='DR';
   if(phase==='flight'||(phase==='rolling'&&traceRoll)){
@@ -2259,8 +2271,10 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   if(!$('course-loading').hidden){
     progress(4,'Ready');
     $('course-loading').hidden=true;
-    if(!alpine&&!debugPerformance&&!practicePutting)warmNext(hole.number);
+    if(!debugPerformance&&!practicePutting)warmNext(hole.number,hole.course);
     if(!benchmarkMode)planner.preload();
+    // A returning guest with a full card needs the replay action, not a closed cup.
+    if(alpine&&!ranked&&phase==='holed'&&!nextOpenHole())showScorecard();
   }
   if(showBagNextFrame){
     showBagNextFrame=false;

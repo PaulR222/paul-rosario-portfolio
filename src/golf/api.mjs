@@ -60,8 +60,10 @@ async function account(db,player,course='augusta'){
   if(!player)return {username:null};
   const states=Object.fromEntries(Object.keys(courses).map(id=>[id,{round:null,best:null}]));
   const active=await db.query(`select ${rounds} from golf.rounds where player=$1 and status='playing'`,[player.id]);
+  // Retain retired one-hole scorecards in storage without ranking them against nine.
   const best=await db.query(`select course,min(total) as score from golf.rounds
-    where player=$1 and status='finished' group by course`,[player.id]);
+    where player=$1 and status='finished'
+      and (course!='alpine' or card->($2::text)->>'completed'='true') group by course`,[player.id,String(courses.alpine.holes.length)]);
   for(const round of active.rows)states[round.course].round=round;
   for(const row of best.rows)states[row.course].best=row.score;
   return {username:player.username,courses:states,...states[course]};
@@ -75,14 +77,14 @@ async function board(db,course,hole,offset,player){
   const {rows}=await db.query(`with candidates as (
     select player,card,total,updated,case when $1::int=0 then total
       else (card->($1::int)::text->>'strokes')::int end score
-    from golf.rounds where course=$4 and status='finished'
+    from golf.rounds where course=$4 and status='finished' and card->($5::text)->>'completed'='true'
   ), best as (
     select distinct on (player) * from candidates order by player,score,updated
   ), ranked as (
     select username,score,total,card,rank() over(order by score)::int as place,
       row_number() over(order by score,username) as rownum,
       player=$3::uuid as mine from best join golf.players on id=player
-  ) select * from ranked where (rownum>$2::int and rownum<=$2::int+26) or mine order by rownum`,[hole,offset,player?.id??null,course]);
+  ) select * from ranked where (rownum>$2::int and rownum<=$2::int+26) or mine order by rownum`,[hole,offset,player?.id??null,course,String(courseHoles.length)]);
   const format=r=>({username:r.username,rank:r.place,score:r.score,total:r.total,
     scores:courseHoles.map(h=>r.card[h.number].strokes)});
   const own=rows.find(r=>r.mine);

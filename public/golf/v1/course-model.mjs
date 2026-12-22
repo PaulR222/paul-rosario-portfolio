@@ -1,5 +1,5 @@
 import {clubConditions,clubPlay} from './club-play.mjs';
-import { courseHoles } from './front-nine.mjs';
+import { courses } from './front-nine.mjs';
 
 export const yardsPerUnit = 14;
 export const metresPerUnit = yardsPerUnit*.9144;
@@ -88,7 +88,7 @@ export function yardsToGreen(hole,x,z) {
   return Math.sqrt(nearestSquared)*yardsPerUnit;
 }
 
-export function createHole(number,data,heights,lies) {
+export function createHole(number,data,heights,lies,course='augusta') {
   if(heights.length!==data.elevationWidth*data.elevationHeight||lies.length!==data.maskWidth*data.maskHeight)
     throw Error('Incomplete terrain for hole '+number);
   const greenCellWidth=data.width/data.maskWidth;
@@ -109,7 +109,7 @@ export function createHole(number,data,heights,lies) {
 
   const hole={
     lies,greenCells,greenBoundary,greenCellWidth,greenCellDepth,
-    ...data,...courseHoles[number-1],wind:[0,0],
+    ...data,course,wind:courses[course].wind,...courses[course].holes[number-1],
     distance:Math.hypot(data.tee[0]-data.cup[0],data.tee[1]-data.cup[1]),
   };
   function sampleHeight(hole,x,z) {
@@ -135,7 +135,7 @@ export function createHole(number,data,heights,lies) {
       return blend(level,height,t*t*(3-2*t));
     };
   }
-  const levelTee=hole.number===15?firethornTee():null;
+  const levelTee=course==='augusta'&&hole.number===15?firethornTee():null;
 
   // Ground contact uses the same triangles as the rendered terrain.
   const terrainVertices=new Float32Array(heights.length);

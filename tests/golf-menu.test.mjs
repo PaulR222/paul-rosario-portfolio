@@ -25,20 +25,30 @@ test('hole changes, matches, putting practice and diagnostics bypass course sele
   }
 });
 
-test('Alpine always plays one hole with its own saves and no match',async()=>{
+test('Alpine has nine holes with independent saves and terrain',async()=>{
   const {alpineHoles,isAlpine,courseScores}=await import('../public/golf/v1/front-nine.mjs');
   const alpine=new URLSearchParams('course=alpine&quality=high&physics=classic');
   const augusta=new URLSearchParams('hole=1');
   assert.equal(startsRound(alpine),true);
   assert.equal(isAlpine(augusta),false);
-  assert.equal(alpineHoles.length,1);
+  assert.equal(alpineHoles.length,9);
+  assert.equal(alpineHoles.reduce((n,h)=>n+h.par,0),36);
+  assert.equal(alpineHoles.reduce((n,h)=>n+h.yards,0),3532);
   assert.equal(courseHoles.length,18);
-  assert.deepEqual(alpineHoles[0],courseHoles[0]);
-  for(const extra of ['&mode=match&scores=5,6','&hole=2','&hole=18','&ranked=1&leaders=1&resume=1']){
+  const {terrainUrl}=await import('../public/golf/v1/assets.mjs');
+  assert.equal(terrainUrl(1,'layout.json','alpine').href,terrainUrl(1,'layout.json').href);
+  assert.ok(terrainUrl(7,'layout.json','alpine').pathname.endsWith('alpine/terrain/hole-7-layout.json'));
+  assert.ok(terrainUrl(7,'layout.json').pathname.endsWith('terrain/pampas-layout.json'));
+  assert.equal(courseScores(alpine).bestKey(1),'landing-spot-alpine-best-1');
+  for(const {number} of alpineHoles){
+    const next=new URLSearchParams(roundUrl(alpine,{number}));
+    assert.deepEqual(readRound(next),{number,scores:null});
+  }
+  for(const extra of ['&mode=match&scores=5,6','&hole=10','&hole=18','&ranked=1&leaders=1&resume=1']){
     const current=new URLSearchParams(alpine.toString()+extra);
     assert.deepEqual(readRound(current),{number:1,scores:null});
     const next=new URLSearchParams(roundUrl(current,{number:2,scores:[5]}));
-    assert.equal(next.toString(),'course=alpine&quality=high&physics=classic&hole=1');
+    assert.equal(next.toString(),'course=alpine&quality=high&physics=classic&hole=2');
   }
   assert.notEqual(courseScores(alpine).key,courseScores(augusta).key);
   for(const {number} of courseHoles){

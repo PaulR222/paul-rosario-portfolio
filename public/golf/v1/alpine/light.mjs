@@ -5,7 +5,9 @@ import * as T from '../vendor/three.module.min.js'
 export const golden={value:1}
 const key=new T.DirectionalLight()
 const bounce=new T.HemisphereLight()
-export function installLight(scene){
+let coverage=1;
+export function installLight(scene,hole){
+  coverage=hole?Math.max(1,hole.length/37.34,hole.width/15):1;
   key.castShadow=true
   key.shadow.mapSize.set(2048,2048)
   scene.add(key,bounce)
@@ -15,6 +17,7 @@ export function installLight(scene){
 export function setLight(scene,on){
   golden.value=+on
   key.position.set(...(on?[18,8.9,-17.45]:[-19,14,-7]))
+  key.position.multiplyScalar(coverage)
   key.color.set(on?'#ffe6b0':'#ffedbc')
   key.intensity=on?5.6:2.28
   bounce.color.set(on?'#bfdcfd':'#e4effd')
@@ -22,7 +25,7 @@ export function setLight(scene,on){
   bounce.intensity=on?1.04:1.39
   scene.fog.color.set(on?'#c4cbbf':'#a9bfb2')
   const w=on?19.2:22,h=on?9.2:25
-  Object.assign(key.shadow.camera,{left:-w,right:w,top:h,bottom:-h,near:.1,far:66})
+  Object.assign(key.shadow.camera,{left:-w*coverage,right:w*coverage,top:h*coverage,bottom:-h*coverage,near:.1,far:66*coverage})
   key.shadow.camera.updateProjectionMatrix()
   key.shadow.normalBias=on?.002:.0035
   key.shadow.bias=on?-.000085:-.00018

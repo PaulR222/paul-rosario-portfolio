@@ -53,14 +53,10 @@
 .alpine-card .course-location{color:#ffde9d}
 .alpine-card .course-action{background:#ffe1a2}
 .coast{grid-column:1/-1;min-height:clamp(84px,12dvh,128px)}
-#round.alpine .round-picker{grid-template-columns:1fr;flex-basis:155px;max-width:210px}
 #alpine-light{display:inline-flex;align-items:center;gap:7px;justify-content:center;min-width:124px}
 #alpine-light[aria-pressed=true]{background:#393c2a;color:#ffe2a3;border-color:#82704c}
 #round.alpine #shot-speed{top:55px}
 #alpine-views select{width:auto;min-width:97px;padding-right:26px}
-body:has(#round.alpine) #scorecard-dialog{max-width:402px}
-body:has(#round.alpine) .scorecard-table{min-width:0}
-body:has(#round.alpine) .scorecard-table th:first-child{text-align:left}
 @media(max-width:720px){.course-list ul{grid-template-columns:1fr}.alpine-card::before{background-position:center 62%}}
 
 #course-return{gap:6px}
@@ -77,7 +73,6 @@ body:has(#round.alpine) .scorecard-table th:first-child{text-align:left}
 }
 @media(max-width:720px){
   #round.alpine .round-controls,#round.alpine header{gap:5px}
-  #round.alpine .round-picker{flex-basis:110px}
   #round.alpine header button{padding-inline:7px}
   .round-picker{max-width:none;flex-basis:240px}
   .round-picker select{min-height:40px}
@@ -116,4 +111,30 @@ body:has(#round.alpine) .scorecard-table th:first-child{text-align:left}
   .playable::before,.course-action svg{transition:transform .35s ease-out}
   .playable:hover::before{transform:scale(1.025)}
   .playable:hover svg{transform:translateX(4px)}
+}
+
+#round.alpine .round-picker{max-width:470px}
+#card-courses{align-self:stretch}
+@media(max-width:1010px){
+  #round.alpine .round-picker{flex-basis:260px;grid-template-columns:minmax(0,1fr) 116px}
+  #round.alpine .round-picker label{flex-direction:column;align-items:stretch;gap:3px}
+  #round.alpine .round-controls{align-items:flex-end}
+}
+@media(max-width:720px){
+  #round.alpine .round-picker{max-width:none;flex-basis:calc(100% - 55px)}
+  #round.alpine #alpine-light{min-width:0;padding-inline:8px}
+  #round.alpine header button{padding-inline:5px}
+}
+@media(max-width:390px){
+  #round.alpine header button,#alpine-light{font-size:.72rem}
+  #round.alpine #alpine-light{gap:4px;padding-inline:5px}
+  #card-courses{font-size:.75rem;padding:6px}
+}
+@media(min-width:851px) and (max-width:1010px){
+  #round.alpine .round-picker select{font-size:.79rem;padding-inline:7px 22px;background-position:right 5px center}
+}
+@media(max-width:355px){
+  #round.alpine #alpine-light svg,#round.alpine #open-bag svg{display:none}
+  #round.alpine .round-picker{grid-template-columns:minmax(0,1fr) 106px}
+  #round.alpine .round-picker select{font-size:.73rem}
 }

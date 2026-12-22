@@ -1,6 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {courses} from '../../public/golf/v1/front-nine.mjs';
+import {courses,terrainPrefix} from '../../public/golf/v1/front-nine.mjs';
 import {alpineTrees} from '../../public/golf/v1/alpine/collisions.mjs';
 import {decodePine,pineNames} from '../../public/golf/v1/alpine/trees.mjs';
 import * as THREE from '../../public/golf/v1/vendor/three.module.min.js';
@@ -14,11 +14,10 @@ let engine;
 const worlds=new Map();
 
 async function loadHole(number,course){
-  const prefix=number===7?'pampas':'hole-'+number;
-  const asset=name=>readFile(join(process.cwd(),'public/golf/v1/terrain',prefix+'-'+name));
+  const prefix=terrainPrefix(course,number);
+  const asset=name=>readFile(join(process.cwd(),'public/golf/v1',prefix+'-'+name));
   const [layout,heights,lies]=await Promise.all([asset('layout.json'),asset('heights.bin'),asset('lies.bin')]);
-  const hole=createHole(number,JSON.parse(layout),new Float32Array(heights.buffer,heights.byteOffset,heights.length/4),lies);
-  hole.wind=courses[course].wind;
+  const hole=createHole(number,JSON.parse(layout),new Float32Array(heights.buffer,heights.byteOffset,heights.length/4),lies,course);
   if(course==='alpine'){
     const models=await Promise.all(pineNames.map(async name=>{
       const data=await readFile(join(process.cwd(),'public/golf/v1/alpine/assets',name+'-Far.glb'));

@@ -195,8 +195,8 @@ dialog button{width:100%}
 #scorecard-body .score-row>.current-hole{background:#ffdb87;box-shadow:inset 0 0 0 1px #fff0c1}
 </style>
 <link rel="stylesheet" href="/golf/v1/bag.css?v=spread-1">
-<link rel="stylesheet" href="/golf/v1/courses.css?v=boards-1">
-<link rel="stylesheet" href="/golf/v1/ranked.css?v=boards-1">
+<link rel="stylesheet" href="/golf/v1/courses.css?v=nine-1">
+<link rel="stylesheet" href="/golf/v1/ranked.css?v=nine-1">
 </head>
 <body>
 <div class="golf-menu">
@@ -407,6 +407,7 @@ dialog button{width:100%}
   <form method="dialog" class="card-actions">
     <button type="button" class="reset-score">Reset score</button>
     <button type="submit" autofocus>Close</button>
+    <a id="card-courses" class="round-link" href="/golf" hidden>Courses</a>
     <button type="button" id="new-round" hidden>Play again</button>
     <button type="button" id="card-next" class="primary" hidden>Next hole →</button>
   </form>
@@ -430,6 +431,6 @@ dialog button{width:100%}
   <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
 </dialog>
 <script defer src="/site-nav.js"></script>
-<script type="module" src="/golf/v1/bootstrap.mjs?v=boards-1"></script>
+<script type="module" src="/golf/v1/bootstrap.mjs?v=nine-1"></script>
 </body>
 </html>

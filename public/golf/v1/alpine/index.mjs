@@ -1,3 +1,5 @@
+import {waterMask,waterLight} from './water.mjs';
+export {waterTime} from './water.mjs';
 import * as THREE from '../vendor/three.module.min.js';
 import {ground,hole,metresPerUnit,greenProfile} from '../course.mjs';
 import {elevationColors} from '../green-contours.mjs';
@@ -17,13 +19,14 @@ export function setup(scene,golfer,ballSurface){
       #include <opaque_fragment>
     `)
   };
-  return installLight(scene);
+  return installLight(scene,hole);
 }
 
 export async function makeGroundMaterial(contourOverlay) {
   const greenTerrain=greenProfile(hole);
   await loadLandscape()
   const [a,b,color,normal]=turfMaps()
+  const shore=hole.water?waterMask(hole):null;
   const groundMaterial=new THREE.MeshStandardMaterial({roughness:.91,map:a})
   groundMaterial.onBeforeCompile=shader=>{
     shader.uniforms.playerContact=playerContact;
@@ -118,7 +121,8 @@ export async function makeGroundMaterial(contourOverlay) {
       }
       #include <opaque_fragment>
     `);
-    groundLight(shader,hole)
+    groundLight(shader,hole);
+    if(shore)waterLight(shader,shore);
   };
   return groundMaterial;
 }

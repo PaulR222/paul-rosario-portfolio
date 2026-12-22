@@ -11,7 +11,7 @@ function lastCommitTime(): string {
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  outputFileTracingIncludes: { "/api/golf": ["./public/golf/v1/terrain/*.bin", "./public/golf/v1/terrain/*layout.json", "./public/golf/v1/alpine/assets/*-Far.glb"] },
+  outputFileTracingIncludes: { "/api/golf": ["./public/golf/v1/terrain/*.bin", "./public/golf/v1/terrain/*layout.json", "./public/golf/v1/alpine/assets/*-Far.glb", "./public/golf/v1/alpine/terrain/*"] },
   env: { NEXT_PUBLIC_SITE_UPDATED_AT: lastCommitTime() },
   async headers() {
     return [

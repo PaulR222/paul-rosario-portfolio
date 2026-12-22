@@ -1,3 +1,6 @@
+import {alpineHoles} from './alpine/holes.mjs';
+export {alpineHoles};
+
 export const frontNine = [
   {number:1,name:'Tea Olive',par:4,yards:445},
   {number:2,name:'Pink Dogwood',par:5,yards:585},
@@ -24,16 +27,19 @@ export const backNine = [
 
 export const courseHoles = [...frontNine,...backNine];
 
-// Alpine is a separate one-hole course using the first terrain export.
-export const alpineHoles=[{...frontNine[0]}];
 export const courses={
   augusta:{name:'Augusta National',holes:courseHoles,wind:[0,0]},
-  alpine:{name:'Alpine Golf',holes:alpineHoles,wind:[.8,-.6]},
+  alpine:{name:'Alpine Golf',holes:alpineHoles},
 };
+export function terrainPrefix(course,number){
+  if(course==='alpine')return alpineHoles[number-1].terrain;
+  return 'terrain/'+(number===7?'pampas':'hole-'+number);
+}
+function alpineNumber(n){return alpineHoles.some(h=>h.number===n)?n:1;}
 export function isAlpine(options){return options.get('course')==='alpine';}
 export function courseScores(options){
   if(isAlpine(options))return {
-    key:'landing-spot-alpine-scorecard-v1',bestKey:()=> 'landing-spot-alpine-best-1',
+    key:'landing-spot-alpine-scorecard-v1',bestKey:number=>'landing-spot-alpine-best-'+number,
   };
   return {
     key:'landing-spot-front-nine-scorecard-v1',
@@ -47,7 +53,7 @@ export function startsRound(options) {
 }
 
 export function readRound(options) {
-  if(isAlpine(options))return {number:1,scores:null};
+  if(isAlpine(options))return {number:alpineNumber(Number(options.get('hole'))),scores:null};
   if(options.get('mode')==='match'&&options.get('practice')!=='putting'){
     const recorded=(options.get('scores')??'').split(',').filter(Boolean).map(Number);
     const scores=[];
@@ -66,7 +72,7 @@ export function roundUrl(options,{number,scores}) {
   next.delete('practice');
   if(isAlpine(options)){
     for(const key of ['mode','scores','leaders','resume','ranked','round'])next.delete(key);
-    next.set('hole','1');
+    next.set('hole',String(alpineNumber(number)));
     return '?'+next.toString();
   }
   if(scores){

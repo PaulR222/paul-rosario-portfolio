@@ -1,8 +1,12 @@
+import {courses,terrainPrefix} from './front-nine.mjs';
 // Bump when replacing any terrain export. Only immutable course files belong here.
 const version='landing-terrain-v1';
-const files=['layout.json','heights.bin','lies.bin','aerial.webp'];
-export function terrainUrl(number,file){
-  return new URL('./terrain/'+(number===7?'pampas':'hole-'+number)+'-'+file,import.meta.url);
+const terrain=['layout.json','heights.bin','lies.bin'];
+const files=course=>course==='alpine'?terrain:[...terrain,'aerial.webp'];
+export function terrainUrl(number,file,course='augusta'){
+  const url=new URL('./'+terrainPrefix(course,number)+'-'+file,import.meta.url);
+  if(course==='alpine'&&number>1)url.search='v=alpine-nine-2';
+  return url;
 }
 let store;
 async function storage(){
@@ -27,18 +31,18 @@ export async function terrainFile(url,background=false){
     }
   }
 }
-export async function clearTerrain(number){
+export async function clearTerrain(number,course='augusta'){
   const cache=await storage();
-  if(cache)await Promise.allSettled(files.map(file=>cache.delete(terrainUrl(number,file))));
+  if(cache)await Promise.allSettled(files(course).map(file=>cache.delete(terrainUrl(number,file,course))));
 }
-export function warmNext(number){
+export function warmNext(number,course='augusta'){
   const connection=navigator.connection;
-  if(number>=18||connection?.saveData||/2g|3g/.test(connection?.effectiveType))return;
+  if(number>=courses[course].holes.length||connection?.saveData||/2g|3g/.test(connection?.effectiveType))return;
   const warm=async()=>{
     if(!await storage())return;
-    for(const file of files){
+    for(const file of files(course)){
       if(document.hidden||!navigator.onLine)return;
-      try{await terrainFile(terrainUrl(number+1,file),true);}catch{return;}
+      try{await terrainFile(terrainUrl(number+1,file,course),true);}catch{return;}
     }
   };
   if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:8000});
