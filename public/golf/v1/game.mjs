@@ -875,6 +875,7 @@ function formatShotDistance(yards) {
 
 const mapPanel=$('map-panel');
 const touchAim=$('touch-aim');
+const stageControls=canvas.parentElement.querySelector('.stage-controls');
 function updatePinIndicator(distance) {
   pinIndicator.hidden=phase==='holed';
   if(pinIndicator.hidden)return;
@@ -894,7 +895,11 @@ function updatePinIndicator(distance) {
   }
   // Reserve room for the widest label, wind, playback controls and minimap.
   const left=clamp(x,42,w-42);
-  const minY=left<116||(!speedHint.hidden&&left>w-188)?82:38;
+  let minY=left<116?82:38;
+  if(stageControls.offsetWidth&&left+42>stageControls.offsetLeft){
+    minY=Math.max(minY,stageControls.offsetTop+stageControls.offsetHeight+36);
+  }
+  if(!speedHint.hidden&&left>w-188)minY=Math.max(minY,speedHint.offsetTop+speedHint.offsetHeight+42);
   let maxY=left+42>mapPanel.offsetLeft?mapPanel.offsetTop-6:h-8;
   if(left-42<touchAim.offsetLeft+touchAim.offsetWidth&&touchAim.offsetHeight){
     maxY=Math.min(maxY,touchAim.offsetTop-6);
@@ -1653,7 +1658,7 @@ canvas.addEventListener('blur',()=>{
 
 function setupAlpineControls(){
   $('round').classList.add('alpine');
-  $('alpine-views').hidden=false;
+  $('alpine-camera').hidden=false;
   $('scorecard-title').textContent=courseName+' · '+courseHoles.length+' holes';
   $('scorecard-dialog').querySelector('table').setAttribute('aria-label','Alpine Golf scorecard');
   $('reset-title').textContent='Reset Alpine Golf?';
@@ -1799,11 +1804,13 @@ function view(dt) {
     const putting=usingPutter&&surface(hole,state.x,state.z)==='green';
     const tracking=!putting&&(phase==='flight'||phase==='rolling'||phase==='sinking');
     const headingX=Math.cos(viewHeading+orbitYaw),headingZ=Math.sin(viewHeading+orbitYaw);
-    const back=(tracking?1.65:putting?.26:.40)*cameraZoom;
-    const ahead=(tracking?.82:putting?.24:.54)*Math.sqrt(cameraZoom);
+    // Leave room for the golfer beside the ball on tall phone screens.
+    const zoom=cameraZoom*(tracking?1:Math.max(1,(putting?.78:.60)/aspect));
+    const back=(tracking?1.65:putting?.26:.40)*zoom;
+    const ahead=(tracking?.82:putting?.24:.54)*Math.sqrt(zoom);
     const cameraX=state.x-headingX*back;
     const cameraZ=state.z-headingZ*back;
-    const eyeHeight=(tracking?.65:putting ? .135 : alpine ? .19 : .21)*cameraZoom;
+    const eyeHeight=(tracking?.65:putting ? .135 : alpine ? .19 : .21)*zoom;
     // Keep the same height at every bearing, even if one side of the ball is uphill.
     const floorKey=[state.x,state.z,back].join('/');
     if(orbitFloorKey!==floorKey){

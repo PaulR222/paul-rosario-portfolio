@@ -12,6 +12,10 @@ if(startsRound(options)){
     if(options.has(key))preferences.set(key,options.get(key));
   }
   document.getElementById('course-return').href=location.pathname+(preferences.size?'?'+preferences:'');
+  // A signed-in player may resume a different hole after the account check.
+  // Show only the selected course until the final hole number is known.
+  document.getElementById('load-hole').textContent=course.name;
+  setupMobileView();
   document.getElementById('round').hidden=false;
   try{
     if(await loadRound(options)!==false)await startRound();
@@ -27,6 +31,29 @@ if(startsRound(options)){
   document.getElementById('courses').hidden=false;
   const {lobby}=await import('./lobby.mjs?v=nine-1');
   await lobby(options);
+}
+
+function setupMobileView(){
+  const mobile=matchMedia('(max-width: 720px), (pointer: coarse) and (max-width: 1024px)');
+  const round=document.getElementById('round');
+  const toggle=document.getElementById('mobile-view');
+  const label=toggle.querySelector('span');
+  function setView(full){
+    round.classList.toggle('course-only',full);
+    toggle.setAttribute('aria-expanded',String(!full));
+    label.textContent=full?'Controls':'Full screen';
+  }
+  function syncLayout(){
+    round.classList.toggle('mobile-layout',mobile.matches);
+    toggle.hidden=!mobile.matches;
+    setView(mobile.matches);
+  }
+  syncLayout();
+  mobile.addEventListener('change',syncLayout);
+  toggle.addEventListener('click',()=>{
+    setView(!round.classList.contains('course-only'));
+    window.scrollTo(0,0);
+  });
 }
 
 async function startRound(){
@@ -45,7 +72,7 @@ async function startRound(){
   const slow=setTimeout(()=>{
     if(!loading.hidden)document.getElementById('load-status').textContent='Still preparing the course…';
   },12000);
-  const game='./game.mjs?v=nine-1';
+  const game='./game.mjs?v=mobile-view-1';
   const modules=[game,'./vendor/three.module.min.js','./vendor/three.core.min.js'];
   if(!ranked&&options.get('physics')!=='classic')modules.push('./vendor/rapier-0.19.3.mjs');
   for(const file of modules){

@@ -175,9 +175,9 @@ dialog button{width:100%}
  .panel{padding:12px}
  #expand-course{display:grid;place-items:center;padding:8px}
  #expand-course[aria-expanded="false"] svg{transform:scaleX(-1)}
- .game.expanded{grid-template-columns:1fr}
- .game.expanded .sidebar{display:none}
- .game.expanded .stage[data-late]::after{content:attr(data-late);position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#183129ed;padding:7px 12px;border-radius:6px;font-size:.82rem;pointer-events:none}
+ #round:not(.mobile-layout) .game.expanded{grid-template-columns:1fr}
+ #round:not(.mobile-layout) .game.expanded .sidebar{display:none}
+ #round:not(.mobile-layout) .game.expanded .stage[data-late]::after{content:attr(data-late);position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#183129ed;padding:7px 12px;border-radius:6px;font-size:.82rem;pointer-events:none}
 }
 @media(min-width:721px) and (max-width:900px){
  header{gap:5px}
@@ -207,7 +207,7 @@ dialog button{width:100%}
 #scorecard-body .score-row>.current-hole{background:#ffdb87;box-shadow:inset 0 0 0 1px #fff0c1}
 </style>
 <link rel="stylesheet" href="/golf/v1/bag.css?v=spread-1">
-<link rel="stylesheet" href="/golf/v1/courses.css?v=nine-1">
+<link rel="stylesheet" href="/golf/v1/courses.css?v=mobile-view-1">
 <link rel="stylesheet" href="/golf/v1/ranked.css?v=nine-1">
 </head>
 <body>
@@ -292,7 +292,7 @@ dialog button{width:100%}
 </dialog>
 <main id="round" hidden>
 <div class="play-area">
-  <div class="round-controls">
+  <div id="round-controls" class="round-controls">
     <a id="course-return" class="round-link" href="/golf" aria-label="Back to courses" title="Back to courses">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
       <span>Courses</span>
@@ -322,7 +322,7 @@ dialog button{width:100%}
   <div class="game">
     <div class="stage">
       <div id="course-loading" role="status">
-        <small>THE LANDING SPOT</small><strong id="load-hole">Augusta National</strong>
+        <small>THE LANDING SPOT</small><strong id="load-hole"></strong>
         <progress id="load-progress" value="0" max="4" aria-label="Course preparation"></progress>
         <span id="load-status">Loading terrain…</span>
       </div>
@@ -337,8 +337,15 @@ dialog button{width:100%}
         <span class="wind-arrow" id="course-wind-direction" aria-hidden="true"></span>
         <span><span class="course-wind-label">Wind</span><strong id="course-wind-value"></strong></span>
       </div>
-      <div id="alpine-views" class="stage-controls" hidden>
-        <select id="alpine-camera" aria-label="Camera"><option value="follow">Follow</option><option value="angled">Elevated</option><option value="overhead">Full hole</option><option value="green-overhead">Green</option></select>
+      <div class="stage-controls">
+        <select id="alpine-camera" hidden aria-label="Camera"><option value="follow">Follow</option><option value="angled">Elevated</option><option value="overhead">Full hole</option><option value="green-overhead">Green</option></select>
+        <button id="mobile-view" type="button" aria-controls="round-controls shot-panel" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path class="shrink" d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/>
+            <path class="grow" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
+          </svg>
+          <span></span>
+        </button>
       </div>
       <div id="touch-aim" role="group" aria-label="Aim. Tap to adjust or hold to turn faster." hidden>
         <button type="button" aria-label="Aim left" data-turn="-1">
@@ -451,6 +458,6 @@ dialog button{width:100%}
   <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
 </dialog>
 <script defer src="/site-nav.js"></script>
-<script type="module" src="/golf/v1/bootstrap.mjs?v=nine-1"></script>
+<script type="module" src="/golf/v1/bootstrap.mjs?v=mobile-view-1"></script>
 </body>
 </html>
