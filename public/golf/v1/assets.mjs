@@ -5,7 +5,7 @@ const terrain=['layout.json','heights.bin','lies.bin'];
 const files=course=>course==='alpine'?terrain:[...terrain,'aerial.webp'];
 export function terrainUrl(number,file,course='augusta'){
   const url=new URL('./'+terrainPrefix(course,number)+'-'+file,import.meta.url);
-  if(course==='alpine'&&number>1)url.search='v=alpine-nine-2';
+  if(course==='alpine'&&number>1)url.search=number===9&&file==='lies.bin'?'v=alpenglow-3':'v=alpine-nine-2';
   return url;
 }
 let store;

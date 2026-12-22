@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {alpineHoles} from '../public/golf/v1/alpine/holes.mjs';
+import {surface,yardsPerUnit} from '../public/golf/v1/course-model.mjs';
 import {validate} from '../scripts/alpine/validate.mjs';
 import {simulate} from '../src/golf/simulate.mjs';
 
@@ -9,6 +10,13 @@ test('Alpine terrain, trees, hazards and landing zones agree with the nine-hole 
   for(const entry of alpineHoles){
     const hole=await validate(entry);
     if(hole.water)wet.push(entry.number);
+    if(entry.id==='alpenglow'){
+      // The two fairways should merge around the grove, without a tall-rough strip.
+      for(let yard=180;yard<=268;yard++){
+        const z=hole.tee[1]+(hole.cup[1]-hole.tee[1])*yard/entry.yards;
+        for(let x=-9;x<=9;x++)assert.notEqual(surface(hole,x/yardsPerUnit,z),'tallRough');
+      }
+    }
     if(entry.id==='quarry')assert.equal(hole.bunkers.length,15);
   }
   assert.deepEqual(wet,[4,6,7,9]);

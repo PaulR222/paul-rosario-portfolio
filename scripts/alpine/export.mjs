@@ -80,7 +80,6 @@ function generate({id,yards}){
       let y=base+.48*sin(x*.099+d*.025)+.36*cos(d*.086-x*.074)
         +smooth((lateral-4)/55)*(6+3*sin(d*.045)+2*cos(x*.1+d*.018));
       if(spec.rollers)y+=spec.rollers*(.69*sin(x*.08+d*.055)+.31*cos(d*.12-x*.047));
-      if(fork&&abs(x)<10&&d>180&&d<268)lie=4;
       const slope=((x-gx)*green[3]+(d-yards)*green[4])*.01;
       const plateau=elevation.at(-1)[1]+slope+.055*sin((x-gx)*.26)*sin((d-yards)*.17);
       y=lerp(plateau,y,smooth((pin-1)/23));
