@@ -6,6 +6,7 @@ export const metresPerUnit = yardsPerUnit*.9144;
 
 const surfaces=['tee','fairway','firstCut','rough','tallRough','green','sand','water'];
 const greenCode=surfaces.indexOf('green');
+const sandCode=surfaces.indexOf('sand');
 // Club name, abbreviation, full carry (yards), flight time, loft, typical launch angle, and rollout speed.
 const clubGroups = [
   ['Driver and woods', [
@@ -60,20 +61,77 @@ export function fairwayX(hole,z) {
   return hole.cup[0];
 }
 
+// Augusta paints the bunker outlines directly, while the exported lie grid
+// has half-metre cells. Index only nearby edges for each row of the grid.
+// Count contact right on the line, allowing about one displayed ball radius
+// for the soft texture transition on either side of the lip.
+const lip=.04/metresPerUnit;
+function bunkerRows(hole) {
+  const rows=new Array(hole.maskHeight);
+  const row=z=>Math.floor((z/hole.length+.5)*hole.maskHeight);
+  for(const ring of hole.bunkers){
+    let prev=ring.at(-1);
+    for(const point of ring){
+      const [ax,az]=prev,[bx,bz]=point;
+      prev=point;
+      const dx=bx-ax,dz=bz-az;
+      if(!dx&&!dz)continue;
+      const edge={ax,az,dx,dz,bz,ring};
+      const end=Math.min(rows.length-1,row(Math.max(az,bz)+lip));
+      for(let i=Math.max(0,row(Math.min(az,bz)-lip));i<=end;i++)(rows[i]??=[]).push(edge);
+    }
+  }
+  return rows;
+}
+
+function insideBunker(edges,x,z) {
+  if(!edges)return false;
+  let ring,inside=false;
+  for(const edge of edges){
+    if(edge.ring!==ring){
+      if(inside)return true;
+      ring=edge.ring;
+    }
+    const {ax,az,dx,dz,bz}=edge;
+    const u=x-ax,v=z-az;
+    if(Math.abs(u)<=Math.abs(dx)+lip){
+      const t=clamp((u*dx+v*dz)/(dx*dx+dz*dz),0,1);
+      if((u-t*dx)**2+(v-t*dz)**2<=lip*lip)return true;
+    }
+    if((az>z)!==(bz>z)&&u<v*dx/dz)inside=!inside;
+  }
+  return inside;
+}
+
 export function surface(hole,x,z) {
   const u=x/hole.width+.5,v=z/hole.length+.5;
   if(u<0||u>=1||v<0||v>=1)return 'out';
-  return surfaces[hole.lies[Math.floor(v*hole.maskHeight)*hole.maskWidth+Math.floor(u*hole.maskWidth)]];
+  const row=Math.floor(v*hole.maskHeight);
+  const lie=surfaces[hole.lies[row*hole.maskWidth+Math.floor(u*hole.maskWidth)]];
+  if(hole.bunkerRows){
+    if(insideBunker(hole.bunkerRows[row],x,z))return 'sand';
+    // Outside the painted outline game.mjs uses rough for leftover sand cells.
+    return lie==='sand'?'rough':lie;
+  }
+  // Alpine blends the lie texture. Include the sand side of the transition
+  // without expanding the mask itself or overriding water and green cells.
+  if(hole.course==='alpine'&&lie!=='sand'&&lie!=='water'&&lie!=='green'&&
+    coverageAt(hole,x,z,sandCode)>=.35)return 'sand';
+  return lie;
 }
 
 export function greenCoverageAt(hole,x,z) {
+  return coverageAt(hole,x,z,greenCode);
+}
+
+function coverageAt(hole,x,z,code) {
   const w=hole.maskWidth,h=hole.maskHeight;
   const u=clamp((x/hole.width+.5)*w-.5,0,w-1.0001);
   const v=clamp((z/hole.length+.5)*h-.5,0,h-1.0001);
   const col=Math.floor(u),row=Math.floor(v),index=row*w+col;
-  const green=i=>Number(hole.lies[i]===greenCode);
-  return blend(blend(green(index),green(index+1),u-col),
-    blend(green(index+w),green(index+w+1),u-col),v-row);
+  const weight=i=>Number(hole.lies[i]===code);
+  return blend(blend(weight(index),weight(index+1),u-col),
+    blend(weight(index+w),weight(index+w+1),u-col),v-row);
 }
 
 export function yardsToGreen(hole,x,z) {
@@ -137,6 +195,7 @@ export function createHole(number,data,heights,lies,course='augusta') {
     ...data,course,wind:courses[course].wind,...courses[course].holes[number-1],
     distance:Math.hypot(data.tee[0]-data.cup[0],data.tee[1]-data.cup[1]),
   };
+  if(course==='augusta'&&hole.bunkers?.length)hole.bunkerRows=bunkerRows(hole);
   if(course==='alpine'&&number===1)hole.lies=alpineOpeningLies(hole);
   function sampleHeight(hole,x,z) {
     const {elevationWidth:w,elevationHeight:h}=hole;
@@ -388,7 +447,7 @@ export function slopeAt(hole,x,z) {
 
 const impactTurf={
   green:[.12,.77],tee:[.13,.70],fairway:[.14,.69],firstCut:[.087,.53],
-  rough:[.054,.39],tallRough:[.028,.28],sand:[0,.13],
+  rough:[.054,.39],tallRough:[.028,.28],sand:[0,0],
 };
 
 export function landingResponse(hole,x,z,incoming,shot,firstContact) {
@@ -417,10 +476,29 @@ export function rollingResistance(lie) {
   return resistance[lie]*rollPace**2;
 }
 
+// Loose sand absorbs the entry speed, then arrests the last few centimetres
+// of skid. Both solvers use metres per second for this calculation.
+export function sandDrag(speed,dt) {
+  return speed>0?Math.max(0,Math.min(speed,1.35)-16*dt)/speed:0;
+}
+
 export function roll(hole,ball,dt) {
   const lie=surface(hole,ball.x,ball.z);
-  const slope=slopeAt(hole,ball.x,ball.z);
   const speed=Math.hypot(ball.vx,ball.vz);
+  if(lie==='sand'){
+    const factor=sandDrag(speed*metresPerUnit,dt);
+    ball.vx*=factor;
+    ball.vz*=factor;
+    const x=ball.x+ball.vx*dt,z=ball.z+ball.vz*dt;
+    if(surface(hole,x,z)!=='sand'){
+      ball.vx=ball.vz=0;
+      return;
+    }
+    ball.x=x;
+    ball.z=z;
+    return;
+  }
+  const slope=slopeAt(hole,ball.x,ball.z);
   const pacedDt=dt*rollPace**2;
   const factor=speed>0 ? Math.max(0,1-rollingResistance(lie)*dt/speed) : 0;
   ball.vx=ball.vx*factor-slope.x*1.3*pacedDt;

@@ -1,5 +1,5 @@
 import { Vector3 } from './vendor/three.module.min.js';
-import { flightAcceleration, flightVelocity, ground, metresPerUnit, slopeAt, surface } from './course-model.mjs';
+import { flightAcceleration, flightVelocity, ground, metresPerUnit, sandDrag, slopeAt, surface } from './course-model.mjs';
 
 import { firstTreeHit, treeVelocity } from './tree-physics.mjs';
 
@@ -16,7 +16,7 @@ const turf={
   firstCut:{bounce:.16,release:.72,impactFriction:.32,braking:1.48,speedBraking:.30},
   rough:{bounce:.10,release:.57,impactFriction:.38,braking:2.20,speedBraking:.42},
   tallRough:{bounce:.04,release:.44,impactFriction:.40,braking:3.0,speedBraking:.56},
-  sand:{bounce:0,release:.24,impactFriction:.45,braking:4.5,speedBraking:.85},
+  sand:{bounce:0,release:0,impactFriction:.45,braking:16,speedBraking:0},
 };
 
 export async function loadRapier() {
@@ -89,6 +89,7 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
   const ball=world.createCollider(Rapier.ColliderDesc.ball(ballRadius).setMass(ballMass).setFriction(.64).setRestitution(.12),body);
   body.setEnabled(false);
   let stillTime=0;
+  let buried=false;
   let rimHit=false;
   let trunkHit=false;
   let pose, flight, lastImpact;
@@ -114,6 +115,7 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
     body.setLinvel({x:vx,y:vy,z:vz},true);
     body.setAngvel({x:vz*spin/ballRadius,y:0,z:-vx*spin/ballRadius},true);
     stillTime=0;
+    buried=false;
     rimHit=false;
     trunkHit=false;
     pose={x,y,z,vx:vx/metresPerUnit,vz:vz/metresPerUnit};
@@ -206,24 +208,52 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
     },true);
   }
 
+  // A bunker absorbs both the rebound and spin. Use the actual point of
+  // contact so a fast shot cannot skip over the lip in a single solver tick.
+  function bury(state,x,z) {
+    const first=Boolean(flight);
+    flight=null;
+    buried=true;
+    const y=ground(hole,x,z)+radius;
+    body.resetForces(true);
+    body.setTranslation({x:(x-cx)*metresPerUnit,y:(y-base)*metresPerUnit,z:(z-cz)*metresPerUnit},true);
+    body.setLinvel({x:0,y:0,z:0},true);
+    body.setAngvel({x:0,y:0,z:0},true);
+    pose={x,y,z,vx:0,vz:0};
+    Object.assign(state,{x,z,vx:0,vz:0});
+    return first?'landed':'stopped';
+  }
+
   function advance(state) {
+    if(buried)return 'stopped';
     const position=body.translation(),velocity=body.linvel();
     const speed=Math.hypot(velocity.x,velocity.z);
     const clearance=position.y-(ground(hole,pose.x,pose.z)-base)*metresPerUnit;
     const nearTurf=Math.hypot(position.x,position.z)>mouth&&clearance<ballRadius+.010&&clearance>ballRadius-.012;
     const slope=nearTurf?slopeAt(hole,pose.x,pose.z):null;
     const onTurf=slope&&Math.abs(velocity.y-velocity.x*slope.x-velocity.z*slope.z)<.26;
+    const lie=!flight&&nearTurf?surface(hole,pose.x,pose.z):null;
     if(flight)applyAirForces(position,velocity);
-    else if(onTurf){
-      const factor=dragFactor(surface(hole,pose.x,pose.z),speed,tick);
+    else if(lie==='sand'){
+      // Steep bunker walls can fail the normal rolling slope test.
+      const factor=sandDrag(speed,tick);
+      const vx=velocity.x*factor,vz=velocity.z*factor;
+      if(!factor||surface(hole,pose.x+vx*tick/metresPerUnit,pose.z+vz*tick/metresPerUnit)!=='sand')
+        return bury(state,pose.x,pose.z);
+      ball.setRestitution(0);
+      ball.setRestitutionCombineRule(Rapier.CoefficientCombineRule.Min);
+      body.setLinvel({x:vx,y:vx*slope.x+vz*slope.z,z:vz},true);
+      body.setAngvel({x:vz/ballRadius,y:0,z:-vx/ballRadius},true);
+    }else if(onTurf){
+      const factor=dragFactor(lie,speed,tick);
       const spin=body.angvel();
       body.setLinvel({x:velocity.x*factor,y:velocity.y,z:velocity.z*factor},true);
       body.setAngvel({x:spin.x*factor,y:spin.y,z:spin.z*factor},true);
     }
 
-    const incoming=flight?body.linvel():null;
-    // CCD can resolve an impact and separate the ball during a single step.
-    // Keep the terrain sweep so its first bounce need not leave a manifold behind.
+    // CCD can resolve and separate in one step. Keep sweeping after a grass
+    // bounce too, since the next contact can be on a narrow bunker lip.
+    const incoming=flight?body.linvel():nearTurf?null:velocity;
     const sweep=incoming&&clearance-ballRadius<Math.hypot(incoming.x,incoming.y,incoming.z)*tick+.08
       ? world.castShape(position,body.rotation(),incoming,ball.shape,0,tick,true,
         undefined,undefined,ball,body,onlyGround)
@@ -253,9 +283,16 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
       const impulse=(resolved.x-incoming.x)*normal.x+(resolved.y-incoming.y)*normal.y+(resolved.z-incoming.z)*normal.z;
       if(sign*impulse>.12)impactNormal={x:normal.x*sign,y:normal.y*sign,z:normal.z*sign};
     }
+    const landed=Boolean(flight&&impactNormal);
     if(impactNormal){
-      if(monitor)lastImpact={vx:incoming.x/metresPerUnit,vy:incoming.y/metresPerUnit,vz:incoming.z/metresPerUnit};
-      finishLanding(impactNormal,incoming,next,resolved);
+      if(landed&&monitor)lastImpact={vx:incoming.x/metresPerUnit,vy:incoming.y/metresPerUnit,vz:incoming.z/metresPerUnit};
+      if(sweep){
+        const x=cx+sweep.witness1.x/metresPerUnit,z=cz+sweep.witness1.z/metresPerUnit;
+        if(surface(hole,x,z)==='sand')return bury(state,x,z);
+      }
+      const x=cx+next.x/metresPerUnit,z=cz+next.z/metresPerUnit;
+      if(surface(hole,x,z)==='sand')return bury(state,x,z);
+      if(landed)finishLanding(impactNormal,incoming,next,resolved);
     }
     const nextVelocity=body.linvel();
     pose={x:cx+next.x/metresPerUnit,y:base+next.y/metresPerUnit,z:cz+next.z/metresPerUnit,
@@ -268,7 +305,7 @@ export function makeGroundPhysics(Rapier,hole,terrain,liner,floor,opening,depth,
       }
     });
     if(distance<mouth&&next.y<=cupFloor+ballRadius+.006)return 'holed';
-    if(impactNormal)return 'landed';
+    if(landed)return 'landed';
     stillTime=!flight&&onTurf&&speed<restSpeed?stillTime+tick:0;
     if(stillTime>.18)return rimHit?'lip-out':'stopped';
     return 'moving';
