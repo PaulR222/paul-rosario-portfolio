@@ -1,6 +1,6 @@
 // Stable course order. Only the opener shares an Augusta terrain export.
 export const alpineHoles=[
-  ['tea-olive','Tea Olive',4,445,[.8,-.6]],
+  ['tea-olive','Pinecrest',4,445,[.8,-.6]],
   ['larkspur','Larkspur Shelf',3,165,[-.8,-.6]],
   ['marmot','Marmot Hills',4,412,[.6,.8]],
   ['braids','Braided Creek',5,536,[-.6,-.8]],

@@ -11,7 +11,7 @@ Use the hole selector to jump to any hole or change the number in the URL.
 
 | Hole | Name | Par | Yards | Line of play |
 | --- | --- | --- | --- | --- |
-| 1 | Tea Olive | 4 | 445 | Original pine corridor with a guarded approach |
+| 1 | Pinecrest | 4 | 445 | Original pine corridor with a guarded approach |
 | 2 | Larkspur Shelf | 3 | 165 | Carry the front-left sand to a raised shelf or miss short right |
 | 3 | Marmot Hills | 4 | 412 | Play to the left landing valley before climbing back over the rollers |
 | 4 | Braided Creek | 5 | 536 | Cross three streams in stages with a right, then left layup |
