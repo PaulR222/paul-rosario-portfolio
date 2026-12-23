@@ -5,7 +5,7 @@
 }
 body:has(#bag[open]){overflow:hidden}
 #bag{
-  width:min(1110px,96vw);max-width:none;max-height:95dvh;padding:0;
+  width:min(1140px,96vw);max-width:none;max-height:95dvh;padding:0;
   background:#142e26;border:1px solid #668271;border-radius:18px;
   box-shadow:0 20px 65px #00120fa6;overflow:hidden;
 }
@@ -18,7 +18,7 @@ body:has(#bag[open]){overflow:hidden}
 .bag-header{border-bottom:1px solid var(--line)}
 .bag-header h2{font:normal 1.75rem/1.08 Georgia,serif;margin:3px 0 0}
 #bag-close{margin-left:auto;flex:none;border-radius:50%;width:38px!important;height:38px;padding:0;font:normal 25px/1 system-ui}
-.bag-body{display:grid;grid-template-columns:36fr 37fr 27fr;min-height:0;overflow:auto;overscroll-behavior:contain}
+.bag-body{display:grid;grid-template-columns:34fr 37fr 29fr;min-height:0;overflow:auto;overscroll-behavior:contain}
 #bag-view{position:relative;min-height:475px;background:linear-gradient(#bad9dd,#8fb87b 45%,#173930)}
 #bag-scene{touch-action:manipulation}
 #bag-scene,#bag-map{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -49,19 +49,18 @@ body:has(#bag[open]){overflow:hidden}
   display:grid;place-items:center;min-height:64px;color:var(--muted);font-size:.8rem;
 }
 @media(pointer:coarse){#bag-tee.at-tee:has([hidden])::after{min-height:70px}}
-#bag-plan{display:flex;flex-direction:column;gap:10px;padding:18px 18px 18px 0}
+#bag-plan{display:flex;flex-direction:column;padding:18px 18px 18px 0}
 .bag-map-frame{position:relative;flex:1;min-height:286px;background:#233f31;border:1px solid #57745d;border-radius:12px;overflow:hidden}
+#bag-measure{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #bag-map{cursor:crosshair;touch-action:none}
 #bag-map:focus-visible{outline:2px solid var(--lime);outline-offset:-3px}
 #bag-clear{position:absolute;right:7px;bottom:7px;font-size:.73rem;background:#10281fee}
-#bag-measure{display:flex;flex-direction:column;justify-content:center;min-height:42px;text-align:center;color:var(--muted);font-size:.8rem}
-#bag-measure strong{display:block;color:#fff4d6;font-size:.94rem;margin-bottom:2px}
 .bag-footer{border-top:1px solid var(--line);justify-content:flex-end;padding-block:13px}
 #bag-strip{display:none}
 #bag-use{min-width:195px;padding:12px 20px;font-size:.92rem}
 #bag-use::after{content:' →';margin-left:14px}
 @media(max-width:960px){
-  .bag-body{grid-template-columns:32fr 42fr 26fr}
+  .bag-body{grid-template-columns:31fr 41fr 28fr}
   #bag-rack{padding:14px}
   .bag-row{gap:4px}
   #bag-plan{padding:14px 12px 14px 0}
@@ -77,14 +76,11 @@ body:has(#bag[open]){overflow:hidden}
   .bag-header,.bag-footer{padding:10px 12px;gap:8px}
   .bag-header h2{font-size:1.22rem}
   .bag-header svg{display:none}
-  #bag-measure{font-size:.7rem}
-  #bag-measure strong{font-size:.78rem}
   #bag .label{font-size:.61rem}
-  .bag-body{grid-template-columns:53fr 47fr;grid-template-rows:clamp(240px,29dvh,335px) auto}
+  .bag-body{grid-template-columns:49fr 51fr;grid-template-rows:clamp(240px,29dvh,335px) auto}
   #bag-view{min-height:0}
-  #bag-plan{grid-area:1/2;gap:6px;padding:8px}
+  #bag-plan{grid-area:1/2;padding:6px}
   .bag-map-frame{min-height:0}
-  #bag-measure{min-height:34px}
   #bag-clear{padding:5px 8px}
   #bag-caption{padding:30px 10px 9px;gap:2px}
   #bag-name{font-size:clamp(1rem,5vw,1.25rem)}
@@ -106,7 +102,7 @@ body:has(#bag[open]){overflow:hidden}
   #bag-use::after{content:none}
 }
 @media(max-height:520px) and (min-width:540px){
-  .bag-body{grid-template-columns:30fr 44fr 26fr;grid-template-rows:auto}
+  .bag-body{grid-template-columns:29fr 43fr 28fr;grid-template-rows:auto}
   #bag-rack,#bag-plan{grid-area:auto}
   #bag-plan{padding-left:0}
   .bag-header,.bag-footer{padding-block:6px}
@@ -148,7 +144,7 @@ body:has(#bag[open]){overflow:hidden}
   #bag-tee.at-tee{margin-top:2px}
   #bag-range{font-size:.65rem}
   #bag-strip{margin-bottom:2px}
-  #bag-plan{gap:3px;padding:6px 6px 6px 0}
+  #bag-plan{padding:6px 6px 6px 0}
   .bag-header,.bag-footer{padding-block:4px}
   #bag-rack{padding-inline:7px}
   #bag-name{font-size:1rem}

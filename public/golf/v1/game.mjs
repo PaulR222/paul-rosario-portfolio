@@ -9,7 +9,7 @@ import { elevationColors } from './green-contours.mjs';
 import { loadRapier, makeGroundPhysics } from './ground-physics.mjs';
 import { golfAudio } from './sound.mjs';
 import { makeGolfer } from './golfer.mjs';
-import { createBag } from './bag.mjs?v=hosel-1';
+import { createBag } from './bag.mjs?v=distances-1';
 import { clubPlay } from './club-play.mjs';
 import { makeGrass } from './grass.mjs';
 import { firstTreeHit, intersectTree, treeVelocity } from './tree-physics.mjs';

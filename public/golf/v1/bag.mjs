@@ -23,6 +23,54 @@ export function planProjection(view,ball,pin,width,height){
   };
 }
 
+// Both distances use the same units. A putter on the fringe still reads in feet.
+export function planDistances(ball,target,pin,feet){
+  const format=distance=>Math.round(distance*yardsPerUnit*(feet?3:1))+(feet?' ft':' yd');
+  return [format(gap(ball.x,ball.z,target)),format(gap(...target,pin))];
+}
+
+// Try either side of the anchor, then move vertically for short shots where
+// the two labels, the flag and the target would otherwise cover one another.
+export function tagPosition(x,y,width,height,w,h,obstacles){
+  const left=Math.max(3,x-width-11),right=Math.min(w-width-3,x+11);
+  const sides=x<w/2?[right,left]:[left,right];
+  const clampY=v=>Math.max(3,Math.min(h-height-3,v));
+  for(const dy of [0,height+5,-height-5,2*height+10,-2*height-10,3*height+15,-3*height-15]){
+    const top=clampY(y-height/2+dy);
+    for(const start of sides){
+      if(start<3||start+width>w-3)continue;
+      if(obstacles.every(([a,b,c,d])=>start+width+3<=a||start>=c+3||top+height+3<=b||top>=d+3))
+        return [start,top,start+width,top+height];
+    }
+  }
+  const top=clampY(y-height/2);
+  return [sides[0],top,sides[0]+width,top+height];
+}
+
+function drawTag(ctx,x,y,text,pin,w,h,obstacles){
+  const small=w<215,height=small?20:24;
+  ctx.save();
+  ctx.font='bold '+(small?11:13)+'px system-ui,sans-serif';
+  const icon=pin?13:0;
+  const width=Math.ceil(ctx.measureText(text).width)+icon+(small?12:16);
+  const box=tagPosition(x,y,width,height,w,h,obstacles);
+  obstacles.push(box);
+  const [left,top]=box,mid=top+height/2;
+  ctx.beginPath();ctx.roundRect(left,top,width,height,6);
+  ctx.fillStyle=pin?'#102d25':'#ffcf6a';ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle=pin?'#ffffffb0':'#fff1c2';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle=pin?'white':'#172b21';
+  if(pin){
+    const pole=left+(small?7:9);
+    ctx.fillRect(pole,mid-5,1,11);
+    ctx.beginPath();ctx.moveTo(pole,mid-5);ctx.lineTo(pole+8,mid-2);ctx.lineTo(pole,mid+1);ctx.fill();
+  }
+  ctx.textBaseline='middle';ctx.textAlign='center';
+  ctx.fillText(text,left+(width+icon)/2,mid);
+  ctx.restore();
+}
+
 export function autoOpenBag(lie,distanceToGreen){
   return lie!=='green'&&!isFringe(lie,distanceToGreen);
 }
@@ -155,12 +203,12 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
     ctx.drawImage(background,mx-view.width*scale/2,my-view.depth*scale/2,view.width*scale,view.depth*scale);
     ctx.restore();
     const club=clubs[selected];
-    const format=yards=>club.flight?Math.round(yards)+' yd':Math.round(yards*3)+' ft';
     const direction=target?Math.atan2(target[1]-state.z,target[0]-state.x):heading;
     const reach=(club.flight?club.carry:basePuttFeet(1)/3)/yardsPerUnit;
-    const end=point(state.x+Math.cos(direction)*reach,state.z+Math.sin(direction)*reach);
-    function line(a,b,color,dash){
-      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);
+    const full=[state.x+Math.cos(direction)*reach,state.z+Math.sin(direction)*reach];
+    const end=point(...full);
+    function line(from,to,color,dash){
+      ctx.beginPath();ctx.moveTo(...from);ctx.lineTo(...to);
       ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
     }
     function dot(a,b,r,fill,border){
@@ -168,24 +216,38 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
       ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=border;ctx.lineWidth=2;ctx.stroke();
     }
     ctx.shadowColor='#102514aa';ctx.shadowBlur=3;
-    line(...end,'#ffffffdf',[2,5]);
-    dot(...end,4,'#193528','#d9efac');
+    const spot=target??full;
+    const [a,b]=point(...spot);
+    const visible=target||(a>=0&&a<=w&&b>=0&&b<=h&&surface(hole,...spot)!=='out');
+    const clear=$('bag-clear'),measure=$('bag-measure');
+    clear.hidden=!target;
+    if(target||!visible){
+      line([x,y],end,'#ffffffb0',[2,5]);
+      dot(...end,4,'#193528','#d9efac');
+    }
+    if(visible){
+      line([x,y],[a,b],'#ffdf89',[6,4]);
+      line([a,b],[px,py],'#ffffff',[3,4]);
+      dot(a,b,6,'#ffbf51','#fff9dc');
+    }
     ctx.fillStyle='white';ctx.fillRect(px-1,py-16,2,17);
     ctx.fillStyle='#ff8050';ctx.beginPath();ctx.moveTo(px,py-17);ctx.lineTo(px+13,py-13);ctx.lineTo(px,py-8);ctx.fill();
-    const measure=$('bag-measure'),title=document.createElement('strong');
-    $('bag-clear').hidden=!target;
-    if(target){
-      const [a,b]=point(...target);
-      line(a,b,'#ffdf89',[6,4]);
-      dot(a,b,7,'#ffbf51','#fff9dc');
-      const lie=surface(hole,...target);
-      title.textContent=format(gap(state.x,state.z,target)*yardsPerUnit)+' · '+(lieLabel(lie,...target)??'Target');
-      measure.replaceChildren(title,format(gap(...target,hole.cup)*yardsPerUnit)+' left to pin');
-    }else{
-      title.textContent='Tap map to aim';
-      measure.replaceChildren(title);
-    }
     dot(x,y,5,'#fff9ec','#143628');
+    const feet=!club.flight||surface(hole,state.x,state.z)==='green';
+    const [out,remaining]=planDistances(state,visible?spot:[state.x,state.z],hole.cup,feet);
+    const obstacles=[[px-2,py-18,px+14,py+2],[x-6,y-6,x+6,y+6]];
+    if(target)obstacles.push([clear.offsetLeft,clear.offsetTop,w,h]);
+    if(visible){
+      obstacles.push([a-7,b-7,a+7,b+7]);
+      drawTag(ctx,a,b,out,false,w,h,obstacles);
+      drawTag(ctx,(a+px)/2,(b+py)/2,remaining,true,w,h,obstacles);
+      const lie=lieLabel(surface(hole,...spot),...spot);
+      measure.textContent=out+' to '+(lie??'target')+', '+remaining+' to pin';
+    }else{
+      // A full club can reach beyond the map on short approaches.
+      drawTag(ctx,px,py,remaining,true,w,h,obstacles);
+      measure.textContent=remaining+' to pin';
+    }
   }
   function mark(x,y){
     if(!projection||x<0||x>map.clientWidth||y<0||y>map.clientHeight)return;

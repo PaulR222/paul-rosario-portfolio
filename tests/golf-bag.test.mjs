@@ -43,3 +43,28 @@ test('the bag opens automatically except on the green and fringe',async t=>{
   assert.equal(autoOpenBag('rough',.3),true);
   assert.equal(autoOpenBag('sand',.3),true);
 });
+
+test('bag measures each leg through an off-line target in whole yards or feet',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>new Response(await readFile(url)));
+  const {planDistances}=await import('../public/golf/v1/bag.mjs');
+  const ball={x:0,z:0},target=[3,4],pin=[3,6];
+  assert.deepEqual(planDistances(ball,target,pin,false),['70 yd','28 yd']);
+  assert.deepEqual(planDistances(ball,target,pin,true),['210 ft','84 ft']);
+  assert.deepEqual(planDistances(ball,[0,.13],[0,.16],true),['5 ft','1 ft']);
+});
+
+test('bag labels fit a narrow map near the flag, edges and clear button',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>new Response(await readFile(url)));
+  const {tagPosition}=await import('../public/golf/v1/bag.mjs');
+  const w=142,h=226,px=71,py=21;
+  for(const [x,y] of [[72,23],[1,1],[140,80],[80,186],[15,220]]){
+    const occupied=[[px-2,py-18,px+14,py+2],[65,199,77,211],[78,190,w,h],[x-7,y-7,x+7,y+7]];
+    for(const [cx,cy,width] of [[x,y,48],[(x+px)/2,(y+py)/2,61]]){
+      const box=tagPosition(cx,cy,width,20,w,h,occupied);
+      const [left,top,right,bottom]=box;
+      assert.ok(left>=0&&top>=0&&right<=w&&bottom<=h);
+      for(const [a,b,c,d] of occupied)assert.ok(right<=a||bottom<=b||left>=c||top>=d);
+      occupied.push(box);
+    }
+  }
+});
