@@ -214,10 +214,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
     ctx.drawImage(background,mx-view.width*scale/2,my-view.depth*scale/2,view.width*scale,view.depth*scale);
     ctx.restore();
     const club=clubs[selected];
-    const direction=target?Math.atan2(target[1]-state.z,target[0]-state.x):heading;
     const reach=clubReach(club);
-    const full=[state.x+Math.cos(direction)*reach,state.z+Math.sin(direction)*reach];
-    const end=point(...full);
     function line(from,to,color,dash){
       ctx.beginPath();ctx.moveTo(...from);ctx.lineTo(...to);
       ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
@@ -227,16 +224,12 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
       ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=border;ctx.lineWidth=2;ctx.stroke();
     }
     ctx.shadowColor='#102514aa';ctx.shadowBlur=3;
-    const spot=target??full;
+    const spot=target??[state.x+Math.cos(heading)*reach,state.z+Math.sin(heading)*reach];
     const [a,b]=point(...spot);
     const visible=target||(a>=0&&a<=w&&b>=0&&b<=h&&surface(hole,...spot)!=='out');
     keyboardSpot=visible?spot:hole.cup;
     const clear=$('bag-clear'),measure=$('bag-measure');
     clear.hidden=!target;
-    if(!visible||Math.hypot(a-end[0],b-end[1])>10){
-      line([x,y],end,'#ffffffb0',[2,5]);
-      dot(...end,4,'#193528','#d9efac');
-    }
     if(visible){
       line([x,y],[a,b],'#ffdf89',[6,4]);
       line([a,b],[px,py],'#ffffff',[3,4]);
