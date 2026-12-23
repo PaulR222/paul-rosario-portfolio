@@ -23,6 +23,16 @@ export function planProjection(view,ball,pin,width,height){
   };
 }
 
+const clubReach=club=>(club.flight?club.carry:basePuttFeet(1)/3)/yardsPerUnit;
+
+// Keep the chosen bearing when a drag or a shorter club puts the target out of reach.
+export function limitTarget(ball,target,club){
+  const distance=gap(ball.x,ball.z,target),reach=clubReach(club);
+  if(distance<=reach)return target;
+  const scale=reach/distance;
+  return [ball.x+(target[0]-ball.x)*scale,ball.z+(target[1]-ball.z)*scale];
+}
+
 // Both distances use the same units. A putter on the fringe still reads in feet.
 export function planDistances(ball,target,pin,feet){
   const format=distance=>Math.round(distance*yardsPerUnit*(feet?3:1))+(feet?' ft':' yd');
@@ -81,7 +91,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
   const expand=$('bag-expand'),rack=$('bag-clubs');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let plays;
-  let selected,preview,target,model,cartModule,projection,background,view,heading;
+  let selected,preview,target,keyboardSpot,model,cartModule,projection,background,view,heading;
   let initialClub,initialTee,lastPick,disposed=false;
   function updateMotion(){
     dialog.classList.toggle('still',reduced.matches);
@@ -119,6 +129,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
   }
   function select(index){
     selected=index;
+    if(target)target=limitTarget(state,target,clubs[selected]);
     updateTee(index);
     buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selected)));
     hover(undefined);
@@ -204,7 +215,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
     ctx.restore();
     const club=clubs[selected];
     const direction=target?Math.atan2(target[1]-state.z,target[0]-state.x):heading;
-    const reach=(club.flight?club.carry:basePuttFeet(1)/3)/yardsPerUnit;
+    const reach=clubReach(club);
     const full=[state.x+Math.cos(direction)*reach,state.z+Math.sin(direction)*reach];
     const end=point(...full);
     function line(from,to,color,dash){
@@ -219,9 +230,10 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
     const spot=target??full;
     const [a,b]=point(...spot);
     const visible=target||(a>=0&&a<=w&&b>=0&&b<=h&&surface(hole,...spot)!=='out');
+    keyboardSpot=visible?spot:hole.cup;
     const clear=$('bag-clear'),measure=$('bag-measure');
     clear.hidden=!target;
-    if(target||!visible){
+    if(!visible||Math.hypot(a-end[0],b-end[1])>10){
       line([x,y],end,'#ffffffb0',[2,5]);
       dot(...end,4,'#193528','#d9efac');
     }
@@ -251,7 +263,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
   }
   function mark(x,y){
     if(!projection||x<0||x>map.clientWidth||y<0||y>map.clientHeight)return;
-    const next=projection.world(x,y);
+    const next=limitTarget(state,projection.world(x,y),clubs[selected]);
     if(surface(hole,...next)==='out'||gap(state.x,state.z,next)<.001)return;
     target=next;
     draw();
@@ -270,7 +282,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
     const delta={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[event.key];
     if(delta){
       event.preventDefault();
-      const [x,y]=projection.point(...(target??hole.cup));
+      const [x,y]=projection.point(...keyboardSpot);
       mark(x+delta[0],y+delta[1]);
     }else if(['Backspace','Delete'].includes(event.key)){
       event.preventDefault();

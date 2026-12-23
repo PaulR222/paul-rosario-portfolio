@@ -68,3 +68,22 @@ test('bag labels fit a narrow map near the flag, edges and clear button',async t
     }
   }
 });
+
+test('bag limits off-axis targets to each club while preserving direction and short shots',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>new Response(await readFile(url)));
+  const {limitTarget,planDistances}=await import('../public/golf/v1/bag.mjs');
+  const {clubs,gap,yardsPerUnit}=await import('../public/golf/v1/course.mjs');
+  const ball={x:2,z:11},near=[2.2,10],far=[32,-29];
+  const driver=clubs.find(c=>c.label==='DR');
+  const drive=limitTarget(ball,far,driver);
+  assert.equal(planDistances(ball,drive,far,false)[0],'285 yd');
+  for(const club of clubs){
+    const spot=limitTarget(ball,drive,club);
+    const yards=club.flight?club.carry:100/3;
+    assert.ok(Math.abs(gap(ball.x,ball.z,spot)*yardsPerUnit-yards)<1e-9);
+    assert.ok(Math.abs((spot[0]-ball.x)*4+(spot[1]-ball.z)*3)<1e-9);
+    assert.ok(spot[0]>ball.x);
+    assert.deepEqual(limitTarget(ball,near,club),near);
+    assert.deepEqual(limitTarget(ball,spot,driver),spot);
+  }
+});
