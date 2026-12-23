@@ -12,7 +12,15 @@ Each JSON record requires `id` and `src`. It can also contain `width`, `height`,
 
 ## Import photographs
 
-Keep originals outside this repository, then run:
+For a chat upload, attach the original photo as a file. On iPhone, use **Share → Save to Files**, then attach the HEIC from Files. A single file or several individual attachments work without a ZIP. An inline preview alone may have no downloadable original.
+
+Keep originals outside this repository. The importer accepts an individual file or a directory. HEIC and HEIF require ImageMagick 7 with HEIC decoding on the importing machine only. The importer decodes the primary image locally, preserves its orientation and uses the original file for duplicate checks. Inspect the generated 480px WebP to verify the subject and orientation before writing alt text.
+
+```bash
+pnpm photos:import -- /path/to/IMG_0323.HEIC
+```
+
+For a directory and the usual checks, run
 
 ```bash
 pnpm photos:import -- ./incoming-photos

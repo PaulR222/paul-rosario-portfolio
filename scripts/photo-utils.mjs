@@ -18,11 +18,3 @@ export function publicFilePath(src) {
 export async function exists(file) {
   try { await access(file); return true; } catch { return false; }
 }
-
-export function sortPhotos(photos) {
-  return photos.sort((a, b) => {
-    const aTime = Date.parse(a.dateTaken || "") || 0;
-    const bTime = Date.parse(b.dateTaken || "") || 0;
-    return bTime - aTime || a.id.localeCompare(b.id);
-  });
-}

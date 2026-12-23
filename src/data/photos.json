@@ -1,5 +1,49 @@
 [
   {
+    "id": "photo_ce3ad77f-d32b-4188-9bf3-680c04217469",
+    "archiveNumber": 51,
+    "src": "/photography/2026/2026-12-22-unknown-location-001-3024w.webp",
+    "width": 3024,
+    "height": 4032,
+    "dateTaken": "2026-12-22T21:50:50.000Z",
+    "camera": "Apple iPhone 16 Pro",
+    "lens": "iPhone 16 Pro back triple camera 2.22mm f/2.2",
+    "alt": "Iced coffee in a clear cup above a concrete sidewalk, with a white sneaker mid-stride",
+    "variants": [
+      {
+        "src": "/photography/2026/2026-12-22-unknown-location-001-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/2026/2026-12-22-unknown-location-001-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "/photography/2026/2026-12-22-unknown-location-001-1600w.webp",
+        "width": 1600
+      },
+      {
+        "src": "/photography/2026/2026-12-22-unknown-location-001-2400w.webp",
+        "width": 2400
+      },
+      {
+        "src": "/photography/2026/2026-12-22-unknown-location-001-3024w.webp",
+        "width": 3024
+      }
+    ],
+    "sourceHash": "1e5ca10d55d8560b8b80ace64da9f70b529bbde658e8f7f6d8d20901394400e0",
+    "frame": {
+      "style": "brass",
+      "mat": "none",
+      "accent": "#817e78",
+      "width": 14,
+      "matWidth": 0,
+      "trim": "none",
+      "corner": "square",
+      "angle": 30
+    }
+  },
+  {
     "id": "photo_75776291-a1a7-4194-8237-83e4a48ae6bc",
     "archiveNumber": 50,
     "src": "/photography/undated/2026-12-19-unknown-location-001-1536w.webp",

@@ -1,10 +1,11 @@
+import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import exifr from "exifr";
 import sharp from "sharp";
-import { dataPath, projectRoot, readPhotos, sortPhotos, supportedExtensions } from "./photo-utils.mjs";
+import { dataPath, projectRoot, readPhotos, supportedExtensions } from "./photo-utils.mjs";
 import { suggestPhotoFrame } from "./photo-frame.mjs";
 
 const input = process.argv.slice(2).find((argument) => argument !== "--");
@@ -20,6 +21,25 @@ async function collectFiles(candidate) {
   const entries = await readdir(absolute, { withFileTypes: true });
   const nested = await Promise.all(entries.map((entry) => collectFiles(path.join(absolute, entry.name))));
   return nested.flat();
+}
+
+// The bundled Sharp can read HEIC headers but lacks the HEVC pixel decoder.
+// Decode the primary photo once, without an intermediate lossy JPEG. Keep
+// the original bytes for duplicate checks and read only the EXIF TIFF block.
+async function readPhoto(source, file) {
+  if (!/\.hei[cf]$/i.test(file)) return { pixels: source, metadata: source };
+  const { exif } = await sharp(source).metadata();
+  const metadata = exif?.toString("ascii", 0, 6) === "Exif\0\0" ? exif.subarray(6) : exif;
+  try {
+    const pixels = execFileSync("magick", [
+      "heic:-[0]", "-auto-orient", "-depth", "8", "-define", "png:compression-level=0",
+      "-define", "png:exclude-chunk=exif", "png:-",
+    ], { input: source, maxBuffer: 192 * 1024 * 1024, timeout: 60000 });
+    return { pixels, metadata };
+  } catch (error) {
+    if (error.code === "ENOENT") throw new Error("HEIC import requires ImageMagick 7 with HEIC support.");
+    throw error;
+  }
 }
 
 function cleanSegment(value, fallback = "unknown-location") {
@@ -63,7 +83,8 @@ for (const file of files) {
     const sourceHash = createHash("sha256").update(source).digest("hex");
     if (knownHashes.has(sourceHash)) { console.log(`SKIP ${file} (already imported)`); skipped += 1; continue; }
 
-    const exif = await exifr.parse(source, { gps: true, tiff: true, exif: true }).catch(() => ({}));
+    const { pixels, metadata: exifSource } = await readPhoto(source, file);
+    const exif = exifSource && await exifr.parse(exifSource, { gps: true, tiff: true, exif: true }).catch(() => ({}));
     const dateTaken = isoDate(exif?.DateTimeOriginal || exif?.CreateDate || exif?.ModifyDate);
     let location;
     try { location = await approximateLocation(exif?.latitude, exif?.longitude); } catch (error) { console.warn(`WARN ${path.basename(file)}: ${error.message}`); }
@@ -78,8 +99,8 @@ for (const file of files) {
     do { stem = `${datePrefix}-${locationSlug}-${String(sequence++).padStart(3, "0")}`; }
     while (photos.some((photo) => photo.src.includes(`/${stem}-`)));
 
-    const normalized = sharp(source).rotate();
-    const metadata = await normalized.metadata();
+    const normalized = sharp(pixels).rotate();
+    const metadata = (await normalized.metadata()).autoOrient;
     const widths = [480, 960, 1600, 2400].filter((width) => width < (metadata.width || 2401));
     if (metadata.width && !widths.includes(metadata.width)) widths.push(metadata.width);
     const variantWidths = [...new Set(widths)].sort((a, b) => a - b);
@@ -94,9 +115,9 @@ for (const file of files) {
     const make = exif?.Make?.trim();
     const model = exif?.Model?.trim();
     const camera = [make, model].filter(Boolean).filter((part, index, list) => index === 0 || part.toLowerCase() !== list[0].toLowerCase()).join(" ") || undefined;
-    const frame = await suggestPhotoFrame(source, sourceHash);
+    const frame = await suggestPhotoFrame(pixels, sourceHash);
 
-    photos.push({
+    photos.unshift({
       id: `photo_${randomUUID()}`,
       archiveNumber: nextArchiveNumber++,
       src: primary.src,
@@ -122,6 +143,6 @@ for (const file of files) {
   }
 }
 
-if (imported) await writeFile(dataPath, `${JSON.stringify(sortPhotos(photos), null, 2)}\n`);
+if (imported) await writeFile(dataPath, `${JSON.stringify(photos, null, 2)}\n`);
 console.log(`\nDone: ${imported} imported, ${skipped} skipped, ${failed} failed.`);
 if (failed) process.exitCode = 1;
