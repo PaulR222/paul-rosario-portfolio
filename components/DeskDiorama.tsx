@@ -16,9 +16,8 @@ import type { PointerEvent as RPointerEvent, CSSProperties, ReactNode } from "re
 type V3 = [number, number, number];
 export type DeskObjectId = "camera" | "golf" | "ball" | "monitor" | "lamp" | "turntable" | "sticky" | "coffee" | "frame" | "globe";
 type Paint = (c: CanvasRenderingContext2D) => void;
-export interface DeskPhoto { src: string; alt: string; label: string; date?: string }
+export interface DeskPhoto { src: string; thumbnail?: string; alt: string; label: string; date?: string }
 type ObjId = DeskObjectId;
-type Photo = DeskPhoto;
 
 const NAMES: Record<ObjId, string> = {
   camera: "Camera", golf: "Golf mug", ball: "Golf ball", monitor: "Monitor", lamp: "Desk lamp",
@@ -600,12 +599,12 @@ function playBar(ac: AudioContext, out: AudioNode, step: number, t: number): voi
 
 
 export const DEFAULT_PHOTOS: DeskPhoto[] = [
-  { src: "/photography/undated/2026-11-19-unknown-location-006-960w.webp", alt: "Chicago skyline viewed along a city street at dusk", label: "Chicago skyline at dusk", date: "Nov 19, 2026" },
-  { src: "/photography/undated/archive-046-chicago-river-864w.webp", alt: "View from a boat on the Chicago River toward a bridge and city buildings", label: "Chicago River by boat", date: "Archive" },
-  { src: "/photography/undated/2026-11-21-rice-bowl-001-960w.webp", alt: "Rice and seasoned meat with orange sauce in a glass dish", label: "Rice bowl", date: "Nov 21, 2026" },
-  { src: "/photography/undated/2026-11-21-hamburgers-roadside-001-960w.webp", alt: "Hamburgers restaurant across a road beneath a cloudy sky", label: "Roadside hamburgers", date: "Nov 21, 2026" },
-  { src: "/photography/undated/2026-12-19-unknown-location-001-960w.webp", alt: "Man seated beside an outdoor ice skating rink at night", label: "Ice rink at night", date: "Dec 19, 2026" },
-  { src: "/photography/undated/archive-039-golf-putt-960w.webp", alt: "Golfer putting on a green beneath a clear blue sky", label: "Golf putt", date: "Archive" },
+  { src: "/photography/undated/2026-11-19-unknown-location-006-960w.webp", thumbnail: "/photography/undated/2026-11-19-unknown-location-006-480w.webp", alt: "Chicago skyline viewed along a city street at dusk", label: "Chicago skyline at dusk", date: "Nov 19, 2026" },
+  { src: "/photography/undated/archive-046-chicago-river-864w.webp", thumbnail: "/photography/undated/archive-046-chicago-river-480w.webp", alt: "View from a boat on the Chicago River toward a bridge and city buildings", label: "Chicago River by boat", date: "Archive" },
+  { src: "/photography/undated/2026-11-21-rice-bowl-001-960w.webp", thumbnail: "/photography/undated/2026-11-21-rice-bowl-001-480w.webp", alt: "Rice and seasoned meat with orange sauce in a glass dish", label: "Rice bowl", date: "Nov 21, 2026" },
+  { src: "/photography/undated/2026-11-21-hamburgers-roadside-001-960w.webp", thumbnail: "/photography/undated/2026-11-21-hamburgers-roadside-001-480w.webp", alt: "Hamburgers restaurant across a road beneath a cloudy sky", label: "Roadside hamburgers", date: "Nov 21, 2026" },
+  { src: "/photography/undated/2026-12-19-unknown-location-001-960w.webp", thumbnail: "/photography/undated/2026-12-19-unknown-location-001-480w.webp", alt: "Man seated beside an outdoor ice skating rink at night", label: "Ice rink at night", date: "Dec 19, 2026" },
+  { src: "/photography/undated/archive-039-golf-putt-960w.webp", thumbnail: "/photography/undated/archive-039-golf-putt-480w.webp", alt: "Golfer putting on a green beneath a clear blue sky", label: "Golf putt", date: "Archive" },
 ];
 
 /** Self-contained paper / monochrome palette matching paulrosario.com's paper look. */
@@ -761,23 +760,28 @@ export default function DeskDiorama({ photos, showDetailCard = true, onSelectObj
   const holeRef = useRef<() => void>(() => undefined); holeRef.current = () => { say("Hole-in-one! Straight into the mug."); discover("Hole-in-one"); };
 
   useEffect(() => {
-    let alive = true;
-    const list: (HTMLImageElement | null)[] = PHOTOS.map(() => null);
-    imgs.current = list;
-    PHOTOS.forEach((p: Photo, i: number) => {
-      const im = new window.Image();
-      // No crossOrigin: same-origin /photography paths load normally, and drawImage works for
-      // cross-origin images too (we never read pixels back from the canvas).
-      im.decoding = "async";
-      im.onload = () => { if (alive) list[i] = im; };
-      im.onerror = () => { if (alive) list[i] = null; };
-      im.src = p.src;
-    });
     const s = sim.current;
     if (s.photo >= PHOTOS.length) { s.photo = 0; s.flipFrom = 0; s.flipT = 1; setPhoto(0); }
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [PHOTOS.map((p: Photo) => p.src).join("|")]);
+
+    // The canvas decal is just 300px across. The detail card keeps the full image.
+    const list = imgs.current;
+    list.length = PHOTOS.length;
+    function load(index: number) {
+      const item = PHOTOS[index];
+      const src = item.thumbnail ?? item.src;
+      if (list[index]?.getAttribute("src") === src) return;
+      const image = new Image();
+      image.decoding = "async";
+      image.src = src;
+      list[index] = image;
+    }
+    load(s.photo);
+    if (auto && PHOTOS.length > 1) {
+      // Prepare the next frame shortly before the automatic flip at 4.5 seconds.
+      const timer = window.setTimeout(() => load((s.photo + 1) % PHOTOS.length), 3000);
+      return () => window.clearTimeout(timer);
+    }
+  }, [photo, auto, PHOTOS]);
 
   useEffect(() => {
     const wrap = wrapRef.current, cv = canvasRef.current; if (!wrap || !cv) return;
@@ -792,15 +796,30 @@ export default function DeskDiorama({ photos, showDetailCard = true, onSelectObj
     size();
     const ro = new ResizeObserver(() => size()); ro.observe(wrap);
     let raf = 0; let last = performance.now(); let lastPerf = sim.current.perf;
+    let lastActive = last;
+    const visibility = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(raf);
+      if (entry.isIntersecting) { last = performance.now(); raf = requestAnimationFrame(loop); }
+    });
     const loop = (now: number): void => {
-      const s = sim.current; const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const s = sim.current;
+      // Keep full refresh during interactions. Steam and the slowly rotating
+      // globe only need 30 fps when the desk is otherwise stationary.
+      if (s.dragging || s.playing || s.ball.mode !== "rest" || s.flipT < 1 || s.noteT < 1 ||
+          Math.abs(s.globeV - 0.35) > 0.1 || Math.abs(s.gDist - s.dist) > 0.01 ||
+          Math.abs(Number(s.nightOn) - s.night) > 0.01 || s.flash > 0 || s.hover) lastActive = now;
+      if (now - lastActive > 1000 && now - last < 32) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (s.perf !== lastPerf) { lastPerf = s.perf; size(); }
       stepSim(s, dt, () => autoRef.current(), () => holeRef.current());
       renderScene(ctx, s, imgs.current);
       raf = requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+    visibility.observe(cv);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); visibility.disconnect(); };
   }, []);
 
   useEffect(() => () => {
@@ -854,7 +873,7 @@ export default function DeskDiorama({ photos, showDetailCard = true, onSelectObj
 
   const card = (): ReactNode => {
     if (!sel) return null;
-    const ph = PHOTOS[photo];
+    const ph = PHOTOS[photo] ?? PHOTOS[0];
     let body: ReactNode = null;
     if (sel === "camera") body = <>
       <p style={muted}>Where /photography starts: Chicago streets, the river, food, and plenty of cats. Click it again for another shutter.</p>

@@ -1,3 +1,4 @@
+import { serif } from "../serif";
 import { pageMetadata } from "../../src/lib/metadata";
 import Link from "next/link";
 import { posts } from "./posts";
@@ -13,7 +14,7 @@ export default function BlogPage() {
   return (
     <>
       <SiteNav current="/blog" />
-      <main className="blog-page">
+      <main className={`blog-page ${serif.variable}`}>
         <div className="blog-content">
           <h1>Blog</h1>
           {posts.length ? (

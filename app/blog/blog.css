@@ -1,6 +1,7 @@
 .blog-page {
-  min-height: calc(100svh - 49px);
+  min-height: 100svh;
   padding: clamp(32px, 6vw, 88px) clamp(20px, 5vw, 84px);
+  padding-top: max(96px, calc(env(safe-area-inset-top) + 76px));
   background: #f5f5f5;
   color: #333;
   font-family: var(--font-inter), Arial, sans-serif;

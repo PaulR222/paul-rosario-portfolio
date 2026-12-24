@@ -1,3 +1,4 @@
+import { serif } from "../serif";
 import type { Metadata } from "next";
 import "../portfolio.css";
 import { cookies } from "next/headers";
@@ -47,7 +48,7 @@ export default async function PortfolioPage({
     return (
       <>
         <SiteNav current="/portfolio" />
-        <main className="portfolio">
+        <main className={`portfolio ${serif.variable}`}>
           <h1 className="portfolio-title">Portfolio</h1>
           <section className="portfolio-showcase" aria-label="Managed ad spend">
             <div className="portfolio-illustration">
@@ -65,7 +66,7 @@ export default async function PortfolioPage({
   return (
     <>
       <SiteNav current="/portfolio" />
-      <main className="access-page">
+      <main className={`access-page ${serif.variable}`}>
         <div className="access-card">
           <h1>Portfolio</h1>
           <form action={unlock}>

@@ -31,6 +31,17 @@ export default function PhotographyPage() {
             const mat = isLandscapePhoto ? "none" : frame.mat;
             const matWidth = isLandscapePhoto ? 0 : frame.matWidth;
 
+            // Match the space inside the frame, including the quarter-turn
+            // image whose intrinsic width runs vertically on the page.
+            const inset = 2 * (frame.width + (mat === "none" ? 2 : matWidth));
+            const scale = rotatedRatio ?? 1;
+            const phoneInset = 2 * (Math.max(5, Math.min(23, frame.width)) + (mat === "none" ? 2 : Math.min(32, matWidth)));
+            const sizes = [
+              "(max-width: 520px) calc(" + 100 * scale + "vw - " + (40 + phoneInset) * scale + "px)",
+              "(max-width: 720px) calc(" + 100 * scale + "vw - " + (40 + inset) * scale + "px)",
+              "min(calc(" + 45 * scale + "vw - " + inset * scale + "px), " + (605 - inset) * scale + "px)",
+            ].join(", ");
+
             return (
               <article className="photo-entry" key={photo.id}>
                 <figure className="photo-figure">
@@ -77,7 +88,8 @@ export default function PhotographyPage() {
                           className="photo-image"
                           src={photo.src}
                           srcSet={srcSet}
-                          sizes="(max-width: 720px) calc(100vw - 40px), (max-width: 1200px) 46vw, 560px"
+                          sizes={sizes}
+                          fetchPriority={index === 0 ? "high" : undefined}
                           width={photo.width}
                           height={photo.height}
                           alt={imageAlt(photo)}

@@ -16,7 +16,10 @@ async function render(pathname) {
 test("server-renders the portfolio", async () => {
   const response = await render("/");
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /Paul Rosario/);
+  const html = await response.text();
+  assert.match(html, /Paul Rosario/);
+  assert.match(html, /<source[^>]+type="image\/avif"[^>]+640w/i);
+  assert.match(html, /<img[^>]+src="\/paul-headshot\.jpg"/i);
 });
 
 test("server-renders the photography archive", async () => {
@@ -40,6 +43,8 @@ test("server-renders the photography archive", async () => {
     if (landscape) assert.match(entry, /--mat-width:0px/);
     if (photo.src.includes("glass-building-reflections")) assert.match(entry, /class="photo-image-rotation"/);
   }
+  assert.match(html, /<img[^>]+srcSet="[^"]+640w/i);
+  assert.match(html, /<img[^>]+loading="lazy"/i);
   assert.match(html, /photo-frame--walnut/);
   assert.match(html, /photo-frame--limestone/);
   assert.match(html, /photo-frame--graphite/);

@@ -1,3 +1,4 @@
+import { serif } from "../../serif";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -25,7 +26,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   return (
     <>
       <SiteNav current="/blog" />
-      <main className="blog-page">
+      <main className={`blog-page ${serif.variable}`}>
         <article className="blog-content blog-article">
           <Link href="/blog" className="blog-back">← All posts</Link>
           <h1>{post.title}</h1>

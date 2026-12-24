@@ -101,7 +101,7 @@ for (const file of files) {
 
     const normalized = sharp(pixels).rotate();
     const metadata = (await normalized.metadata()).autoOrient;
-    const widths = [480, 960, 1600, 2400].filter((width) => width < (metadata.width || 2401));
+    const widths = [480, 640, 960, 1600, 2400].filter((width) => width < (metadata.width || 2401));
     if (metadata.width && !widths.includes(metadata.width)) widths.push(metadata.width);
     const variantWidths = [...new Set(widths)].sort((a, b) => a - b);
     const variants = [];
