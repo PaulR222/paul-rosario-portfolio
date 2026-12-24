@@ -8,9 +8,9 @@ let pines,ridge,paints,relief,distant
 const {sin,cos,PI,abs,max,min}=Math
 export async function loadLandscape(){
   const loader=new T.TextureLoader()
-  const texture=key=>loader.loadAsync(file('assets/'+key+'.png'))
+  const texture=(key,format='webp')=>loader.loadAsync(file('assets/'+key+'.'+format))
   ;[pines,ridge,paints,relief,distant]=await Promise.all([
-    Promise.all(pineNames.map(n=>loadAlpineTree(T,n,{far:true}))),texture('ridge'),texture('grass'),texture('relief'),Promise.all([0,1,2].map(i=>texture('pine-'+i)))])
+    Promise.all(pineNames.map(n=>loadAlpineTree(T,n,{far:true}))),texture('ridge'),texture('grass'),texture('relief'),Promise.all([0,1,2].map(i=>texture('pine-'+i,'png')))])
   ridge.colorSpace=T.SRGBColorSpace
   ridge.wrapS=T.MirroredRepeatWrapping
   for(const pine of pines)for(const child of pine.children){
@@ -142,7 +142,7 @@ export function surroundings(scene,groundMaterial){
      vec3 n=normalize(dir);
      float u=.52+atan(n.x,-n.z)*.6366197724;
      float v=.076+asin(clamp(n.y,-1.,1.))*2.26;
-     // Clouds and mountains share ridge.png. Follow the mirrored skyline
+     // Clouds and mountains share the ridge texture. Follow the mirrored skyline
      // and ease in motion only above the peaks, fading out near the zenith.
      float acrossRidge=1.-abs(mod(u,2.)-1.);
      float crest=.58-.29*smoothstep(-.10,.65,acrossRidge);

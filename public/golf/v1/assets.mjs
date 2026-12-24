@@ -12,13 +12,30 @@ let store;
 async function storage(){
   try{return await (store??=globalThis.caches?.open(version));}catch{return null;}
 }
+// Decode before caching so prefetch, retries and offline reads share the raw key.
+async function fetchTerrain(url,options){
+  if(url.pathname.endsWith('-lies.bin')&&typeof DecompressionStream==='function'&&options.cache!=='reload'){
+    const packed=new URL(url);
+    packed.pathname+='.gz';
+    try{
+      const response=await fetch(packed,options);
+      if(response.ok){
+        const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
+        return new Response(await new Response(stream).arrayBuffer());
+      }
+    }catch{
+      // A stale edge or a browser without gzip support can use the original.
+    }
+  }
+  return fetch(url,options);
+}
 export async function terrainFile(url,background=false){
   const cache=await storage();
   const saved=await cache?.match(url).catch(()=>null);
   if(saved)return saved;
   for(let attempt=0;attempt<2;attempt++){
     try{
-      const response=await fetch(url,{priority:background?'low':'high',
+      const response=await fetchTerrain(url,{priority:background?'low':'high',
         cache:attempt?'reload':'default',signal:globalThis.AbortSignal?.timeout?.(15000)});
       if(!response.ok)throw Error('Missing '+url.pathname);
       if(cache){

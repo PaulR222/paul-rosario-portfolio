@@ -12,7 +12,7 @@ await mkdir('work',{recursive:true,mode:0o700});
 const db=new PGlite(process.env.NODE_ENV==='test'?'memory://':'work/augusta-pg');
 await db.exec(await readFile('db/golf.sql','utf8'));
 const api=golfApi(db,{secure:Boolean(process.env.CODEX_PREVIEW_HOST)});
-const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.mp3':'audio/mpeg','.wav':'audio/wav','.ogg':'audio/ogg'};
+const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.avif':'image/avif','.png':'image/png','.jpg':'image/jpeg','.gz':'application/gzip','.json':'application/json','.mp3':'audio/mpeg','.wav':'audio/wav','.ogg':'audio/ogg'};
 const server=createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://localhost');

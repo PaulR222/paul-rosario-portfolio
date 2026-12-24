@@ -17,7 +17,7 @@
 .playable::before,.future-course::before{
   content:"";position:absolute;inset:0;background-position:center;background-size:cover;
 }
-.playable::before{background-image:url(augusta.webp);background-position:68% 55%}
+.playable::before{background-image:url(augusta.webp);background-image:image-set(url(augusta.avif) type("image/avif"),url(augusta.webp) type("image/webp"));background-position:68% 55%}
 .course-body{
   position:relative;display:flex;flex:1;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:22px;
   min-height:clamp(368px,53dvh,510px);padding:clamp(24px,3.25vw,44px);
@@ -49,7 +49,7 @@
 }
 .future-course::before{z-index:-1;filter:grayscale(.8);opacity:.31}
 .coast::before{background-image:url(coast.webp)}
-.alpine-card::before{background-image:url(alpine/cover.jpg);background-position:50% 70%}
+.alpine-card::before{background-image:url(alpine/cover.jpg);background-image:image-set(url(alpine/cover.avif) type("image/avif"),url(alpine/cover.jpg) type("image/jpeg"));background-position:50% 70%}
 .alpine-card .course-location{color:#ffde9d}
 .alpine-card .course-action{background:#ffe1a2}
 .coast{grid-column:1/-1;min-height:clamp(84px,12dvh,128px)}
