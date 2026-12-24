@@ -1,5 +1,53 @@
 [
   {
+    "id": "photo_76d75553-62d0-4bec-9cad-fa977df6dfe0",
+    "archiveNumber": 52,
+    "src": "/photography/2026/2026-12-23-unknown-location-001-4284w.webp",
+    "width": 4284,
+    "height": 5712,
+    "dateTaken": "2026-12-23T19:35:10.000Z",
+    "camera": "Apple iPhone 16 Pro",
+    "lens": "iPhone 16 Pro back triple camera 6.765mm f/1.78",
+    "alt": "Red Toyota hatchback with its rear hatch open at a gas station under a cloudy sky",
+    "variants": [
+      {
+        "src": "/photography/2026/2026-12-23-unknown-location-001-480w.webp",
+        "width": 480
+      },
+      {
+        "src": "/photography/2026/2026-12-23-unknown-location-001-640w.webp",
+        "width": 640
+      },
+      {
+        "src": "/photography/2026/2026-12-23-unknown-location-001-960w.webp",
+        "width": 960
+      },
+      {
+        "src": "/photography/2026/2026-12-23-unknown-location-001-1600w.webp",
+        "width": 1600
+      },
+      {
+        "src": "/photography/2026/2026-12-23-unknown-location-001-2400w.webp",
+        "width": 2400
+      },
+      {
+        "src": "/photography/2026/2026-12-23-unknown-location-001-4284w.webp",
+        "width": 4284
+      }
+    ],
+    "sourceHash": "27b9fa7ba189f705e597dd5be45be882b7821ba5c1fd5bc2b82bb203a9370b29",
+    "frame": {
+      "style": "driftwood",
+      "mat": "none",
+      "accent": "#746c6b",
+      "width": 19,
+      "matWidth": 0,
+      "trim": "none",
+      "corner": "soft",
+      "angle": 79
+    }
+  },
+  {
     "id": "photo_ce3ad77f-d32b-4188-9bf3-680c04217469",
     "archiveNumber": 51,
     "src": "/photography/2026/2026-12-22-unknown-location-001-3024w.webp",
