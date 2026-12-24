@@ -889,51 +889,6 @@
     "sourceHash": "43a749dd5607de4b6f252d3a61489af2063b3aa0a25494a050cddac8a1bbfec6"
   },
   {
-    "id": "photo_48855638-9dc1-45aa-8ebd-76f617bc7021",
-    "archiveNumber": 19,
-    "frame": {
-      "style": "graphite",
-      "mat": "none",
-      "accent": "#94938f",
-      "width": 6,
-      "matWidth": 0,
-      "trim": "none",
-      "corner": "square",
-      "angle": 161
-    },
-    "src": "/photography/undated/2026-10-18-unknown-location-005-2880w.webp",
-    "width": 2880,
-    "height": 3840,
-    "alt": "Self-portrait reflected in a convex parking garage mirror",
-    "variants": [
-      {
-        "src": "/photography/undated/2026-10-18-unknown-location-005-480w.webp",
-        "width": 480
-      },
-      {
-        "src": "/photography/undated/2026-10-18-unknown-location-005-640w.webp",
-        "width": 640
-      },
-      {
-        "src": "/photography/undated/2026-10-18-unknown-location-005-960w.webp",
-        "width": 960
-      },
-      {
-        "src": "/photography/undated/2026-10-18-unknown-location-005-1600w.webp",
-        "width": 1600
-      },
-      {
-        "src": "/photography/undated/2026-10-18-unknown-location-005-2400w.webp",
-        "width": 2400
-      },
-      {
-        "src": "/photography/undated/2026-10-18-unknown-location-005-2880w.webp",
-        "width": 2880
-      }
-    ],
-    "sourceHash": "0fa30907c78518d733c435b5b590943813874c1766ca5b88042ef82b5398810e"
-  },
-  {
     "id": "photo_550bd94a-8fca-426d-9a21-cc1003fafdd9",
     "archiveNumber": 4,
     "frame": {
@@ -977,51 +932,6 @@
       }
     ],
     "sourceHash": "b44b3226f0f0c2e28740f65694bcf747d2c73d9d50dd9972d0fbf130a7e65d9e"
-  },
-  {
-    "id": "photo_5bce1196-6a2f-40bd-b5eb-8b379cf913a0",
-    "archiveNumber": 26,
-    "frame": {
-      "style": "ebony",
-      "mat": "ivory",
-      "accent": "#909288",
-      "width": 8,
-      "matWidth": 30,
-      "trim": "none",
-      "corner": "soft",
-      "angle": 26
-    },
-    "src": "/photography/undated/2026-11-19-unknown-location-001-2880w.webp",
-    "width": 2880,
-    "height": 3840,
-    "alt": "Self-portrait reflected in a parking garage mirror",
-    "variants": [
-      {
-        "src": "/photography/undated/2026-11-19-unknown-location-001-480w.webp",
-        "width": 480
-      },
-      {
-        "src": "/photography/undated/2026-11-19-unknown-location-001-640w.webp",
-        "width": 640
-      },
-      {
-        "src": "/photography/undated/2026-11-19-unknown-location-001-960w.webp",
-        "width": 960
-      },
-      {
-        "src": "/photography/undated/2026-11-19-unknown-location-001-1600w.webp",
-        "width": 1600
-      },
-      {
-        "src": "/photography/undated/2026-11-19-unknown-location-001-2400w.webp",
-        "width": 2400
-      },
-      {
-        "src": "/photography/undated/2026-11-19-unknown-location-001-2880w.webp",
-        "width": 2880
-      }
-    ],
-    "sourceHash": "348dd3d06cd556148c227c91eb69b19f02187b78bf22c58f7b8d80b45ad9d720"
   },
   {
     "id": "photo_6938193f-62d5-4fe1-b0fb-ac22cf5ee94a",
