@@ -78,13 +78,15 @@ test("signed-out visitors see the gate and private files are not static assets",
   }
 });
 
-test("server-renders the interactive desk with its controls", async () => {
+test("server-renders the full-screen studio and accessible object controls", async () => {
   const response = await render("/desk");
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /<canvas[^>]*aria-label="Interactive 3D desk/);
-  assert.match(html, />Play loop<\/button>/);
-  assert.match(html, />Reset view<\/button>/);
+  assert.match(html, /id="objects"/);
+  assert.match(html, /role="status"/);
+  assert.match(html, /href="\/desk" aria-current="page"/);
+  assert.doesNotMatch(html, />Play loop<|>Reset view</);
 });
 
 test("Archive follows Golf and links to Desk across both navigation templates", async () => {

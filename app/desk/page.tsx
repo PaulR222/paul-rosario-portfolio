@@ -1,24 +1,32 @@
-import { Roboto } from "next/font/google";
+import Script from "next/script";
 import { pageMetadata } from "../../src/lib/metadata";
-import DeskDiorama from "../../components/DeskDiorama";
 import { SiteNav } from "../../components/SiteNav";
 import styles from "./desk.module.css";
-
-const roboto = Roboto({ variable: "--font-roboto", weight: ["400", "700"], subsets: ["latin"], preload: false });
 
 export const metadata = pageMetadata(
   "/desk",
   "Interactive 3D Desk | Paul Rosario",
-  "Look around Paul Rosario’s interactive 3D desk. Click objects, flip through photos, play music, and switch between day and night.",
+  "Explore Paul Rosario’s walnut standing desk. Inspect the miniatures, change the lighting and discover different collections.",
 );
 
 export default function DeskPage() {
   return (
     <>
-      <SiteNav current="/desk" />
-      <main className={`${styles.page} ${roboto.variable}`} aria-label="Desk">
-        <DeskDiorama className={styles.diorama} />
+      <div className={styles.menu} tabIndex={-1}>
+        <SiteNav current="/desk" theme="photo" />
+      </div>
+      <main className={styles.page} aria-label="Desk">
+        <canvas
+          className={styles.scene}
+          id="scene"
+          tabIndex={0}
+          aria-label="Interactive 3D desk. Drag to orbit, scroll or pinch to zoom. Select an object to inspect it. Tab and Enter select objects. Escape returns or resets. H adjusts height, W changes weather, N changes the collection."
+        />
+        <div id="objects" className={styles.objects} />
+        <div id="status" role="status" className={styles.hiddenText} />
+        <noscript>This desk needs JavaScript enabled.</noscript>
       </main>
+      <Script type="module" src="/studio/desk.mjs" strategy="afterInteractive" />
     </>
   );
 }

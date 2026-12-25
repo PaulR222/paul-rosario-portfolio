@@ -1,10 +1,55 @@
 .page {
-  min-height: 100svh;
-  padding: calc(max(20px, env(safe-area-inset-top)) + 72px) clamp(12px, 3vw, 40px) 40px;
-  background: #f7f4ed;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #261e18;
+  color: #fff8e9;
 }
 
-.diorama {
-  max-width: 1040px;
-  margin-inline: auto;
+.scene:not([hidden]) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.objects button, .hiddenText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.objects button { transform: translate(-50%, -50%); }
+.hiddenText { top: 0; left: 0; }
+
+/* Reveal the site's menu from the top edge or on keyboard focus. */
+.menu {
+  position: fixed;
+  inset: 0 0 auto;
+  height: max(24px, env(safe-area-inset-top));
+  z-index: 1;
+  outline: none;
+}
+
+.menu :global(.site-nav) {
+  top: max(8px, env(safe-area-inset-top));
+  transform: translate(-50%, -150%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.menu:is(:hover, :focus-within) :global(.site-nav) {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  pointer-events: auto;
 }
