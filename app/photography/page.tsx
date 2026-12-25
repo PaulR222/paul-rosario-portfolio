@@ -1,3 +1,4 @@
+import { PhotoViewer } from "./PhotoViewer";
 import { pageMetadata } from "../../src/lib/metadata";
 import type { CSSProperties } from "react";
 import photosData from "../../src/data/photos.json";
@@ -19,7 +20,7 @@ export default function PhotographyPage() {
   return (
     <main className="photo-page">
       {photos.length ? (
-        <section className="photo-grid" aria-label="Photography archive">
+        <PhotoViewer>
           {photos.map((photo, index) => {
             const variants = photo.variants?.toSorted((a, b) => a.width - b.width);
             const srcSet = variants?.map((variant) => `${variant.src} ${variant.width}w`).join(", ");
@@ -31,16 +32,9 @@ export default function PhotographyPage() {
             const mat = isLandscapePhoto ? "none" : frame.mat;
             const matWidth = isLandscapePhoto ? 0 : frame.matWidth;
 
-            // Match the space inside the frame, including the quarter-turn
-            // image whose intrinsic width runs vertically on the page.
-            const inset = 2 * (frame.width + (mat === "none" ? 2 : matWidth));
+            const ratio = photo.videoSrc ? (photo.videoPortrait ? 9 / 16 : 16 / 9) : displayRatio ?? 1;
             const scale = rotatedRatio ?? 1;
-            const phoneInset = 2 * (Math.max(5, Math.min(23, frame.width)) + (mat === "none" ? 2 : Math.min(32, matWidth)));
-            const sizes = [
-              "(max-width: 520px) calc(" + 100 * scale + "vw - " + (40 + phoneInset) * scale + "px)",
-              "(max-width: 720px) calc(" + 100 * scale + "vw - " + (40 + inset) * scale + "px)",
-              "min(calc(" + 45 * scale + "vw - " + inset * scale + "px), " + (605 - inset) * scale + "px)",
-            ].join(", ");
+            const sizes = `min(${100 * scale}vw, ${100 * scale * ratio}vh)`;
 
             return (
               <article className="photo-entry" key={photo.id}>
@@ -48,6 +42,7 @@ export default function PhotographyPage() {
                   <div
                     className={`photo-frame photo-frame--${frame.style} photo-frame--mat-${mat} photo-frame--trim-${frame.trim} photo-frame--corner-${frame.corner}`}
                     style={{
+                      "--display-ratio": ratio,
                       "--frame-accent": frame.accent,
                       "--frame-width": `${frame.width}px`,
                       "--mat-width": `${matWidth}px`,
@@ -63,7 +58,6 @@ export default function PhotographyPage() {
                       <div className={`photo-video-frame${photo.videoPortrait ? " photo-video-frame--portrait" : ""}`}>
                         <video
                           className={`photo-video${photo.videoPortrait ? " photo-video--portrait" : ""}`}
-                          autoPlay
                           loop
                           muted
                           playsInline
@@ -86,6 +80,7 @@ export default function PhotographyPage() {
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           className="photo-image"
+                          draggable={false}
                           src={photo.src}
                           srcSet={srcSet}
                           sizes={sizes}
@@ -104,7 +99,7 @@ export default function PhotographyPage() {
               </article>
             );
           })}
-        </section>
+        </PhotoViewer>
       ) : (
         <section className="photo-empty" aria-label="Empty photography archive">
           <p>Archive in progress.</p>

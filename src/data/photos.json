@@ -626,47 +626,6 @@
     "sourceHash": "a2335b69e02f4933b46294c6b33f955eeb2b8d58f738873be846b0ba14fa2c20"
   },
   {
-    "id": "photo_ebbfdfc38b796dfa",
-    "archiveNumber": 35,
-    "frame": {
-      "style": "terracotta",
-      "mat": "charcoal",
-      "accent": "#a09b8f",
-      "width": 12,
-      "matWidth": 28,
-      "trim": "bead",
-      "corner": "soft",
-      "angle": 91
-    },
-    "src": "/photography/undated/2026-11-21-rice-bowl-001-2400w.webp",
-    "width": 2400,
-    "height": 1800,
-    "alt": "Rice and seasoned meat with orange sauce in a glass dish",
-    "variants": [
-      {
-        "src": "/photography/undated/2026-11-21-rice-bowl-001-480w.webp",
-        "width": 480
-      },
-      {
-        "src": "/photography/undated/2026-11-21-rice-bowl-001-640w.webp",
-        "width": 640
-      },
-      {
-        "src": "/photography/undated/2026-11-21-rice-bowl-001-960w.webp",
-        "width": 960
-      },
-      {
-        "src": "/photography/undated/2026-11-21-rice-bowl-001-1600w.webp",
-        "width": 1600
-      },
-      {
-        "src": "/photography/undated/2026-11-21-rice-bowl-001-2400w.webp",
-        "width": 2400
-      }
-    ],
-    "sourceHash": "ebbfdfc38b796dfadd0e4c6b22cb834911e81f649b9b3ff1a64e891d69ae6b9a"
-  },
-  {
     "id": "photo_61849e545f3de974",
     "archiveNumber": 34,
     "frame": {
@@ -1490,43 +1449,6 @@
     "sourceHash": "58ecb82216b24ad74c0802938d780bb87ee62a1f17be6ef98161e1184bf18a57"
   },
   {
-    "id": "photo_b38db614-e199-4ad6-8216-a3ec8a93f476",
-    "archiveNumber": 13,
-    "frame": {
-      "style": "walnut",
-      "mat": "ivory",
-      "accent": "#433b34",
-      "width": 15,
-      "matWidth": 25,
-      "trim": "double",
-      "corner": "soft",
-      "angle": 66
-    },
-    "src": "/photography/undated/2026-10-02-unknown-location-001-1280w.webp",
-    "width": 1280,
-    "height": 960,
-    "alt": "Calico cat resting across a person's lap on a brown leather couch",
-    "variants": [
-      {
-        "src": "/photography/undated/2026-10-02-unknown-location-001-480w.webp",
-        "width": 480
-      },
-      {
-        "src": "/photography/undated/2026-10-02-unknown-location-001-640w.webp",
-        "width": 640
-      },
-      {
-        "src": "/photography/undated/2026-10-02-unknown-location-001-960w.webp",
-        "width": 960
-      },
-      {
-        "src": "/photography/undated/2026-10-02-unknown-location-001-1280w.webp",
-        "width": 1280
-      }
-    ],
-    "sourceHash": "e232f25971a8a063348c11e270ec92c70487d1c730a9a315f18e37f9c5b0de78"
-  },
-  {
     "id": "photo_bb13f3d9-b451-49dc-bd1e-d2c52188383b",
     "archiveNumber": 24,
     "frame": {
@@ -1701,51 +1623,6 @@
       }
     ],
     "sourceHash": "8ec4e5de0b0f14640e721ec16ff00317ba7aa0ab4822e7d3717c18ef27608cd0"
-  },
-  {
-    "id": "photo_de51fcbf-711f-4dde-87bf-d0cd6055b901",
-    "archiveNumber": 29,
-    "frame": {
-      "style": "bone",
-      "mat": "ivory",
-      "accent": "#726454",
-      "width": 13,
-      "matWidth": 33,
-      "trim": "bead",
-      "corner": "soft",
-      "angle": 167
-    },
-    "src": "/photography/undated/2026-11-19-unknown-location-003-2880w.webp",
-    "width": 2880,
-    "height": 3840,
-    "alt": "Donation box and Send Help sign on a counter",
-    "variants": [
-      {
-        "src": "/photography/undated/2026-11-19-unknown-location-003-480w.webp",
-        "width": 480
-      },
-      {
-        "src": "/photography/undated/2026-11-19-unknown-location-003-640w.webp",
-        "width": 640
-      },
-      {
-        "src": "/photography/undated/2026-11-19-unknown-location-003-960w.webp",
-        "width": 960
-      },
-      {
-        "src": "/photography/undated/2026-11-19-unknown-location-003-1600w.webp",
-        "width": 1600
-      },
-      {
-        "src": "/photography/undated/2026-11-19-unknown-location-003-2400w.webp",
-        "width": 2400
-      },
-      {
-        "src": "/photography/undated/2026-11-19-unknown-location-003-2880w.webp",
-        "width": 2880
-      }
-    ],
-    "sourceHash": "34aa49972c729310e3416bade9acf35e5307242fd11fee1687ac53b6a0aed6bc"
   },
   {
     "id": "photo_e516b8c6-212b-45e5-ae6a-1bdc34a82689",

@@ -54,7 +54,11 @@ test("server-renders the photography archive", async () => {
   assert.match(html, /Sunlit hand wearing a silver watch on a steering wheel/i);
   assert.match(html, /photo-image/);
   assert.match(html, /2026-11-15-chicago-skyline-001\.mp4/);
-  assert.match(html, /<video[^>]*autoPlay[^>]*loop[^>]*muted[^>]*playsInline/);
+  assert.match(html, /<video[^>]*loop[^>]*muted[^>]*playsInline[^>]*preload="none"/);
+  assert.doesNotMatch(html, /<video[^>]*autoplay/i);
+  assert.match(html, /aria-label="Previous photo"/);
+  assert.match(html, /aria-label="Next photo"/);
+  assert.equal([...html.matchAll(/<div class="photo-slide" hidden/g)].length, photos.length - 1);
   assert.doesNotMatch(html, /photo-zoom-trigger|photo-lightbox/);
   assert.doesNotMatch(html, /Date unknown|Camera unknown|Unknown location/i);
   assert.doesNotMatch(html, /latitude|longitude/i);
