@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { gunzipSync } from "node:zlib";
 import { existsSync, readFileSync } from "node:fs";
 
 const photos = JSON.parse(readFileSync(new URL("../src/data/photos.json", import.meta.url), "utf8"));
@@ -87,10 +88,36 @@ test("server-renders the full-screen studio and accessible object controls", asy
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /<canvas[^>]*aria-label="Interactive 3D desk/);
+  assert.match(html, /<source[^>]*portrait-sm\.webp[^>]*portrait\.webp/);
+  assert.match(html, /<img[^>]*standing\.webp/);
   assert.match(html, /id="objects"/);
   assert.match(html, /role="status"/);
   assert.match(html, /href="\/desk" aria-current="page"/);
   assert.doesNotMatch(html, />Play loop<|>Reset view</);
+});
+
+test("the studio ships the room, second collection and on-demand inspection meshes", () => {
+  function readSet(file) {
+    const packed = readFileSync(new URL(`../public/studio/${file}.bin`, import.meta.url));
+    const bytes = gunzipSync(packed);
+    const end = 4 + bytes.readUInt32LE();
+    const { meshes } = JSON.parse(bytes.toString("utf8", 4, end));
+    let size = end;
+    for (const { count, indices } of meshes) {
+      assert.ok(count > 0 && indices > 0 && indices % 3 === 0);
+      size += count * 10 + indices * (count > 65535 ? 4 : 2);
+    }
+    assert.equal(size, bytes.length, file);
+    return meshes.map(mesh => mesh.id);
+  }
+  const studio = readSet("studio");
+  assert.ok(studio.includes("jarvis") && studio.includes("lamp"));
+  const more = readSet("objects");
+  assert.ok(more.includes("print") && more.includes("building"));
+  const fixed = new Set(["room", "desk", "middle", "feet", "controller", "lamp", "print", "building"]);
+  for (const id of [...studio, ...more]) {
+    if (!fixed.has(id)) assert.deepEqual(readSet(`details/${id}`), [id]);
+  }
 });
 
 test("Desk follows Golf directly in both navigation templates", async () => {

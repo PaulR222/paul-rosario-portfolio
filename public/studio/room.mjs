@@ -1,0 +1,200 @@
+import * as T from '/golf/v1/vendor/three.module.min.js'
+import { concrete, fade, random, texture } from './textures.mjs'
+
+// The Blender assets share world coordinates (one unit = 10 cm). Retain the
+// material palette in the geometry so each prop needs just one draw call.
+export function studioSurface(wood, home) {
+  const stone = concrete()
+  stone.wrapS = stone.wrapT = T.RepeatWrapping
+  return new T.ShaderMaterial({
+    side: T.DoubleSide,
+    uniforms: {
+      walnut: { value: wood }, monitor: { value: home }, concrete: { value: stone },
+      lamp: { value: 1 }, weather: { value: 0 }, height: { value: 0 },
+      study: { value: false }, photo: { value: null }, secondPrint: { value: false },
+    },
+    vertexShader: `
+      attribute vec3 albedo;
+      attribute vec4 finish;
+      varying vec3 color, pos, world, n;
+      varying vec4 surface;
+      void main() {
+        color = albedo;
+        surface = finish;
+        pos = position;
+        world = (modelMatrix * vec4(position, 1.)).xyz;
+        n = mat3(modelMatrix) * normal;
+        gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
+      }`,
+    fragmentShader: `
+      uniform sampler2D walnut, monitor, concrete, photo;
+      uniform float lamp, height;
+      uniform int weather;
+      uniform bool study, secondPrint;
+      varying vec3 color, pos, world, n;
+      varying vec4 surface;
+
+      float lobe(vec3 r, vec3 dir, float falloff) {
+        return pow(max(0., dot(r, normalize(dir))), falloff);
+      }
+      void main() {
+        int kind = int(surface.w + .5);
+        vec3 base = color;
+        float rough = surface.x / 255.;
+        float metal = surface.y / 255.;
+        float emission = surface.z / 64.;
+        vec3 N = normalize(n);
+        vec3 V = normalize(cameraPosition - world);
+        if (dot(N,V) < 0.) N = -N;
+        if (kind == 1) {
+          vec2 grain = vec2(pos.x / 16.7 + .5, .5 - pos.z / 7.9 + pos.y * .72);
+          vec3 oak = texture2D(walnut, grain).rgb;
+          base = oak * vec3(.71, .545, .455);
+        } else if (kind == 2) {
+          vec2 uv = vec2(.5 + pos.x / 6.68, .5 + (pos.y - 3.29) / 3.7575);
+          gl_FragColor = vec4(texture2D(monitor, uv).rgb * .845 + .026, 1.);
+          return;
+        } else if (kind == 3) {
+          vec2 p = pos.xz;
+          vec2 uv = secondPrint
+            ? vec2(dot(p, vec2(.565332, -.099683)) + 2.620666, dot(p, vec2(-.14766, -.837422)) + .906645)
+            : vec2(dot(p, vec2(.565332, .099683)) + 2.694825, dot(p, vec2(.14766, -.837422)) + 1.134956);
+          base = texture2D(photo, uv).rgb;
+        } else if (kind == 4) {
+          base = mix(vec3(.28), vec3(1., .955, .844), lamp);
+          emission = lamp * 1.45;
+        } else if (kind == 5) {
+          float mottling = texture2D(concrete, pos.xz * .076).r;
+          float spill = exp(-.012 * dot(pos.xz, pos.xz));
+          vec3 tint = weather == 2 ? vec3(.64,.52,.45) : vec3(.31,.355,.47);
+          vec3 light = tint * (.42 + .52 * spill) + lamp * vec3(.25,.09,.015) * exp(-.044 * dot(pos.xz-vec2(6.,0.),pos.xz-vec2(6.,0.)));
+          gl_FragColor = vec4(light * (.38 + mottling * .77), 1.);
+          return;
+        }
+        // Broad softbox reflections in the brass and a warm task light at right.
+        vec3 L = vec3(5.99, 2.8 - height, -1.95) - world;
+        float bulb = study ? 0. : lamp * 1.32 / (1. + dot(L,L) * .21);
+        vec3 key = normalize(vec3(-.54,.85,.5));
+        vec3 rim = normalize(vec3(.15,.68,-.98));
+        vec3 ambient = study ? vec3(.48,.48,.5) : vec3(.39,.38,.425);
+        vec3 fill = ambient + vec3(.44,.405,.395) * max(0., dot(N,key))
+                           + vec3(.135,.21,.33) * max(0., dot(N,rim))
+                           + vec3(.14,.138,.139) * max(0., dot(N,V));
+        fill += vec3(.98,.60,.23) * bulb * max(0., dot(normalize(L),N));
+        if (!study && weather == 2) fill += vec3(.19,.118,.047);
+        vec3 reflection = reflect(-V,N);
+        float shininess = mix(130.,6.,rough);
+        float specular = lobe(reflection,key,shininess) + .84*lobe(reflection,rim,shininess)
+                       + .81*lobe(reflection,vec3(.87,.4,.36),shininess)
+                       + bulb*lobe(reflection,L,shininess*.38);
+        float edge = pow(1.-max(dot(N,V),0.),4.);
+        float strip = smoothstep(.43,1., abs(sin(reflection.x*3.9+reflection.z*1.95)));
+        vec3 polished = base * (.25 + .37 * (reflection.y+.55) + strip*.25 + .25*abs(reflection.z));
+        polished += base * .16 * max(0., N.y);
+        vec3 shaded = mix(base*fill,polished,metal);
+        shaded += mix(vec3(.155,.153,.173),base*.80+.27,metal)*specular*pow(1.-rough,1.45);
+        shaded += vec3(.16,.2,.28)*edge*(1.-rough);
+        if (study) {
+          // Fine roughness and a cool rim keep the black finishes legible.
+          float grain = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .005837)))) - .5;
+          float dark = 1. - smoothstep(.05,.38,max(max(base.r,base.g),base.b));
+          shaded += vec3(.07,.087,.11) * dark * (.18 + .47*max(0.,dot(N,key)) + edge);
+          shaded += grain * (.012 + rough * .034);
+        }
+        if (kind == 1) shaded = shaded * vec3(.86,.78,.72) + vec3(.016,.020,.047)*(.5+.5*N.y);
+        vec3 lit = mix(shaded,base*min(1.17,.84+emission*.15),min(1.,emission));
+        gl_FragColor = vec4(lit,1.);
+      }`
+  })
+}
+
+// Equirectangular sector of the rendered Minato skyline, behind the actual
+// curtain wall. The camera may move independently of the window and mullions.
+export function city(scene, sky) {
+  const material = new T.ShaderMaterial({
+    uniforms: { sky: { value: sky }, weather: { value: 0 } },
+    depthWrite: false, depthTest: false,
+    vertexShader: `
+      varying vec3 ray;
+      void main() {
+        ray = vec3(position.x / projectionMatrix[0][0],position.y / projectionMatrix[1][1],-1.) * mat3(viewMatrix);
+        gl_Position = vec4(position.xy,1.,1.);
+      }`,
+    fragmentShader: `
+      uniform sampler2D sky;
+      uniform int weather;
+      varying vec3 ray;
+      void main() {
+        vec3 d = normalize(ray);
+        vec3 p = normalize(d * 64. + cameraPosition - vec3(3.2,6.1,19.2));
+        vec2 uv = vec2(.5 + atan(p.x,-p.z)/1.82,(asin(p.y)+.62)/.91);
+        vec3 col = texture2D(sky,uv).rgb;
+        col = mix(col,vec3(.009,.025,.052),max(smoothstep(.915,1.03,uv.y),1.-smoothstep(-.05,.058,uv.y)));
+        if (weather == 1) col *= vec3(.73,.85,1.);
+        if (weather == 2) {
+          float dusk = smoothstep(.14,.82,uv.y);
+          col = col * vec3(1.21,.94,.83) + vec3(.34,.18,.084)*dusk;
+        }
+        gl_FragColor = vec4(col,1.);
+      }`
+  })
+  sky.wrapS = T.MirroredRepeatWrapping
+  const outside = new T.Mesh(new T.PlaneGeometry(2,2),material)
+  outside.frustumCulled = false
+  outside.renderOrder = -10
+  scene.add(outside)
+  return material.uniforms
+}
+
+// Contact shading follows each object's footprint through changes in height
+// or collection. No second shadow-map pass is needed on mobile.
+export function contact(parent, x, y, z, w, d, angle = 0, alpha = .78) {
+  const shadow = new T.Mesh(new T.PlaneGeometry(w,d), new T.MeshBasicMaterial({
+    map: fade, color: 0x110e16, transparent: true, depthWrite: false, opacity: alpha,
+  }))
+  shadow.rotation.set(-Math.PI/2, angle, 0, 'YXZ')
+  shadow.position.set(x,y,z)
+  parent.add(shadow)
+  return shadow
+}
+
+export function readout() {
+  const numbers = ['108 cm','74 cm'].map(text => texture(256,64,c=>{
+    c.fillStyle='#cde7ff'
+    c.font='bold 45px monospace'
+    c.textAlign='center'
+    c.fillText(text,128,47)
+  }))
+  const mat = new T.MeshBasicMaterial({ map: numbers[0], transparent: true })
+  const mesh = new T.Mesh(new T.PlaneGeometry(.93,.245),mat)
+  mesh.position.set(5.36,-.62,4.008)
+  return { mesh, set(standing) { mat.map = numbers[standing ? 0 : 1] } }
+}
+
+export function rainfall(scene) {
+  const rand=random(), coords=new Float32Array(1800*6)
+  const geo=new T.BufferGeometry()
+  for(let i=0;i<coords.length;i+=6){
+    coords[i]=rand()*64-32
+    coords[i+1]=rand()*31-12
+    coords[i+2]=coords[i+5]=-6.6-rand()*5
+  }
+  geo.setAttribute('position',new T.BufferAttribute(coords,3))
+  const lines=new T.LineSegments(geo,new T.LineBasicMaterial({
+    color:0xcee9ff,transparent:true,opacity:.26,depthWrite:false,
+  }))
+  lines.frustumCulled=false
+  scene.add(lines)
+  return (dt,wet)=>{
+    lines.visible=wet
+    if(!wet)return
+    for(let i=0;i<coords.length;i+=6){
+      const d=dt*(8+i%7)
+      coords[i+1]-=d;coords[i]-=d*.135
+      if(coords[i+1]<-12){coords[i+1]+=31;coords[i]=rand()*64-32}
+      const len=.10+.033*(i%11)
+      coords[i+3]=coords[i]-.135*len;coords[i+4]=coords[i+1]-len
+    }
+    geo.attributes.position.needsUpdate=true
+  }
+}

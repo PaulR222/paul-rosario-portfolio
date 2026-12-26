@@ -1,489 +1,493 @@
 import * as T from '/golf/v1/vendor/three.module.min.js'
-import {modes, landscape, fade, random, concrete} from './textures.mjs'
-import {collection} from './interests.mjs'
-import * as M from './models.mjs'
-const {box,group,plane,paint,flat,shadow,dark}=M
-const $=id=>document.getElementById(id),canvas=$('scene')
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-const PI=Math.PI,rand=random(),clamp=T.MathUtils.clamp
-const say=value=>{$('status').textContent=value}
-const gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
-if(!gl){canvas.hidden=true;$('status').className='';say('Enable WebGL 2 to visit the desk.')}
-else startDesk()
+import { loadGeometry } from './geometry.mjs'
+import { city, contact, rainfall, readout, studioSurface } from './room.mjs'
+import { fade } from './textures.mjs'
 
-function startDesk(){
-const renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true})
-renderer.shadowMap.enabled=true
-renderer.shadowMap.type=T.PCFSoftShadowMap
-renderer.shadowMap.autoUpdate=false
-const room=new T.Scene(), eye=new T.PerspectiveCamera(38,1,.05,80)
-const study=new T.Scene(), lens=new T.PerspectiveCamera(34,1,.02,50)
-const hemi=new T.HemisphereLight(0xffefd6,0xc48d68,1.52)
-const sun=new T.DirectionalLight(0xffe4b4,2)
-sun.position.set(-4.5,5.1,-6.8);sun.castShadow=true
-const texSize=innerWidth<620?1024:2048
-sun.shadow.mapSize.set(texSize,texSize)
-Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.3,far:23})
-sun.shadow.bias=-.00028;sun.shadow.normalBias=.009;sun.shadow.radius=3
-const bulb=new T.PointLight(0xffa24c,3,5.5,1.6)
-const fill=new T.DirectionalLight(0xffe8c5,.72);fill.position.set(3,4,6)
-room.add(hemi,sun,fill,bulb)
-const stone=concrete()
-const concreteMat=paint(0xf6f4f0,{map:stone,bumpMap:stone,bumpScale:.021,roughness:.95})
-const reveal=paint(0x989790,{map:stone,roughness:.92})
-const joint=0x414341,aluminium=0x222426
-const floorY=M.floorY
-const desktop=group(room)
-const setLegs=M.table(room,desktop)
-for(let j=-4;j<=4;j++)for(let k=0;k<4;k++)
-  box(room,reveal,j*3.6,floorY-.115,-2.1+k*3.6,3.586,.23,3.586)
-box(room,joint,0,floorY-.2,0,35,.18,23)
-// Deep window reveal in a poured concrete wall, with visible formwork ties.
-function slab(x,y,w,h,front=-2.86){
-  box(room,concreteMat,x,y,front-.46,w-.013,h-.013,.92,.009)
-  for(const i of [-1,1])for(const j of [-1,1]){
-    const a=x+i*(w*.5-.36),b=y+j*(h*.5-.375)
-    M.cyl(room,0x686965,a,b,front,.052,.009,.052,16).rotation.x=PI/2
-    M.cyl(room,0x484947,a,b+.006,front+.005,.033,.004,.033,16).rotation.x=PI/2
+const canvas = document.getElementById('scene')
+const controls = document.getElementById('objects')
+const say = message => { document.getElementById('status').textContent = message }
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+const portrait = () => matchMedia('(max-aspect-ratio: 9/10)').matches
+const { clamp, lerp, smoothstep } = T.MathUtils
+const loader = new T.TextureLoader()
+async function texture(name) {
+  const map = await loader.loadAsync(new URL(name + '.webp', import.meta.url).href)
+  map.anisotropy = 4
+  return map
+}
+
+// The ray-traced opening view stays visible during download and on devices
+// without WebGL. The two camera positions match the desktop and phone renders.
+const context = canvas.getContext('webgl2', { antialias: true, alpha: false })
+if (context && typeof DecompressionStream === 'function') {
+  start().catch(fallback)
+} else fallback()
+function fallback(error) {
+  if (error) console.error(error)
+  canvas.hidden = controls.hidden = true
+  say('Still view of the Tokyo studio. Interactive 3D is unavailable.')
+}
+
+async function start() {
+  const [geometry, wood, home, skyline] = await Promise.all([
+    loadGeometry('studio'), texture('wood'), texture('home'),
+    texture(innerWidth < 800 ? 'minato-sm' : 'minato'),
+  ])
+  const renderer = new T.WebGLRenderer({ canvas, context, antialias: true })
+  const room = new T.Scene(), study = new T.Scene()
+  const eye = new T.PerspectiveCamera(40,1,.45,260)
+  const lens = new T.PerspectiveCamera(34,1,.12,24)
+  const desktop = new T.Group(), pivot = new T.Group()
+  room.add(desktop)
+  study.add(pivot)
+  const surface = studioSurface(wood, home)
+  const outside = city(room, skyline)
+  const rain = rainfall(room)
+  const props = new Map(), hits = []
+  const mainSet = ['bull','jarvis','crt','matcha','tee','denim','tablet','shoe','knight','boots']
+  const collections = [
+    ['Studio', ...mainSet],
+    ['Photography','camera','print','building','golf'],
+    ['Music','vinyl','golf'],
+    ['Travel','camera','print','building'],
+  ]
+  const extras = ['camera','print','building','golf','vinyl']
+  const pointer = new T.Vector2(), ray = new T.Raycaster(), project = new T.Vector3()
+  let lit = true, mode = 0, localTime = false, week = 0, loading = false
+  let selected = null, zoomLevel = 1, inspectZoom = 1, yaw = 0, pitch = 0
+  let drop = 0, targetDrop = 0, priorDrop = 0, liftStart = 0
+  let pending = false, dirty = true, lastTime = 0, slowFrames = 0
+  const read = readout()
+  desktop.add(read.mesh)
+
+  function add(id, parent=desktop, material=surface) {
+    const model = new T.Mesh(geometry[id], material)
+    model.name = id
+    parent.add(model)
+    return model
   }
-}
-for(const side of [-1,1]){
-  box(room,reveal,side*7.12,4,0,.66,22,16)
-  box(room,joint,side*5.25,4.6,-3.5,4,22,.44)
-  for(let row=-2;row<=5;row++){
-    const y=.32+(row+.5)*3.01
-    slab(side*4.66,y,2.18,3.01)
-    slab(side*6.84,y,2.18,3.01)
+  add('room',room)
+  const slab = add('desk')
+  const middle = add('middle',room)
+  const feet = add('feet',room)
+  for (const x of [-6.8,6.8]) contact(room,x,-10.78,0,3.6,10)
+  contact(room,-2.3,-10.78,8.3,9.8,8.7,0,.7)
+
+  // The inspection angles are relative to the original Blender transforms.
+  function place(id,label,tilt,turn,width,depth,material=surface) {
+    const model = add(id,id==='chair'?room:desktop,material)
+    const center = model.geometry.boundingBox.getCenter(new T.Vector3())
+    const shadow = width ? contact(desktop,center.x,.009,center.z,width,depth) : null
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.ariaLabel = label
+    const item = {id,label,model,center,btn,shadow,tilt,turn}
+    props.set(id,item)
+    hits.push(model)
+    btn.addEventListener('click',()=>select(item))
+    btn.addEventListener('focus',()=>say(btn.ariaLabel))
+    controls.append(btn)
+    return item
   }
-  // Structural fins
-  box(room,concreteMat,side*5.86,4,-2.51,.54,20,.8,.018)
-  for(let i=0;i<9;i++)box(room,reveal,side*6.75,4,-1.85+i*.358,.37,20,.148,.013)
-  box(room,aluminium,side*3.507,2.085,-3.58,.09,3.98,.21)
-}
-for(let k=-2;k<4;k++){
-  if(k===0)continue
-  for(const side of [-1,1])slab(side*1.79,(k<0?.32:1.29)+(k+.5)*3.01,3.58,3.01)
-}
-box(room,concreteMat,0,.234,-3.055,7.22,.205,1.455,.021)
-box(room,aluminium,0,.342,-3.551,7.12,.094,.2)
-box(room,aluminium,0,4.255,-3.551,7.12,.094,.2)
-box(room,reveal,0,4.372,-2.86,13.41,.28,1.89,.016)
-for(const x of [-2.228,2.228])box(room,aluminium,x,2.298,-3.608,.046,3.93,.09)
-// The clock on the lintel uses the visitor's local time.
-const clock=group(room,.28,5.86,-2.51)
-for(const [radius,z,tint] of [[.606,0,dark],[.555,.052,0xffebc4]]){
-  M.cyl(clock,tint,0,0,z,radius,.08,radius,60).rotation.x=PI/2
-}
-for(let i=0;i<12;i++){
-  const tick=group(clock);tick.rotation.z=i*PI/6
-  box(tick,dark,0,.462,.096,.018,.074,.008)
-}
-const hr=group(clock),min=group(clock)
-box(hr,dark,0,.128,.11,.041,.316,.021)
-box(min,dark,0,.185,.13,.023,.432,.02)
-M.ball(clock,0xa24c20,0,0,.158,.046)
-function clockTime(){
-  const date=new Date()
-  hr.rotation.z=-(date.getHours()+date.getMinutes()/60)*PI/6
-  min.rotation.z=-date.getMinutes()*PI/30
-}
-clockTime()
-// Use the window and wall clock for the two scene controls.
-const windowPane=plane(room,new T.MeshBasicMaterial({visible:false}),0,2.29,-3.55,6.96,3.86)
-const skies=[]
-const outside=plane(room,flat(0xffffff),0,.205,-6.8,26,11.5)
-room.background=new T.Color(0x97826c)
-const rainCount=480,rainPos=new Float32Array(rainCount*6)
-const rainGeo=new T.BufferGeometry()
-for(let i=0;i<rainCount;i++){
-  const a=i*6
-  rainPos[a]=rand()*10-5;rainPos[a+1]=rand()*6;rainPos[a+2]=-3.85-rand()*2.6
-  rainPos[a+3]=rainPos[a]-.021;rainPos[a+4]=rainPos[a+1]-.14;rainPos[a+5]=rainPos[a+2]
-}
-rainGeo.setAttribute('position',new T.BufferAttribute(rainPos,3))
-const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xd6f1ff,opacity:.49,transparent:true}))
-rain.frustumCulled=false;room.add(rain)
-const samples={
-  camera:{label:'Film camera',weights:[0,.94,0,.72]},
-  photos:{label:'Riverfront and apartment building prints',weights:[0,.7,0,.92]},
-  cup:{label:'Coffee',weights:[1,.85,.93,0]},
-  golf:{label:'Titleist Pro V1',weights:[0,.61,.94,0]},
-  vinyl:{label:'Record',weights:[0,0,.86,0]},
-}
-// Only approved object keys can be instantiated. This prototype has no data connection.
-const objects=[],hits=[]
-function place(type,label,x,y,z,angle,w,d,entry=samples[type]){
-  // Only locally defined builders can add objects.
-  const root=group(type==='chair'?room:desktop,x,y,z), model=group(root)
-  const detail=(entry?.build ?? M[type])(model)
-  if(w)shadow(root,0,.04,w,d)
-  root.rotation.y=angle
-  const item={type,label,root,model,entry,detail,x,z,angle}
-  const btn=document.createElement('button')
-  btn.ariaLabel=label
-  $('objects').append(btn);item.btn=btn
-  btn.addEventListener('click',()=>select(item))
-  btn.addEventListener('focus',()=>say(btn.ariaLabel))
-  model.traverse(o=>{if(o.isMesh){o.userData.item=objects.length;hits.push(o)}})
-  objects.push(item);return item
-}
-const chair=place('chair','Herman Miller Aeron',-1.48,floorY,2.62,-.51,4.5,3.9)
-const control=place('controller','Adjust desk height',2.924,-.278,1.837,0,0,0)
-let standing=true,drop=0,targetDrop=0,liftStart=0,priorDrop=0
-control.detail(true)
-function height(){
-  priorDrop=drop;liftStart=performance.now()
-  standing=!standing
-  targetDrop=standing?0:1.7
-  control.detail(standing)
-  control.btn.ariaLabel=standing?'Lower desk':'Raise desk'
-  say(standing?'Standing · 108 cm':'Seated · 74 cm')
-  invalidate()
-}
-function lift(now){
-  const t=reduced?1:T.MathUtils.smoothstep(now-liftStart,0,940)
-  drop=t===1?targetDrop:T.MathUtils.lerp(priorDrop,targetDrop,t)
-  desktop.position.y=-drop
-  setLegs(drop)
-  chair.root.position.x=-1.48-drop*.26
-  chair.root.rotation.y=-.51-drop*.087
-  renderer.shadowMap.needsUpdate=true
-  positionCamera()
-}
-place('display','Monitor',0,0,-1.171,0,4.14,1.56)
-place('keyboard','Vortex Pok3r · Black 60%',-.26,0,.975,0,3.05,1.28)
-place('mouse','Logitech MX Master 3S',1.43,0,.921,.13,.74,1.06)
-const halo=place('lamp','Halo lamp • switch light',3.13,0,-1.03,-.21,1.26,1.13)
-place('bonsai','Bonsai',-3.02,0,-1.108,.31,1.64,1.1)
-const journal=place('notebook','LEUCHTTURM1917 · Black A5',2.967,0,.856,-.18,1.54,1.88)
-const pen=place('pen','Pilot G-2 07',2.868,.218,.874,-.36,0,0)
-place('camera',samples.camera.label,-2.99,0,.822,.36,1.72,1)
-place('photos',samples.photos.label,-2.29,0,.365,-.10,1.39,1.41)
-const coffee=place('cup','Hasami Porcelain mug',2.081,0,-.354,-.24,1.05,1)
-place('golf',samples.golf.label,-1.79,0,-.303,.09,.48,.45)
-place('vinyl',samples.vinyl.label,-3,0,.4,.11,2.33,2)
-// Reserve a footprint for each miniature. Leave the keyboard and mouse clear.
-const slots={
-  bull:[-.95,0,-.158,.09,1.32,.74],
-  gpu:[.077,0,-.137,-.12,1.08,1.08],
-  crt:[-3.42,0,.25,.32,1.48,1.19],
-  matcha:[-2.18,0,.201,.09,1.31,.97],
-  tee:[.893,0,-.165,.06,.52,.48],
-  denim:[3.574,0,.046,-.066,1.52,1.32],
-  tablet:[-2.201,0,1.303,.087,1.66,1.22],
-  shoe:[-3.509,0,1.4,-.19,1.48,.79],
-  knight:[1.468,0,-.216,-.12,.55,.55],
-  boots:[3.547,0,1.303,-.49,1,1],
-}
-for(const entry of collection){
-  place(entry.id,entry.label,...slots[entry.id],entry)
-}
-const steam=[]
-for(let i=0;i<7;i++){
-  const puff=plane(coffee.root,new T.MeshBasicMaterial({map:fade,color:0xfff5e5,transparent:true,opacity:.22,depthWrite:false}),0,.6,.03,.13,.26)
-  steam.push(puff)
-}
-const glow=new T.Sprite(new T.SpriteMaterial({map:fade,color:0xffbc5e,transparent:true,opacity:.21,blending:T.AdditiveBlending,depthWrite:false}))
-glow.scale.set(2.85,2.74,1);glow.position.set(3.03,1.49,-.74);desktop.add(glow,bulb)
-bulb.position.set(2.867,1.362,-.68)
-let lit=true,mode=0,week=0,selected=null
-function light(){
-  bulb.intensity=lit?(mode===0?2.7:5.3):0;glow.visible=lit
-  halo.detail.diffuser.emissiveIntensity=lit?1.75:0
-  halo.detail.indicator.emissiveIntensity=lit?.98:0
-  halo.detail.diffuser.color.set(lit?0xffebc9:0x75767a)
-  halo.btn.setAttribute('aria-pressed',String(lit))
-}
-let useLocalTime=false
-function localMode(){
-  const hour=new Date().getHours()
-  return hour<6||hour>=19?2:0
-}
-setInterval(()=>{
-  clockTime()
-  if(useLocalTime&&localMode()!==mode)weather(localMode())
-  invalidate()
-},60000)
-function weather(n){
-  mode=n;const m=modes[n]
-  outside.material.map=skies[n]??=landscape(mode)
-  outside.material.needsUpdate=true
-  sun.color.set(m.light);sun.intensity=m.glow
-  hemi.color.set(m.amb);hemi.intensity=[1.67,1.44,1.05][n]
-  hemi.groundColor.set([0xc4906c,0x9f918b,0x73554c][n])
-  fill.intensity=[.8,.52,.4][n];fill.color.set(m.amb)
-  concreteMat.emissive.set(m.amb).multiplyScalar([.031,.024,.017][n])
-  rain.visible=n===1
-  light()
-  invalidate()
-}
-function arrange(){
-  arrangedWeek=week
-  journal.root.position.x=week===0?2.377:journal.x
-  pen.root.position.x=week===0?2.278:pen.x
-  for(const o of objects){
-    if(!o.entry)continue
-    o.size=o.entry.size??1
-    o.root.scale.setScalar(o.size)
-    o.root.visible=o.entry.weights ? o.entry.weights[week]>.2 : week===0
-    o.btn.hidden=!o.root.visible
-    o.root.position.x=o.x;o.root.position.z=o.z;o.root.rotation.y=o.angle
-    if(o.type==='golf'&&week===2)o.root.position.set(-2.22,0,1.36)
-    if(o.type==='photos'&&week===3)o.root.position.set(2.09,0,-.466)
-    if(o.type==='camera'&&week===3){o.root.position.set(-2.918,0,.38);o.root.rotation.y=.06}
+  const control = place('controller','Lower desk')
+  const halo = place('lamp','Switch halo lamp',0,0,3.7,3.5)
+  halo.btn.setAttribute('aria-pressed','true')
+  place('display','Monitor and walnut riser',.06,0,10,3.2)
+  place('keyboard','Vortex Pok3r · Black 60%',1.08,-.09,6.2,2.9)
+  place('mouse','Logitech MX Master 3S',.94,.53,1.7,2.2)
+  place('bonsai','Japanese black pine',.24,-.26,4.8,3)
+  place('coffee','Black Hasami Porcelain mug',.48,-.25,2.3,1.9)
+  place('notebook','LEUCHTTURM1917 · Black A5',1.08,-.17,4,5)
+  place('pen','Pilot G-2 07',1.25,1.18)
+  const chair = place('chair','Herman Miller Aeron',.17,2.88)
+  place('bull','Miniature brass bull',.22,.04,3,1.7)
+  place('jarvis','Jarvis with headphones',.06,-.06,1.5,.76)
+  place('crt','Mini CRT with a low-poly driving game',.2,-.09,3.3,2.9)
+  place('matcha','Matcha bowl and bamboo whisk',.67,-.16,3.1,2.1)
+  place('tee','Titleist Pro V1 on a wooden tee',.17,.03,1.25,1.25)
+  place('denim','Samurai S0510XXII selvedge jeans',.99,-.17,3.6,3.1)
+  place('tablet','Analytics tablet',1.38,-.12,4.3,2.7)
+  place('shoe','Cinder trail running shoe',.3,-.22,3.6,1.9)
+  place('knight','Ebony chess knight',.18,-.15,1.38,1.38)
+  place('boots','Woodland cowboy boots',.24,-.52,2.7,2.6)
+  const glow = new T.Sprite(new T.SpriteMaterial({
+    map:fade, color:0xffc478, transparent:true, opacity:.18,
+    blending:T.AdditiveBlending,depthWrite:false,
+  }))
+  glow.scale.set(5.3,5.3,1)
+  glow.position.set(6.02,2.8,-1.79)
+  desktop.add(glow)
+
+  function height() {
+    priorDrop = drop
+    liftStart = performance.now()
+    targetDrop = targetDrop ? 0 : 3.4
+    read.set(!targetDrop)
+    control.btn.ariaLabel = targetDrop ? 'Raise desk' : 'Lower desk'
+    say(targetDrop ? 'Seated · 74 cm' : 'Standing · 108 cm')
+    invalidate()
   }
-  renderer.shadowMap.needsUpdate=true
-}
-const key=new T.DirectionalLight(0xffefcf,2.3);key.position.set(-3,4,3)
-const rim=new T.DirectionalLight(0xffdebb,1.9);rim.position.set(2,1,-3)
-study.add(new T.HemisphereLight(0xfff6e5,0xca9f80,1.81),key,rim)
-const pivot=group(study)
-const backdrop=new T.Scene(),screenCam=new T.OrthographicCamera(-1,1,1,-1,0,2)
-let capture
-const glass=new T.ShaderMaterial({
-  uniforms:{sceneMap:{value:null}},
-  vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`uniform sampler2D sceneMap; varying vec2 vUv;
-  void main(){
-    vec3 sum=vec3(0.);
-    for(int x=-2;x<=2;x++)for(int y=-2;y<=2;y++)sum+=texture2D(sceneMap,vUv+vec2(float(x),float(y))*.004).rgb;
-    gl_FragColor=vec4(sum*.009,1.);
-    #include <colorspace_fragment>
-  }`
-})
-backdrop.add(new T.Mesh(new T.PlaneGeometry(2,2),glass))
-const portrait=()=>innerWidth/innerHeight<.8
-let pending=false,lastTime=0,dirty=true,scale=1.09,azimuth=.101,elevation=portrait()?.65:.53,inspectZoom=1,transitionStart=-1
-let arrangedWeek=0,slowFrames=0
-const project=new T.Vector3(),pointer=new T.Vector2(),ray=new T.Raycaster()
-function invalidate(){dirty=true;if(!pending&&!document.hidden){pending=true;requestAnimationFrame(render)}}
-function frame(){
-  const aspect=innerWidth/innerHeight
-  renderer.setSize(innerWidth,innerHeight,false)
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(3000000/(innerWidth*innerHeight))))
-  eye.aspect=lens.aspect=aspect
-  eye.fov=2*Math.atan(Math.max(.399,(portrait()?.511:.556)/aspect))*180/PI
-  eye.updateProjectionMatrix();lens.updateProjectionMatrix()
-  invalidate()
-}
-function positionCamera(){
-  const a=azimuth,h=elevation,r=10.8/scale
-  const target=(portrait()?.26:-.235)-drop*.68
-  eye.position.set(Math.sin(a)*Math.cos(h)*r,target+Math.sin(h)*r,Math.cos(a)*Math.cos(h)*r)
-  eye.lookAt(0,target,0);eye.updateMatrixWorld()
-  for(const o of objects){
-    const up={chair:4.02,controller:0,keyboard:.18,mouse:.22,display:1.62,lamp:1.44,pen:.025,notebook:.16,photos:.04,golf:.153,tee:.42,tablet:.05,gpu:.115,denim:.235,crt:.49,boots:.29,bull:.308}
-    project.copy(o.root.position)
-    project.y+=(up[o.type]??.26)+o.root.parent.position.y
-    if(o===chair)project.addScaledVector(new T.Vector3(0,0,1).applyQuaternion(o.root.quaternion),1.14)
-    if(o===control)project.z+=.15
-    project.project(eye)
-    o.btn.style.left=(project.x+1)*50+'%';o.btn.style.top=(1-project.y)*50+'%'
+  function lift(now) {
+    const t = reduced ? 1 : smoothstep(now-liftStart,0,940)
+    drop = t===1 ? targetDrop : lerp(priorDrop,targetDrop,t)
+    desktop.position.y = -drop
+    middle.position.y = -drop*.5
+    // The bottom section and power lead stay anchored to the floor.
+    feet.scale.y = 1-drop*.052
+    feet.position.y = -10.8*(1-feet.scale.y)
+    chair.model.position.x = -drop*.28
+    surface.uniforms.height.value = drop
   }
-}
-function select(item){
-  if(selected||!item||transitionStart>=0||drop!==targetDrop)return
-  if(item===control){height();return}
-  if(item===halo){lit=!lit;light();invalidate();return}
-  selected=item
-  item.root.visible=false
-  renderer.shadowMap.needsUpdate=true
-  capture=new T.WebGLRenderTarget(320,Math.max(80,Math.round(320/eye.aspect)))
-  renderer.setRenderTarget(capture);renderer.render(room,eye);renderer.setRenderTarget(null)
-  glass.uniforms.sceneMap.value=capture.texture
-  item.root.visible=true
-  const copy=item.model.clone()
-  // Separate only the inspection copies so both photographs are unobstructed.
-  if(item.type==='photos'){
-    copy.children.forEach((print,i)=>{
-      const side=i===0?-1:1
-      print.position.set(portrait()?0:side*.45,0,portrait()?side*.343:0)
-      print.rotation.y=-side*.06
+  function weather(next) {
+    mode = next
+    surface.uniforms.weather.value = outside.weather.value = mode
+    say(localTime ? 'Lighting follows your clock' : ['Rain in Tokyo','Moonlight','Dusk'][mode])
+    invalidate()
+  }
+  function timeMode() {
+    const hour = new Date().getHours()
+    return hour<6 || hour>=19 ? 1 : 2
+  }
+  function nextWeather() {
+    if (localTime) {
+      localTime = false
+      weather(0)
+    } else if (mode===2) {
+      localTime = true
+      weather(timeMode())
+    } else {
+      weather(mode+1)
+    }
+  }
+  setInterval(()=>{ if (localTime && timeMode()!==mode) weather(timeMode()) },60000)
+
+  async function nextWeek() {
+    if (loading || selected) return
+    if (!props.has('camera')) {
+      loading = true
+      try {
+        const [more, first, second] = await Promise.all([
+          loadGeometry('objects'), texture('print'), texture('building'),
+        ])
+        Object.assign(geometry,more)
+        place('camera','35 mm rangefinder',.27,-.16,3.8,2.8)
+        for (const [id,label,map] of [['print','Riverfront print',first],['building','Apartment building print',second]]) {
+          const paper = new T.ShaderMaterial({
+            vertexShader:surface.vertexShader, fragmentShader:surface.fragmentShader, side:T.DoubleSide,
+            uniforms:{...surface.uniforms,photo:{value:map},secondPrint:{value:id==='building'}},
+          })
+          place(id,label,1.47,id==='print'?.17:-.17,3.1,2.2,paper)
+        }
+        place('golf','Titleist Pro V1',.25,-.18,1.2,1.2)
+        place('vinyl','Kissa vinyl record',1.16,.15,4.1,3.9)
+      } catch {
+        say('Could not load the collection. Try again.')
+        return
+      } finally { loading = false }
+    }
+    week = (week+1)%collections.length
+    for (const id of [...mainSet,...extras]) {
+      const {model,btn,shadow} = props.get(id)
+      model.visible = shadow.visible = collections[week].includes(id)
+      btn.hidden = !model.visible
+    }
+    const golf = props.get('golf')
+    golf.model.position.x = week===2 ? -6.4 : 0
+    golf.shadow.position.x = golf.center.x + golf.model.position.x
+    say(collections[week][0])
+    invalidate()
+  }
+
+  const backdrop = new T.Scene(), screenCamera = new T.OrthographicCamera(-1,1,1,-1,0,2)
+  const glass = new T.ShaderMaterial({
+    uniforms:{ sceneMap:{ value:null } },
+    vertexShader:`varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader:`uniform sampler2D sceneMap; varying vec2 vUv;
+      void main(){
+        vec3 sum=vec3(0.);
+        for(int x=-2;x<=2;x++)for(int y=-2;y<=2;y++)
+          sum+=texture2D(sceneMap,vUv+vec2(float(x),float(y))*.007,3.).rgb;
+        gl_FragColor=vec4(sum*.020,1.);
+      }`
+  })
+  backdrop.add(new T.Mesh(new T.PlaneGeometry(2,2),glass))
+  let capture
+  function invalidate() {
+    dirty = true
+    if (!pending && !document.hidden) {
+      pending = true
+      requestAnimationFrame(render)
+    }
+  }
+  const target = new T.Vector3(), offset = new T.Vector3()
+  function frame() {
+    const aspect = innerWidth / innerHeight
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.75,Math.sqrt(3000000/(innerWidth*innerHeight))))
+    renderer.setSize(innerWidth,innerHeight,false)
+    eye.aspect = lens.aspect = aspect
+    const focal = portrait() ? 31.5 : 29.2
+    const ratio = portrait() ? .5 : 1
+    eye.fov = 2*Math.atan((18/focal)*Math.min(1,ratio/Math.min(2.4,aspect)))*180/Math.PI
+    eye.updateProjectionMatrix()
+    lens.updateProjectionMatrix()
+    invalidate()
+  }
+
+  function positionCamera() {
+    if (portrait()) {
+      target.set(-.2,-1,0)
+      offset.set(19.5,6.3,37)
+    } else {
+      target.set(-.5,2.25,.8)
+      offset.set(3.2,6.1,19.2)
+    }
+    offset.sub(target)
+    const a = clamp(Math.atan2(offset.x,offset.z)+yaw,-.76,.8)
+    const h = clamp(Math.asin(offset.y/offset.length())+pitch,.08,1.1)
+    const r = offset.length()/zoomLevel
+    target.y -= drop*.72
+    eye.position.set(Math.sin(a)*Math.cos(h)*r,Math.sin(h)*r,Math.cos(a)*Math.cos(h)*r).add(target)
+    eye.lookAt(target)
+    eye.updateMatrixWorld()
+    room.updateMatrixWorld()
+    for (const o of props.values()) {
+      if (!o.model.visible) continue
+      project.copy(o.center)
+      if (o===halo) project.set(6,2.8,-2.15)
+      if (o===control) project.z = 4
+      if (o===chair) project.y += 2
+      project.applyMatrix4(o.model.matrixWorld).project(eye)
+      o.btn.style.left = clamp((project.x+1)*50,1,99)+'%'
+      o.btn.style.top = clamp((1-project.y)*50,1,99)+'%'
+    }
+  }
+
+  const detailCache = new Map()
+  async function refine(item,copy) {
+    if (item.id==='print' || item.id==='building') return
+    try {
+      let detail = detailCache.get(item.id)
+      if (!detail) {
+        const loaded = await loadGeometry('details/'+item.id)
+        detail = loaded[item.id]
+        if (!copy.parent) return detail.dispose()
+        if (detailCache.size>=3) {
+          const [old,mesh] = detailCache.entries().next().value
+          mesh.dispose()
+          detailCache.delete(old)
+        }
+        detailCache.set(item.id,detail)
+      }
+      copy.geometry = detail
+      invalidate()
+    } catch {
+      // The interactive room mesh remains usable if a detail file cannot load.
+    }
+  }
+  function select(item) {
+    if (!item || selected || loading) return
+    if (item===control) { height(); return }
+    if (item===halo) {
+      lit = !lit
+      glow.visible = lit
+      surface.uniforms.lamp.value = Number(lit)
+      halo.btn.setAttribute('aria-pressed',String(lit))
+      say(lit ? 'Lamp on' : 'Lamp off')
+      invalidate()
+      return
+    }
+    selected = item
+    item.model.visible = false
+    const w = Math.round(320*Math.min(1,eye.aspect))
+    capture = new T.WebGLRenderTarget(w,Math.max(64,Math.round(w/eye.aspect)),{
+      generateMipmaps:true, minFilter:T.LinearMipmapLinearFilter,
     })
+    renderer.setRenderTarget(capture)
+    renderer.render(room,eye)
+    renderer.setRenderTarget(null)
+    glass.uniforms.sceneMap.value = capture.texture
+    item.model.visible = true
+    const copy = item.model.clone()
+    copy.position.copy(item.center).negate()
+    pivot.add(copy)
+    pivot.rotation.set(item.tilt,item.turn,0,'YXZ')
+    pivot.scale.setScalar(1/item.model.geometry.boundingSphere.radius)
+    inspectZoom = 1
+    controls.hidden = true
+    canvas.focus({preventScroll:true})
+    say(item.label+'. Drag to rotate. Tap outside or press Escape to return.')
+    refine(item,copy)
+    invalidate()
   }
-  const bounds=new T.Box3().setFromObject(copy,true)
-  copy.position.sub(bounds.getCenter(new T.Vector3()))
-  pivot.add(copy)
-  if(item===chair)pivot.rotation.set(-.28,2.48,0,'YXZ')
-  else if(item===pen)pivot.rotation.set(1.31,portrait()?.46:1.19,0,'XYZ')
-  else if(item.type==='mouse')pivot.rotation.set(1.06,.47,0,'YXZ')
-  else if(item.type==='display')pivot.rotation.set(.1,0,0,'YXZ')
-  else if(item.type==='keyboard')pivot.rotation.set(1.26,-.08,0,'YXZ')
-  else if(item.entry?.build){
-    const [pitch,yaw]={
-      gpu:[1.08,-.04],tablet:[1.35,0],denim:[1.02,-.15],
-      boots:[.26,-.58],tee:[.23,0],bull:[.21,-.21],
-      knight:[.19,-.3],matcha:[.63,-.22],shoe:[.34,-.33],crt:[.19,.32],
-    }[item.type]
-    pivot.rotation.set(pitch,yaw,0,'YXZ')
+  function exit() {
+    pivot.clear()
+    capture.dispose()
+    glass.uniforms.sceneMap.value = null
+    controls.hidden = false
+    selected = null
+    canvas.focus({preventScroll:true})
+    say('Back at the desk')
+    invalidate()
   }
-  else if(item.type==='photos')pivot.rotation.set(1.46,0,0,'YXZ')
-  else pivot.rotation.set(['notebook','vinyl'].includes(item.type)?1.13:.35,-.24,0,'YXZ')
-  inspectZoom=({golf:1.35,gpu:1.23,tablet:1.18,bull:1.18,matcha:1.16,photos:portrait()?1.57:1.32,mouse:1.16,keyboard:portrait()?1.07:1.28,display:portrait()?1.17:1.32})[item.type]??1
-  pivot.scale.setScalar(1/bounds.getBoundingSphere(new T.Sphere()).radius)
-  $('objects').hidden=true
-  canvas.focus({preventScroll:true})
-  say(item.label+'. Drag to rotate. Tap outside or press Escape to return.')
-  invalidate()
-}
-function exit(){
-  if(!selected)return
-  pivot.clear();capture.dispose();glass.uniforms.sceneMap.value=null
-  $('objects').hidden=false
-  selected=null;canvas.focus({preventScroll:true})
-  say('Back at the desk')
-  renderer.shadowMap.needsUpdate=true;invalidate()
-}
-function pick(e){
-  if(dirty&&!selected)positionCamera()
-  pointer.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)
-  ray.setFromCamera(pointer,selected?lens:eye)
-  if(selected)return ray.intersectObjects(pivot.children,true).length>0
-  if(e.pointerType==='touch'){
-    const button=control.btn.getBoundingClientRect()
-    if(Math.abs(button.x-e.clientX)<24&&Math.abs(button.y-e.clientY)<14)return control
-    const clip=pen.btn.getBoundingClientRect()
-    if(Math.hypot(clip.x-e.clientX,clip.y-e.clientY)<9)return pen
-  }
-  for(const hit of ray.intersectObjects(hits,false)){
-    const item=objects[hit.object.userData.item]
-    if(item.root.visible)return item
-  }
-  // A tiny ball or the edge of a print should still be tappable on phones.
-  if(e.pointerType==='touch'){
-    let nearest,limit=23
-    for(const item of objects){
-      if(!item.root.visible)continue
-      const b=item.btn.getBoundingClientRect()
-      const delta=Math.hypot(b.x+b.width/2-e.clientX,b.y+b.height/2-e.clientY)
-      if(delta<limit){nearest=item;limit=delta}
+  function pick(e) {
+    if (dirty && !selected) positionCamera()
+    pointer.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)
+    ray.setFromCamera(pointer,selected?lens:eye)
+    if (selected) return ray.intersectObjects(pivot.children,false).length>0
+    if (e.pointerType==='touch') {
+      for (const [item,r] of [[control,15],[props.get('pen'),7]]) {
+        const b = item.btn.getBoundingClientRect()
+        if (Math.hypot(b.x-e.clientX,b.y-e.clientY)<r) return item
+      }
     }
-    if(nearest)return nearest
-  }
-  if(ray.intersectObject(clock,true).length)return clock
-  if(ray.intersectObject(windowPane).length)return windowPane
-}
-function move(dx,dy){
-  if(selected){pivot.rotation.y+=dx*.012;pivot.rotation.x+=dy*.012}
-  else{
-    azimuth=clamp(azimuth-dx*.004,-.53,.53)
-    elevation=clamp(elevation+dy*.004,.215,.975)
-  }
-  invalidate()
-}
-function zoom(factor){
-  if(selected)inspectZoom=clamp(inspectZoom*factor,.64,2.4)
-  else scale=clamp(scale*factor,.84,2.15)
-  invalidate()
-}
-const fingers=new Map()
-let origin,moved=false,lastEmptyTap=-Infinity
-const span=()=>{const [a,b]=[...fingers.values()];return Math.hypot(a.x-b.x,a.y-b.y)}
-canvas.onpointerdown=e=>{
-  canvas.setPointerCapture(e.pointerId)
-  origin={x:e.clientX,y:e.clientY};fingers.set(e.pointerId,origin)
-  moved=fingers.size>1;canvas.style.cursor='grabbing'
-}
-canvas.onpointermove=e=>{
-  if(!fingers.has(e.pointerId)){
-    if(e.pointerType==='mouse')canvas.style.cursor=pick(e)?'pointer':'grab'
-    return
-  }
-  const old=fingers.get(e.pointerId),before=fingers.size===2?span():0
-  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
-  if(before>0){zoom(span()/before);return}
-  if(Math.hypot(origin.x-e.clientX,origin.y-e.clientY)>5)moved=true
-  if(moved)move(e.clientX-old.x,e.clientY-old.y)
-}
-canvas.onpointercancel=e=>{fingers.delete(e.pointerId);moved=true}
-canvas.onpointerup=e=>{
-  fingers.delete(e.pointerId);canvas.style.cursor='grab'
-  if(moved||fingers.size)return
-  const hit=pick(e)
-  if(selected){if(!hit)exit();return}
-  if(hit===clock)nextWeek()
-  else if(hit===windowPane)nextWeather()
-  else if(hit)select(hit)
-  else {
-    if(e.timeStamp-lastEmptyTap<320)reset()
-    lastEmptyTap=e.timeStamp
-  }
-}
-canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001))};canvas.oncontextmenu=e=>e.preventDefault()
-function reset(){scale=1.09;azimuth=.101;elevation=portrait()?.65:.53;invalidate()}
-function nextWeather(){
-  const next=useLocalTime?0:mode+1
-  useLocalTime=next===3
-  weather(useLocalTime?localMode():next)
-  say(useLocalTime?'Day and night follow your clock':modes[mode].name)
-}
-function nextWeek(){
-  if(transitionStart>=0||selected)return
-  week=(week+1)%4
-  if(reduced){arrange();positionCamera()}
-  else transitionStart=performance.now()
-  invalidate()
-  say(['Studio','Photography','Music','Travel'][week])
-}
-window.onkeydown=e=>{
-  const delta={ArrowLeft:[34,0],ArrowRight:[-34,0],ArrowUp:[0,34],ArrowDown:[0,-34]}[e.key]
-  if(delta){e.preventDefault();move(...delta)}
-  if(e.key==='Escape'){if(selected)exit();else reset()}
-  if(!selected&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
-    const key=e.key.toLowerCase()
-    if(key==='h')height()
-    if(key==='w')nextWeather()
-    if(key==='n')nextWeek()
-  }
-  if(e.key==='+'||e.key==='=')zoom(1.17)
-  if(e.key==='-')zoom(.85)
-}
-function render(now){
-  pending=false
-  if(document.hidden)return
-  if(!dirty&&drop===targetDrop&&transitionStart<0&&now-lastTime<(rain.visible?40:66)){pending=true;requestAnimationFrame(render);return}
-  // Avoid continuously redrawing the room for steam on software renderers.
-  if(!dirty&&transitionStart<0&&now-lastTime>180)slowFrames++
-  const dt=Math.min(.07,(now-lastTime)/1000)
-  lastTime=now
-  if(drop!==targetDrop)lift(now)
-  else if(dirty)positionCamera()
-  dirty=false
-  if(selected){
-    lens.position.z=3.95/Math.min(1,lens.aspect)/inspectZoom
-    renderer.autoClear=false
-    renderer.clear();renderer.render(backdrop,screenCam);renderer.clearDepth();renderer.render(study,lens)
-    renderer.autoClear=true
-    return
-  }
-  if(transitionStart>=0){
-    const t=clamp((now-transitionStart)/600,0,1)
-    if(t>=.5&&week!==arrangedWeek){arrange();positionCamera()}
-    for(const o of objects)if(o.entry)o.root.scale.setScalar((o.size??1)*Math.max(.001,Math.abs(Math.cos(PI*t))))
-    renderer.shadowMap.needsUpdate=true
-    if(t===1)transitionStart=-1
-  }
-  if(rain.visible&&!reduced){
-    for(let i=0;i<rainPos.length;i+=6){
-      rainPos[i+1]-=dt*5.6;rainPos[i]-=dt*.84
-      if(rainPos[i+1]<0){rainPos[i+1]=6;rainPos[i]=rand()*10-5}
-      rainPos[i+4]=rainPos[i+1]-.14;rainPos[i+3]=rainPos[i]-.021
+    const hit = ray.intersectObjects(hits.filter(m=>m.visible),false)[0]
+    if (hit) return props.get(hit.object.name)
+    const ring = halo.btn.getBoundingClientRect()
+    if (Math.hypot(ring.x-e.clientX,ring.y-e.clientY)<Math.max(12,innerWidth*.031)) return halo
+    if (e.pointerType==='touch') {
+      let nearest, limit=16
+      for (const o of props.values()) {
+        if (!o.model.visible) continue
+        const b = o.btn.getBoundingClientRect()
+        const dist = Math.hypot(b.x-e.clientX,b.y-e.clientY)
+        if (dist<limit) { nearest=o; limit=dist }
+      }
+      if (nearest) return nearest
     }
-    rainGeo.attributes.position.needsUpdate=true
+    if (ray.intersectObject(slab,false).some(hit=>Math.abs(hit.point.y+drop)<.05)) return slab
+    const pane = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),6.5),project)
+    if (pane && pane.y>-10.8 && pane.y<17.8) return outside
   }
-  for(let i=0;i<steam.length;i++){
-    const puff=steam[i],f=(now*.00052+i/steam.length)%1
-    puff.position.set(Math.sin(7*f+now*.001)*.052,.49+f*.68,.02)
-    puff.material.opacity=reduced?0:Math.sin(f*PI)*.115
-    puff.scale.x=1+f
+  function move(dx,dy) {
+    if (selected) {
+      pivot.rotation.y += dx*.012
+      pivot.rotation.x += dy*.012
+    } else {
+      yaw = clamp(yaw-dx*.004,portrait()?-1.25:-.96,portrait()?.31:.6)
+      pitch = clamp(pitch+dy*.004,-.10,.90)
+    }
+    invalidate()
   }
-  renderer.render(room,eye)
-  if(drop!==targetDrop||transitionStart>=0||(!reduced&&slowFrames<3&&(rain.visible||coffee.root.visible))){
-    pending=true;requestAnimationFrame(render)
+  function zoom(factor) {
+    if (selected) inspectZoom = clamp(inspectZoom*factor,.64,2.6)
+    else zoomLevel = clamp(zoomLevel*factor,portrait() ? .76 : .48,portrait() ? 3.3 : 2.15)
+    invalidate()
   }
-}
-window.onresize=()=>{frame();reset()}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)invalidate()})
-T.DefaultLoadingManager.onLoad=invalidate
-frame();arrange();weather(0)
+  const fingers = new Map()
+  let hoverFrame = 0
+  let origin, moved=false, lastEmptyTap=-Infinity
+  const span = () => {
+    const [a,b] = fingers.values()
+    return Math.hypot(a.x-b.x,a.y-b.y)
+  }
+  canvas.onpointerdown = e => {
+    canvas.setPointerCapture(e.pointerId)
+    origin = {x:e.clientX,y:e.clientY}
+    fingers.set(e.pointerId,origin)
+    moved = fingers.size>1
+    canvas.style.cursor = 'grabbing'
+  }
+  canvas.onpointermove = e => {
+    if (!fingers.has(e.pointerId)) {
+      if (e.pointerType==='mouse' && !hoverFrame) {
+        hoverFrame = requestAnimationFrame(()=>{
+          hoverFrame = 0
+          if (!fingers.size) canvas.style.cursor = selected ? 'grab' : pick(e) ? 'pointer' : 'grab'
+        })
+      }
+      return
+    }
+    const old = fingers.get(e.pointerId), before = fingers.size===2 ? span() : 0
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+    if (before>0) { zoom(span()/before); return }
+    if (Math.hypot(origin.x-e.clientX,origin.y-e.clientY)>5) moved=true
+    if (moved) move(e.clientX-old.x,e.clientY-old.y)
+  }
+  canvas.onpointercancel = e => { fingers.delete(e.pointerId); moved=true; canvas.style.cursor='grab' }
+  canvas.onpointerup = e => {
+    fingers.delete(e.pointerId)
+    canvas.style.cursor = 'grab'
+    if (moved || fingers.size) return
+    const hit = pick(e)
+    if (selected) { if (!hit) exit(); return }
+    if (hit===slab) nextWeek()
+    else if (hit===outside) nextWeather()
+    else if (hit) select(hit)
+    else {
+      if (e.timeStamp-lastEmptyTap<320) reset()
+      lastEmptyTap = e.timeStamp
+    }
+  }
+  canvas.onwheel = e => { e.preventDefault(); zoom(Math.exp(-e.deltaY*.001)) }
+  canvas.oncontextmenu = e => e.preventDefault()
+
+  function reset() {
+    zoomLevel=1
+    yaw=pitch=0
+    invalidate()
+  }
+  window.addEventListener('keydown',e=>{
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return
+    const delta = {ArrowLeft:[34,0],ArrowRight:[-34,0],ArrowUp:[0,34],ArrowDown:[0,-34]}[e.key]
+    if (delta) { e.preventDefault(); move(...delta) }
+    if (e.key==='Escape') { if (selected) exit(); else reset() }
+    if (!selected && !e.repeat) {
+      const key = e.key.toLowerCase()
+      if (key==='h') height()
+      if (key==='w') nextWeather()
+      if (key==='n') nextWeek()
+    }
+    if (e.key==='+' || e.key==='=') zoom(1.17)
+    if (e.key==='-') zoom(.85)
+  })
+
+  function render(now) {
+    pending = false
+    if (document.hidden) return
+    const moving = drop!==targetDrop
+    if (!dirty && !moving && now-lastTime<48) {
+      pending = true
+      requestAnimationFrame(render)
+      return
+    }
+    if (!dirty && !moving && now-lastTime>180) slowFrames++
+    const dt = Math.min(.08,(now-lastTime)/1000)
+    lastTime = now
+    if (moving) lift(now)
+    if (dirty || moving) positionCamera()
+    dirty = false
+    // At rest use the original Cycles view and stop issuing GPU draws.
+    const atStart = !selected && !week && !mode && lit && !drop && !targetDrop &&
+      !yaw && !pitch && zoomLevel===1 && eye.aspect<2.4
+    canvas.toggleAttribute('data-active',!atStart)
+    if (atStart) return
+    if (selected) {
+      lens.position.z = 4 / Math.min(1,lens.aspect) / inspectZoom
+      renderer.autoClear = false
+      renderer.clear()
+      renderer.render(backdrop,screenCamera)
+      renderer.clearDepth()
+      surface.uniforms.study.value = true
+      renderer.render(study,lens)
+      surface.uniforms.study.value = false
+      renderer.autoClear = true
+      return
+    }
+    rain(reduced ? 0 : dt, mode===0)
+    renderer.render(room,eye)
+    if (drop!==targetDrop || (!reduced && !mode && slowFrames<3)) {
+      pending = true
+      requestAnimationFrame(render)
+    }
+  }
+  window.addEventListener('resize',frame)
+  window.addEventListener('blur',()=>{
+    fingers.clear()
+    moved = true
+    canvas.style.cursor = 'grab'
+  })
+  document.addEventListener('visibilitychange',()=>{ if (!document.hidden) invalidate() })
+  canvas.addEventListener('webglcontextlost',()=>canvas.removeAttribute('data-active'))
+  canvas.addEventListener('webglcontextrestored',invalidate)
+  frame()
 }

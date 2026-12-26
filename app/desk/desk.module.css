@@ -2,14 +2,34 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #261e18;
+  background: #081728;
   color: #fff8e9;
+}
+
+.view, .view img, .scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.scene {
+  opacity: 0;
+}
+
+.scene[data-active] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene {
+    transition: opacity 180ms ease-out;
+  }
 }
 
 .scene:not([hidden]) {
   display: block;
-  width: 100%;
-  height: 100%;
   touch-action: none;
   cursor: grab;
   user-select: none;
@@ -30,6 +50,15 @@
 }
 
 .objects button { transform: translate(-50%, -50%); }
+.objects button:focus-visible {
+  width: 26px;
+  height: 26px;
+  clip-path: none;
+  border-radius: 50%;
+  background: transparent;
+  outline: 2px solid #fff;
+  box-shadow: 0 0 8px #000;
+}
 .hiddenText { top: 0; left: 0; }
 
 /* Reveal the site's menu from the top edge or on keyboard focus. */
