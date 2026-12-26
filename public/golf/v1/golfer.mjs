@@ -1,4 +1,4 @@
-import {headSize,makeClubHead} from './club-models.mjs';
+import {makeClubHead,fitShaft,clubParts} from './club-models.mjs?v=clubs-2';
 import * as THREE from './vendor/three.module.min.js';
 
 const vector=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -9,6 +9,31 @@ const clubInches={
   '4I':38.5,'5I':38,'6I':37.5,'7I':37,'8I':36.5,'9I':36,
   PW:35.75,GW:35.5,SW:35.25,LW:35,PT:34,
 };
+
+// Fit the visible ball to the actual rolled face or leading edge. The box
+// alone leaves a gap for lofted irons. Compute this only when a model is
+// created, before it is attached to the rig. No collision data is changed.
+function address(model,radius){
+  const face=model.getObjectByName('Casting');
+  const {index,attributes:{position}}=face.geometry;
+  const bounds=new THREE.Box3().setFromObject(model,true);
+  const centre=vector(0,bounds.min.y+radius,bounds.min.z-radius);
+  const inverse=face.matrix.clone().invert();
+  const triangle=new THREE.Triangle(),local=new THREE.Vector3(),point=new THREE.Vector3();
+  for(let pass=0;pass<12;pass++){
+    local.copy(centre).applyMatrix4(inverse);
+    let nearest=Infinity;
+    for(let i=0;i<index.count;i+=3){
+      triangle.setFromAttributeAndIndices(position,index.getX(i),index.getX(i+1),index.getX(i+2));
+      triangle.closestPointToPoint(local,point);
+      nearest=Math.min(nearest,local.distanceToSquared(point));
+    }
+    const gap=Math.sqrt(nearest)-radius;
+    if(gap<.000002)break;
+    centre.z+=gap;
+  }
+  return {height:-bounds.min.y,offset:-centre.z};
+}
 
 export function makeGolfer(metresPerUnit) {
   const root=new THREE.Group();
@@ -23,8 +48,7 @@ export function makeGolfer(metresPerUnit) {
   const cream=material('#f6edd0');
   const skin=material('#ca8e64');
   const hair=material('#5c3b30');
-  const steel=material('#bfcbd1');
-  const graphite=material('#253340');
+  const parts=clubParts();
 
   function mesh(parent,geometry,finish,x=0,y=0,z=0){
     const item=new THREE.Mesh(geometry,finish);
@@ -82,8 +106,7 @@ export function makeGolfer(metresPerUnit) {
     z,upper:joint(actor,shirt,.067), forearm:joint(actor,skin,.048),
     hand:oval(actor,cream,0,0,0,.046,.049,.044),
   }));
-  const shaft=joint(actor,steel,.010/metresPerRigUnit);
-  const grip=joint(actor,graphite,.018/metresPerRigUnit);
+  for(const arm of arms)arm.hand.name='Glove';
   const clubHead=new THREE.Group();
   actor.add(clubHead);
   const headScale=1.6/metresPerRigUnit;
@@ -97,29 +120,28 @@ export function makeGolfer(metresPerUnit) {
   const headPoint=new THREE.Vector3();
   const hosel=new THREE.Vector3();
   const shaftAxis=new THREE.Vector3();
-  let selected;
-  let shaftLength,headHalfHeight,headHalfDepth,hoselOffset;
-
-  function equip(club){
+  const localAxis=new THREE.Vector3(),inverse=new THREE.Quaternion();
+  let selected,equipped;
+  function equip(club,ballRadius){
     if(selected===club)return;
-    if(selected)heads.get(selected).visible=false;
+    if(equipped)equipped.model.visible=false;
     selected=club;
     if(!heads.has(club)){
-      const model=makeClubHead(club);
-      heads.set(club,model);
+      const model=makeClubHead(club,'swing',parts);
+      const {height,offset}=address(model,ballRadius/headScale);
+      const shaftLength=(clubInches[club.label]*.0254-height*1.5)*1.12/metresPerRigUnit
+        +(height*.55-model.userData.socket.position.y)*headScale;
+      fitShaft(model,club,parts,shaftLength/headScale,true);
+      heads.set(club,{model,shaftLength,height,offset,socket:model.userData.socket});
       clubHead.add(model);
     }
-    heads.get(club).visible=true;
-    const [width,height,depth]=headSize(club);
-    const loft=club.group==='Irons'||club.group==='Wedges'?club.loft*Math.PI/180:0;
-    headHalfHeight=(height*Math.cos(loft)+depth*Math.sin(loft))/2;
-    headHalfDepth=(depth*Math.cos(loft)+height*Math.sin(loft))/2;
-    hoselOffset=width*.37;
-    shaftLength=(clubInches[club.label]*.0254-headHalfHeight*1.5)*1.12/metresPerRigUnit;
+    equipped=heads.get(club);
+    equipped.model.visible=true;
   }
 
   function pose({x,y,z,direction,ballHeight,ballRadius,sweep,club}) {
-    equip(club);
+    equip(club,ballRadius);
+    const {height,offset,socket,shaftLength}=equipped;
     root.position.set(x,y,z);
     root.rotation.y=-direction-Math.PI/2;
     const sin=Math.sin(sweep), lift=1-Math.cos(sweep);
@@ -127,11 +149,11 @@ export function makeGolfer(metresPerUnit) {
     body.rotation.set(0,-sin*.56,-.19+lift*.19);
     body.updateMatrix();
     hand.set(-.50-(putt?.03:.13)*lift,(putt?.68:.76)+lift*.34,.12-sin*.33);
-    headPoint.set(-lift*(putt?.08:.54),ballHeight-ballRadius+headHalfHeight*headScale+lift*(putt?.23:1.08),ballRadius+headHalfDepth*headScale-sin*.97);
+    headPoint.set(-lift*(putt?.08:.54),ballHeight-ballRadius+height*headScale+lift*(putt?.23:1.08),offset*headScale-sin*.97);
     clubHead.position.copy(headPoint);
     clubHead.rotation.set(sin*.56,putt?0:sin*.38,0);
     clubHead.updateMatrix();
-    hosel.set(-hoselOffset,headHalfHeight*.55,0).applyMatrix4(clubHead.matrix);
+    hosel.copy(socket.position).applyMatrix4(clubHead.matrix);
     shaftAxis.subVectors(hand,hosel).normalize();
     upperGrip.copy(hosel).addScaledVector(shaftAxis,shaftLength);
     hand.copy(upperGrip).addScaledVector(shaftAxis,-.11/metresPerRigUnit);
@@ -147,9 +169,10 @@ export function makeGolfer(metresPerUnit) {
       link(arm.forearm,elbow,wrists);
       arm.hand.position.copy(wrists);
     }
-    link(shaft,hosel,upperGrip);
-    wrists.copy(upperGrip).addScaledVector(shaftAxis,-.25/metresPerRigUnit);
-    link(grip,upperGrip,wrists);
+    // Solve the joint in the rotated club head's coordinates. The ferrule,
+    // shaft and grip remain coaxial even at the top of the backswing.
+    inverse.copy(clubHead.quaternion).invert();
+    socket.quaternion.setFromUnitVectors(up,localAxis.copy(shaftAxis).applyQuaternion(inverse));
   }
   return {root,pose};
 }

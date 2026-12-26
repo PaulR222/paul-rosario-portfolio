@@ -88,6 +88,24 @@ export function autoOpenBag(lie,distanceToGreen){
 export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,updateTee,lightweight,rattle}){
   const dialog=$('bag'),map=$('bag-map'),scene=$('bag-scene');
   const buttons=[];
+  const inspect=$('bag-inspect'),resetAngle=$('bag-angle-reset'),panel=$('bag-view');
+  const rackLabel=scene.getAttribute('aria-label');
+  function inspectClub(open){
+    panel.classList.toggle('inspecting',open);
+    inspect.setAttribute('aria-pressed',String(open));
+    inspect.setAttribute('aria-label',open?'Return to club rack':'Inspect club');
+    inspect.title=open?'Return to club rack':'Inspect club';
+    inspect.querySelector('span').textContent=open?'Bag':'Inspect';
+    scene.setAttribute('aria-label',open?'Rotate club with arrow keys. Press Home to reset.':rackLabel);
+    scene.tabIndex=open?0:-1;
+    model?.expand(open);
+  }
+  inspect.onclick=()=>{
+    const open=!panel.classList.contains('inspecting');
+    inspectClub(open);
+    if(open)scene.focus({preventScroll:true});
+  };
+  resetAngle.onclick=()=>model?.resetView();
   const expand=$('bag-expand'),rack=$('bag-clubs');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let plays;
@@ -300,6 +318,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
     }
     dialog.close();
     model?.pause();
+    inspectClub(false);
     target=undefined;
     focusCourse(apply&&!dialog.classList.contains('still'));
   }
@@ -325,7 +344,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
   function confirmKey(event){
     if(!dialog.open||event.key!=='Enter'||event.altKey||event.ctrlKey||event.metaKey||event.isComposing)return;
     // Keep native actions for the clear, disclosure and cancel controls.
-    if(event.target.closest('#bag-close,#bag-clear,#bag-expand'))return;
+    if(event.target.closest('#bag-close,#bag-clear,#bag-expand,#bag-inspect,#bag-angle-reset'))return;
     event.preventDefault();
     if(event.repeat)return;
     const index=buttons.indexOf(event.target);
@@ -340,7 +359,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
   // Fetch the small cart module after the first course frame. Only allocate a
   // second graphics context when the player actually opens the bag.
   function preload(){
-    return cartModule??=import('./cart.mjs?v=hosel-1').catch(error=>{
+    return cartModule??=import('./cart.mjs?v=clubs-2').catch(error=>{
       console.warn('Cart unavailable, using club list.',error);
       scene.hidden=true;
     });
@@ -349,7 +368,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
     if(!model){
       const cart=await preload();
       if(!cart||disposed||!dialog.open||model)return;
-      try{model=cart.createCart(scene,clubs,pick,hover,lightweight());}
+      try{model=cart.createCart(scene,clubs,pick,hover,lightweight(),()=>inspect.click());}
       catch(error){
         console.warn('Cart unavailable, using club list.',error);
         scene.hidden=true;
@@ -357,6 +376,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
       }
     }
     model.show(selected,preview,!dialog.classList.contains('still'),plays);
+    inspect.hidden=false;
   }
 
   return {

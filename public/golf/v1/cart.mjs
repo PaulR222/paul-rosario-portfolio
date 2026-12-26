@@ -1,8 +1,9 @@
 import * as THREE from './vendor/three.module.min.js';
-import {makeClubHead,headSize,clubParts,attachBagShaft} from './club-models.mjs';
+import {makeClubHead,headSize,clubParts,attachBagShaft} from './club-models.mjs?v=clubs-2';
+import {createClubView} from './club-view.mjs?v=clubs-2';
 
 // The cart has its own small on-demand viewport. Nothing animates when closed.
-export function createCart(canvas,clubs,choose,hover,lightweight=false){
+export function createCart(canvas,clubs,choose,hover,lightweight=false,inspect){
   const parts=clubParts(lightweight);
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
   const scene=new THREE.Scene(),cart=new THREE.Group();
@@ -19,7 +20,7 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
   rim.position.set(2,3,-4);
   scene.add(light,rim,new THREE.HemisphereLight('#f1fbff','#b7aa8c',1.65));
 
-  const cube=new THREE.BoxGeometry(),sphere=parts.oval;
+  const cube=new THREE.BoxGeometry(),sphere=new THREE.SphereGeometry(1,lightweight?12:24,lightweight?8:14);
   const cylinder=new THREE.CylinderGeometry(1,1,1,lightweight?16:32);
   const rod=new THREE.CylinderGeometry(1,1,1,lightweight?6:10);
   function mesh(parent,geo,finish,x,y,z,w=1,h=1,d=1){
@@ -112,12 +113,16 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
     for(const offset of [.03,.1])box(pine,x-.046,offset-i*.022,fold.position.z+.057,.151,.028,.007);
   }
 
+  // Keep the labels in the interface, clear of the metal. Text stays crisp
+  // at phone resolutions and costs no per-club texture or WebGL draw call.
+  const labels=document.createElement('div');
+  labels.className='rack-labels';
+  labels.setAttribute('aria-hidden','true');
+  canvas.after(labels);
   const heads=[];
   const muted=new THREE.MeshStandardMaterial({color:'#38433e',roughness:1});
-  // Bring the selected head into the foreground. Reuse its casting and metals.
-  const detail=new THREE.Group();
-  detail.position.set(.95,.66,2.35);
-  scene.add(detail);
+  const detail=createClubView(clubs,parts);
+  let expanded=false,yaw=0,pitch=0,drag;
   let offset=0;
   // A staggered rack lets the shorter clubs sit in front of the long woods.
   for(let row=0;offset<clubs.length;row++){
@@ -126,47 +131,31 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
       const index=offset++,club=clubs[index],group=new THREE.Group();
       const [width]=headSize(club);
       const side=j-(count-1)/2;
-      const x=side*.69+(row%2?.12:-.12);
-      const y=3.45-row*.43-.028*side*side;
-      const z=-.13+row*.238;
-      const model=makeClubHead(club,true,parts);
-      model.scale.setScalar((row===0?.586:.514)/width);
+      const x=side*.752+(row%2?.054:-.054);
+      const y=3.486-row*.468-.023*side*side;
+      const z=-.16+row*.28;
+      const model=makeClubHead(club,'rack',parts);
+      model.scale.setScalar((row===0?.617:.572)/width);
       model.rotation.order='YXZ';
-      model.rotation.z=Math.PI+.09*side-.10;
-      model.rotation.y=-side*.13+.16;
-      model.rotation.x=-.15;
+      model.rotation.z=Math.PI+.06*side+.075;
+      model.rotation.y=club.label==='PT'?Math.PI+.17:-side*.10-.12;
+      model.rotation.x=row===0||club.group==='Hybrids'?.365:club.label==='PT'?.49:.035;
       group.add(model);
       group.position.set(x,y,z);
       cart.add(group);
-      const close=new THREE.Group();
-      // Clone the meshes only. Textures and materials stay shared.
-      for(const part of model.children){
-        const piece=part.clone();
-        if(piece.material===model.userData.label){
-          // A smaller, enamel club number on the enlarged back of the head.
-          piece.material=piece.material.clone();
-          piece.material.map=model.userData.normal;
-          piece.scale.multiplyScalar(.76);
-        }
-        close.add(piece);
-      }
-      close.scale.setScalar(1.44/width);
-      close.rotation.order='YXZ';
-      close.rotation.set(club.label==='PT'?-.69:-.36,-.39,Math.PI+.28);
-      detail.add(close);
-      // Fan out the short clubs toward the rim so the shafts enter the bag
-      // without crossing behind the neighbouring heads.
-      const finish=row===0?dark:steel;
-      const bottom=new THREE.Vector3(side*(.23+.065*row)-x,1.21-y,(bagZ-z)*.83);
-      attachBagShaft(model,bottom,rod,finish);
-      attachBagShaft(close,new THREE.Vector3(1.5,-3,.2),rod,finish);
-      // The rack shares metal finishes with the close-up. Swap materials on
-      // the rack meshes only, so dimming one club never changes another.
+      // Aim each shaft through a point inside the opening. Continue below
+      // the rim, leaving room for the selected club to lift out of its slot.
+      model.updateMatrix();
+      const socket=model.userData.socket.position.clone().applyMatrix4(model.matrix);
+      const opening=new THREE.Vector3(side*(.262+.047*row)-x,1.51-y,bagZ+(row-1.5)*.139-z);
+      const bottom=opening.clone().lerp(socket,-.28/Math.max(.2,socket.y-opening.y));
+      attachBagShaft(model,club,parts,bottom);
+      const tag=document.createElement('span');
+      tag.textContent=club.label;
+      labels.append(tag);
       const finishes=[];
-      group.traverse(part=>{
-        if(part.isMesh&&part.material!==model.userData.label)finishes.push([part,part.material]);
-      });
-      heads.push({group,model,x,y,z,close,finishes,hit:new THREE.Vector3()});
+      group.traverse(part=>{if(part.isMesh)finishes.push([part,part.material]);});
+      heads.push({group,tag,x,y,z,finishes,hit:new THREE.Vector3()});
     }
   }
   let selected,preview,frame=0,active=false,motion=false;
@@ -174,11 +163,12 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
   // The heads are laid out in rows. Pick the nearest visible head without
   // raycasting every triangle in the model on each mouse move.
   function pick(event){
+    if(expanded||!width)return;
     let closest,best=1;
     const unit=width*camera.zoom/(camera.right-camera.left);
     for(const [i,{hit}] of heads.entries()){
       const dx=(event.offsetX-(hit.x+1)*width/2)/Math.max(13,.32*unit);
-      const dy=(event.offsetY-(1-hit.y)*height/2)/Math.max(10,.21*unit);
+      const dy=(event.offsetY-(1-hit.y)*height/2-.035*unit)/Math.max(10,.237*unit);
       const d=dx*dx+dy*dy;
       if(d<best){closest=i;best=d;}
     }
@@ -190,7 +180,7 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
   }
   function draw(now){
     frame=0;
-    if(!active)return;
+    if(!active||!width||!height)return;
     const entry=progress(now,entryStart,215);
     const shift=progress(now,shiftStart,145);
     const approach=(1-entry)**3;
@@ -201,38 +191,87 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
     camera.updateMatrixWorld();
     const current=preview??selected;
     const nudge=Math.sin(shift*Math.PI);
-    detail.rotation.y=-.28*(1-shift);
-    for(const [i,{group,model,x,y,z,close,hit}] of heads.entries()){
+    // Anchor the rack over the larger preview even on a tall phone.
+    cart.position.y=.43+(camera.top-2.7)*.61;
+    const unit=width*camera.zoom/(camera.right-camera.left);
+    for(const [i,{group,tag,x,y,z,hit}] of heads.entries()){
       const chosen=i===selected,over=i===preview&&!heads[i].blocked;
-      close.visible=i===current;
       const lift=over?.10:chosen?.075:0;
       const side=Math.sign(x-heads[current].x);
       const neighbor=Math.abs(i-current)===1&&Math.abs(y-heads[current].y)<.2;
       group.position.set(x+(neighbor?side*.038*nudge:0),
         y+lift+(i===current?.055*nudge:0),z+lift);
-      model.userData.label.map=over||chosen?model.userData.highlight:model.userData.normal;
-      hit.copy(group.position).project(camera);
+      if(!expanded){
+        hit.copy(group.position).add(cart.position).project(camera);
+        tag.classList.toggle('current',over||chosen);
+        tag.style.left=Math.round((hit.x+1)*width*.5)+'px';
+        tag.style.top=Math.round((1-hit.y)*height*.5+.159*unit)+'px';
+      }
     }
-    renderer.render(scene,camera);
+    if(!expanded)renderer.render(scene,camera);
+    detail.render(renderer,current,width/height,expanded,yaw-.30*(1-shift),pitch);
     if(entry<1||shift<1)request();
   }
   function request(){if(active&&!frame)frame=requestAnimationFrame(draw);}
+  function resetView(){
+    yaw=pitch=0;drag=undefined;
+    request();
+  }
+  function rotate(x,y){
+    yaw=x;pitch=Math.max(-Math.PI*.5,Math.min(Math.PI*.5,y));
+    request();
+  }
+  canvas.onpointerdown=e=>{
+    if(!active||!expanded||e.button!==0||drag)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch};
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor='grabbing';
+  };
+  canvas.onlostpointercapture=e=>{
+    if(e.pointerId!==drag?.id)return;
+    drag=undefined;
+    canvas.style.cursor=expanded?'grab':'';
+  };
+  canvas.onkeydown=e=>{
+    if(!expanded)return;
+    const step=Math.PI/12;
+    const by={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];
+    if(e.key==='Home')resetView();
+    else if(by)rotate(yaw+by[0],pitch+by[1]);
+    else return;
+    e.preventDefault();e.stopPropagation();
+  };
   canvas.onpointermove=e=>{
+    if(expanded){
+      if(e.pointerId===drag?.id){
+        rotate(drag.yaw+(e.clientX-drag.x)*Math.PI*1.6/width,
+          drag.pitch+(e.clientY-drag.y)*Math.PI*1.32/height);
+      }
+      return;
+    }
     if(e.pointerType!=='mouse'||!active)return;
     const index=pick(e);
-    canvas.style.cursor=index===undefined?'default':heads[index].blocked?'not-allowed':'pointer';
+    canvas.style.cursor=index===undefined?(e.offsetY>height*.54?'zoom-in':'default'):
+      heads[index].blocked?'not-allowed':'pointer';
     hover(index);
   };
-  canvas.onpointerleave=()=>hover(undefined);
+  canvas.onpointerleave=()=>{if(!expanded)hover(undefined);};
   canvas.onclick=e=>{
     const index=pick(e);
     if(index!==undefined)choose(index,e);
+    else if(!expanded&&e.offsetY>height*.54)inspect?.();
   };
   return {
+    expand(value){
+      expanded=value;
+      canvas.style.cursor=expanded?'grab':'';
+      resetView();
+    },
+    resetView,
     resize(){
       const w=canvas.clientWidth,h=canvas.clientHeight;
       if(!active||!w||!h)return;
-      const ratio=Math.min(lightweight?1.25:2,window.devicePixelRatio);
+      const ratio=Math.min(lightweight?1.65:2.5,Math.max(1.5,window.devicePixelRatio));
       if(w===width&&h===height&&ratio===renderer.getPixelRatio())return;
       width=w;height=h;
       const zoom=Math.min(w/3.72,h/5.4)*2;
@@ -244,7 +283,7 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
       heads.forEach((head,i)=>{
         head.blocked=Boolean(plays[i].blocked);
         for(const [part,finish] of head.finishes)part.material=head.blocked?muted:finish;
-        head.model.userData.label.color.setScalar(head.blocked?.42:1);
+        head.tag.classList.toggle('blocked',head.blocked);
       });
       active=true;
       selected=index;preview=over;motion=animate;
@@ -266,20 +305,19 @@ export function createCart(canvas,clubs,choose,hover,lightweight=false){
     pause(){active=false;cancelAnimationFrame(frame);frame=0;},
     dispose(){
       this.pause();
-      const resources=new Set([muted]);
-      for(const {model} of heads){
-        resources.add(model.userData.normal);
-        resources.add(model.userData.highlight);
-      }
-      scene.traverse(item=>{
+      labels.remove();
+      const resources=new Set([muted,detail.normal,detail.full,parts.alloy,parts.polish,parts.graphite,parts.enamel]);
+      for(const root of [scene,detail.scene])root.traverse(item=>{
         if(item.geometry)resources.add(item.geometry);
-        if(item.material){
-          resources.add(item.material);
-          if(item.material.map)resources.add(item.material.map);
-          if(item.material.matcap)resources.add(item.material.matcap);
-        }
+        if(item.material)resources.add(item.material);
       });
+      for(const resource of resources){
+        if(resource.map)resources.add(resource.map);
+        if(resource.matcap)resources.add(resource.matcap);
+      }
       for(const resource of resources)resource.dispose();
+      canvas.onpointerdown=canvas.onpointermove=canvas.onpointerleave=canvas.onclick=null;
+      canvas.onlostpointercapture=canvas.onkeydown=null;
       renderer.dispose();
     },
   };
