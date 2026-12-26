@@ -25,6 +25,27 @@ function samplePalette(data) {
   return { rgb, accent, brightness };
 }
 
+// Leave near-neutral images in the more restrained metal and painted profiles.
+// Match saturated subjects to lacquer and earth tones to natural wood.
+function pickMoulding(red, green, blue, landscape, seed) {
+  const high = Math.max(red, green, blue);
+  const chroma = high - Math.min(red, green, blue);
+  if (chroma < 24) return undefined;
+  const hue = (360 + 60 * (high === red ? (green - blue) / chroma
+    : high === green ? 2 + (blue - red) / chroma : 4 + (red - green) / chroma)) % 360;
+  let options;
+  if (hue < 12 || hue >= 342) options = high < 145 ? ["rosewood", "cherry"] : ["rally", "cherry", "daybreak"];
+  else if (hue < 52) {
+    if (high < 172 || chroma < 80) options = landscape ? ["walnut", "ash", "burl"] : ["walnut", "burl", "solstice", "ash"];
+    else options = landscape ? ["peach", "tangerine"] : ["mango", "peach", "tangerine"];
+  } else if (hue < 155) options = high < 135 ? ["forest", "ivy"] : ["pistachio", "forest"];
+  else if (hue < 197) options = ["surf", "lagoon"];
+  else if (hue < 260) options = high < 135 ? ["nocturne"] : ["lapis", "lagoon"];
+  else if (hue < 309) options = ["cosmos", "lilac"];
+  else options = ["disco", "lilac"];
+  return options[(seed >>> 16) % options.length];
+}
+
 // Analyse the small sample once during import. Use the hash to choose among
 // compatible finishes, keeping the same photo stable across imports.
 export async function suggestPhotoFrame(source, sourceHash) {
@@ -50,5 +71,6 @@ export async function suggestPhotoFrame(source, sourceHash) {
   const width = (corner === "square" ? 11 : 16) + ((seed >>> 10) % 9);
   const matWidth = mat === "none" ? 0 : 16 + ((seed >>> 15) % 12);
   const angle = 12 + ((seed >>> 12) % 157);
-  return { style: choices[seed % choices.length], mat, accent, width, matWidth, trim, corner, angle };
+  const moulding = pickMoulding(red, green, blue, landscape, seed);
+  return { ...(moulding && { moulding }), style: choices[seed % choices.length], mat, accent, width, matWidth, trim, corner, angle };
 }

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { stat } from "node:fs/promises";
+import mouldings from "../src/data/frame-mouldings.json" with { type: "json" };
 import sharp from "sharp";
 import { exists, publicFilePath, readPhotos } from "./photo-utils.mjs";
 
@@ -51,6 +52,14 @@ for (const [index, photo] of (Array.isArray(photos) ? photos : []).entries()) {
     !Number.isInteger(photo.frame.angle) || photo.frame.angle < 0 || photo.frame.angle > 180
   )) {
     errors.push(`${label} has an invalid frame treatment.`);
+  }
+  if (photo.frame?.moulding != null) {
+    const name = photo.frame.moulding;
+    if (typeof name !== "string" || !Object.hasOwn(mouldings, name)) {
+      errors.push(`${label} has an invalid moulding name.`);
+    } else {
+      await validateLocalImage(path.resolve("public/frames", name + ".webp"), label);
+    }
   }
   if (!photo.src || typeof photo.src !== "string") errors.push(`${label} has no valid src.`);
   else if (/^https?:\/\//.test(photo.src)) {

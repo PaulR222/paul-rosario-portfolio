@@ -4,6 +4,7 @@ export type PhotoVariant = {
 };
 
 export type PhotoFrame = {
+  moulding?: keyof typeof import("../data/frame-mouldings.json");
   style: "ebony" | "brass" | "pewter" | "walnut" | "limestone" | "copper" | "bone" | "sage" | "oxblood" | "driftwood" | "graphite" | "mahogany" | "champagne" | "slate" | "terracotta" | "aluminum";
   mat: "none" | "ivory" | "slate" | "linen" | "charcoal";
   accent: string;

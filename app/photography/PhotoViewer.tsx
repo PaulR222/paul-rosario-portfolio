@@ -70,6 +70,8 @@ export function PhotoViewer({ children }: { children: ReactNode }) {
       const neighbor = stage.current?.children[(index + step + count) % count];
       const image = neighbor?.querySelector("img");
       if (image) image.loading = "eager";
+      const moulding = neighbor?.querySelector<HTMLElement>("[data-moulding]")?.dataset.moulding;
+      if (moulding) new Image().src = moulding;
     }
     const video = slide.querySelector("video");
     if (video) void video.play().catch(() => { /* Keep the poster if playback is blocked. */ });

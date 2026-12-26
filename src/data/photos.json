@@ -44,7 +44,8 @@
       "matWidth": 0,
       "trim": "double",
       "corner": "cut",
-      "angle": 79
+      "angle": 79,
+      "moulding": "rally"
     }
   },
   {
@@ -92,7 +93,8 @@
       "matWidth": 0,
       "trim": "bead",
       "corner": "soft",
-      "angle": 30
+      "angle": 30,
+      "moulding": "walnut"
     }
   },
   {
@@ -129,7 +131,8 @@
       "matWidth": 20,
       "trim": "hairline",
       "corner": "arch",
-      "angle": 53
+      "angle": 53,
+      "moulding": "nocturne"
     }
   },
   {
@@ -143,7 +146,8 @@
       "matWidth": 0,
       "trim": "double",
       "corner": "leaf",
-      "angle": 75
+      "angle": 75,
+      "moulding": "lagoon"
     },
     "src": "/photography/undated/archive-49-glass-building-reflections-1280w.webp",
     "width": 1280,
@@ -218,7 +222,8 @@
       "matWidth": 0,
       "trim": "inlay",
       "corner": "cut",
-      "angle": 111
+      "angle": 111,
+      "moulding": "burl"
     },
     "src": "/photography/undated/archive-47-chicago-street-lamps-864w.webp",
     "width": 864,
@@ -251,7 +256,8 @@
       "matWidth": 0,
       "trim": "hairline",
       "corner": "scallop",
-      "angle": 87
+      "angle": 87,
+      "moulding": "ivy"
     },
     "src": "/photography/undated/archive-046-chicago-river-864w.webp",
     "width": 864,
@@ -284,7 +290,8 @@
       "matWidth": 0,
       "trim": "double",
       "corner": "square",
-      "angle": 81
+      "angle": 81,
+      "moulding": "walnut"
     },
     "src": "/photography/undated/archive-045-chicago-riverfront-1280w.webp",
     "width": 1280,
@@ -321,7 +328,8 @@
       "matWidth": 0,
       "trim": "double",
       "corner": "step",
-      "angle": 85
+      "angle": 85,
+      "moulding": "lapis"
     },
     "src": "/photography/undated/archive-044-city-street-864w.webp",
     "width": 864,
@@ -354,7 +362,8 @@
       "matWidth": 0,
       "trim": "inlay",
       "corner": "cove",
-      "angle": 124
+      "angle": 124,
+      "moulding": "ash"
     },
     "src": "/photography/undated/archive-043-sandwich-window-1280w.webp",
     "width": 1280,
@@ -428,7 +437,8 @@
       "matWidth": 0,
       "trim": "hairline",
       "corner": "cut",
-      "angle": 145
+      "angle": 145,
+      "moulding": "disco"
     },
     "src": "/photography/undated/archive-041-football-sunset-1280w.webp",
     "width": 1280,
@@ -465,7 +475,8 @@
       "matWidth": 0,
       "trim": "hairline",
       "corner": "scallop",
-      "angle": 66
+      "angle": 66,
+      "moulding": "walnut"
     },
     "src": "/photography/undated/archive-040-kitten-hiding-1280w.webp",
     "width": 1280,
@@ -502,7 +513,8 @@
       "matWidth": 21,
       "trim": "double",
       "corner": "arch",
-      "angle": 41
+      "angle": 41,
+      "moulding": "forest"
     },
     "src": "/photography/undated/archive-039-golf-putt-1600w.webp",
     "width": 1600,
@@ -539,7 +551,8 @@
       "matWidth": 22,
       "trim": "bead",
       "corner": "leaf",
-      "angle": 151
+      "angle": 151,
+      "moulding": "lilac"
     },
     "src": "/photography/undated/archive-038-two-cats-1600w.webp",
     "width": 1600,
@@ -613,7 +626,8 @@
       "matWidth": 0,
       "trim": "double",
       "corner": "cove",
-      "angle": 118
+      "angle": 118,
+      "moulding": "rosewood"
     },
     "src": "/photography/2026/2026-11-19-river-bridge-001-poster-720w.webp",
     "videoSrc": "/photography/2026/2026-11-19-river-bridge-001.mp4",
@@ -636,7 +650,8 @@
       "matWidth": 0,
       "trim": "hairline",
       "corner": "soft",
-      "angle": 37
+      "angle": 37,
+      "moulding": "ash"
     },
     "src": "/photography/undated/2026-11-21-hamburgers-roadside-001-1280w.webp",
     "width": 1280,
@@ -694,7 +709,8 @@
       "matWidth": 21,
       "trim": "hairline",
       "corner": "scallop",
-      "angle": 85
+      "angle": 85,
+      "moulding": "walnut"
     },
     "src": "/photography/undated/2026-08-10-unknown-location-002-2250w.webp",
     "width": 2250,
@@ -737,7 +753,8 @@
       "matWidth": 0,
       "trim": "double",
       "corner": "cut",
-      "angle": 16
+      "angle": 16,
+      "moulding": "ivy"
     },
     "src": "/photography/2026/2026-04-16-unknown-location-001-1535w.webp",
     "width": 1535,
@@ -776,7 +793,8 @@
       "matWidth": 18,
       "trim": "inlay",
       "corner": "cove",
-      "angle": 93
+      "angle": 93,
+      "moulding": "rosewood"
     },
     "src": "/photography/2026/2026-04-10-unknown-location-001-1536w.webp",
     "width": 1536,
@@ -816,7 +834,8 @@
       "matWidth": 26,
       "trim": "double",
       "corner": "cove",
-      "angle": 86
+      "angle": 86,
+      "moulding": "cherry"
     },
     "src": "/photography/undated/2026-11-19-unknown-location-004-2880w.webp",
     "width": 2880,
@@ -861,7 +880,8 @@
       "matWidth": 25,
       "trim": "hairline",
       "corner": "scallop",
-      "angle": 15
+      "angle": 15,
+      "moulding": "pistachio"
     },
     "src": "/photography/undated/2026-11-19-unknown-location-005-2880w.webp",
     "width": 2880,
@@ -906,7 +926,8 @@
       "matWidth": 26,
       "trim": "double",
       "corner": "arch",
-      "angle": 124
+      "angle": 124,
+      "moulding": "mango"
     },
     "src": "/photography/undated/2026-08-10-unknown-location-001-2880w.webp",
     "width": 2880,
@@ -996,7 +1017,8 @@
       "matWidth": 0,
       "trim": "inlay",
       "corner": "cut",
-      "angle": 86
+      "angle": 86,
+      "moulding": "forest"
     },
     "src": "/photography/undated/2026-08-17-unknown-location-001-3072w.webp",
     "width": 3072,
@@ -1041,7 +1063,8 @@
       "matWidth": 0,
       "trim": "hairline",
       "corner": "scallop",
-      "angle": 94
+      "angle": 94,
+      "moulding": "peach"
     },
     "src": "/photography/undated/2026-10-18-unknown-location-002-2880w.webp",
     "width": 2880,
@@ -1168,7 +1191,8 @@
       "matWidth": 0,
       "trim": "double",
       "corner": "cut",
-      "angle": 26
+      "angle": 26,
+      "moulding": "lapis"
     },
     "src": "/photography/undated/2026-11-19-unknown-location-007-1280w.webp",
     "width": 1280,
@@ -1205,7 +1229,8 @@
       "matWidth": 0,
       "trim": "hairline",
       "corner": "soft",
-      "angle": 144
+      "angle": 144,
+      "moulding": "rally"
     },
     "src": "/photography/undated/2026-08-24-unknown-location-001-1280w.webp",
     "width": 1280,
@@ -1242,7 +1267,8 @@
       "matWidth": 22,
       "trim": "inlay",
       "corner": "cove",
-      "angle": 106
+      "angle": 106,
+      "moulding": "ivy"
     },
     "src": "/photography/undated/2026-10-18-unknown-location-004-2880w.webp",
     "width": 2880,
@@ -1287,7 +1313,8 @@
       "matWidth": 16,
       "trim": "double",
       "corner": "cut",
-      "angle": 16
+      "angle": 16,
+      "moulding": "cosmos"
     },
     "src": "/photography/undated/2026-10-18-unknown-location-008-2880w.webp",
     "width": 2880,
@@ -1332,7 +1359,8 @@
       "matWidth": 0,
       "trim": "inlay",
       "corner": "step",
-      "angle": 166
+      "angle": 166,
+      "moulding": "solstice"
     },
     "src": "/photography/undated/2026-11-19-unknown-location-006-2880w.webp",
     "width": 2880,
@@ -1377,7 +1405,8 @@
       "matWidth": 0,
       "trim": "bead",
       "corner": "soft",
-      "angle": 106
+      "angle": 106,
+      "moulding": "pistachio"
     },
     "src": "/photography/undated/2026-10-18-unknown-location-006-1280w.webp",
     "width": 1280,
@@ -1414,7 +1443,8 @@
       "matWidth": 22,
       "trim": "bead",
       "corner": "square",
-      "angle": 164
+      "angle": 164,
+      "moulding": "ash"
     },
     "src": "/photography/undated/2026-09-05-unknown-location-002-2880w.webp",
     "width": 2880,
@@ -1459,7 +1489,8 @@
       "matWidth": 21,
       "trim": "hairline",
       "corner": "step",
-      "angle": 33
+      "angle": 33,
+      "moulding": "nocturne"
     },
     "src": "/photography/undated/2026-10-21-unknown-location-001-2880w.webp",
     "width": 2880,
@@ -1504,7 +1535,8 @@
       "matWidth": 17,
       "trim": "inlay",
       "corner": "arch",
-      "angle": 35
+      "angle": 35,
+      "moulding": "cosmos"
     },
     "src": "/photography/undated/2026-09-15-unknown-location-001-2880w.webp",
     "width": 2880,
@@ -1549,7 +1581,8 @@
       "matWidth": 22,
       "trim": "double",
       "corner": "soft",
-      "angle": 122
+      "angle": 122,
+      "moulding": "daybreak"
     },
     "src": "/photography/undated/2026-10-02-unknown-location-002-2880w.webp",
     "width": 2880,
@@ -1594,7 +1627,8 @@
       "matWidth": 0,
       "trim": "inlay",
       "corner": "cove",
-      "angle": 126
+      "angle": 126,
+      "moulding": "rosewood"
     },
     "src": "/photography/undated/2026-08-24-unknown-location-002-1818w.webp",
     "width": 1818,
@@ -1635,7 +1669,8 @@
       "matWidth": 0,
       "trim": "hairline",
       "corner": "leaf",
-      "angle": 140
+      "angle": 140,
+      "moulding": "surf"
     },
     "src": "/photography/undated/2026-09-05-unknown-location-001-1280w.webp",
     "width": 1280,
@@ -1672,7 +1707,8 @@
       "matWidth": 0,
       "trim": "hairline",
       "corner": "leaf",
-      "angle": 160
+      "angle": 160,
+      "moulding": "tangerine"
     },
     "src": "/photography/undated/2026-10-18-unknown-location-007-1280w.webp",
     "width": 1280,
@@ -1709,7 +1745,8 @@
       "matWidth": 0,
       "trim": "double",
       "corner": "step",
-      "angle": 39
+      "angle": 39,
+      "moulding": "lagoon"
     },
     "src": "/photography/undated/2026-08-24-unknown-location-003-1818w.webp",
     "width": 1818,
@@ -1750,7 +1787,8 @@
       "matWidth": 0,
       "trim": "double",
       "corner": "soft",
-      "angle": 115
+      "angle": 115,
+      "moulding": "burl"
     },
     "src": "/photography/undated/2026-11-19-unknown-location-002-2880w.webp",
     "width": 2880,
@@ -1795,7 +1833,8 @@
       "matWidth": 25,
       "trim": "inlay",
       "corner": "arch",
-      "angle": 93
+      "angle": 93,
+      "moulding": "solstice"
     },
     "src": "/photography/undated/2026-10-21-unknown-location-002-2880w.webp",
     "width": 2880,

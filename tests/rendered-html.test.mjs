@@ -39,6 +39,7 @@ test("server-renders the photography archive", async () => {
   assert.equal(entries.length, orderedPhotos.length);
   for (const [index, photo] of orderedPhotos.entries()) {
     const entry = entries[index][0];
+    if (photo.frame.moulding) assert.ok(entry.includes(`data-moulding="/frames/${photo.frame.moulding}.webp"`));
     const landscape = !photo.videoSrc && (photo.rotateClockwise ? photo.height > photo.width : photo.width > photo.height);
     assert.match(entry, new RegExp(`photo-frame--mat-${landscape ? "none" : photo.frame.mat}\\b`));
     if (landscape) assert.match(entry, /--mat-width:0px/);

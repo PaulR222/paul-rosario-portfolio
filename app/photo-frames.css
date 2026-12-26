@@ -143,3 +143,49 @@
 .photo-frame--mat-charcoal .photo-art { background: color-mix(in srgb, #272729 72%, var(--frame-accent)); }
 .photo-frame:not(.photo-frame--mat-none) .photo-art::after { content: ""; position: absolute; inset: var(--mat); pointer-events: none; box-shadow: inset 0 0 6px #0006, 0 0 0 1px #0004; }
 .photo-image, .photo-video-frame { box-shadow: none; }
+
+/* Nine-slice the rendered rails so the joinery stays square at any aspect
+   ratio. Only the bobbin profiles need to repeat along each edge. */
+.photo-frame--sculpted {
+  --rim: min(8.6cqw, 7.8cqh, 68px);
+  --mat: min(var(--mat-width), 3.3cqw, 3.3cqh);
+  background: none;
+  box-shadow: none;
+}
+.photo-frame--sculpted::before {
+  inset: 0;
+  border: var(--rim) solid transparent;
+  border-image: var(--moulding) 100 / var(--rim) stretch;
+  box-shadow: none;
+  background: none;
+}
+.photo-frame--sculpted::after { content: none; }
+.photo-frame--sculpted .photo-art {
+  box-shadow: inset 0 2px 6px #0006, 0 0 0 1px #120c0b;
+}
+.photo-frame--sculpted.photo-frame--mat-none .photo-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 1px 3px 5px #0006;
+  pointer-events: none;
+}
+
+.photo-frame[data-profile="bobbin"]::before { border-image-repeat: round; }
+.photo-frame[data-profile="wave"], .photo-frame[data-profile="drip"] {
+  --rim: min(10.8cqw, 9.4cqh, 84px);
+}
+/* An extra rail of space above the print for the arch or below for the drips.
+   --rise is also deducted from the available stage height in archive.css. */
+.photo-frame[data-profile="sunburst"], .photo-frame[data-profile="drip"] {
+  --rise: var(--rim);
+}
+.photo-frame[data-profile="sunburst"]::before {
+  border-image-slice: 200 100 100;
+  border-image-width: calc(2 * var(--rim)) var(--rim) var(--rim);
+}
+.photo-frame[data-profile="drip"] { padding: var(--rim) var(--rim) calc(2 * var(--rim)); }
+.photo-frame[data-profile="drip"]::before {
+  border-image-slice: 100 100 200;
+  border-image-width: var(--rim) var(--rim) calc(2 * var(--rim));
+}
