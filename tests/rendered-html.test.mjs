@@ -93,12 +93,13 @@ test("server-renders the full-screen studio and accessible object controls", asy
   assert.doesNotMatch(html, />Play loop<|>Reset view</);
 });
 
-test("Archive follows Golf and links to Desk across both navigation templates", async () => {
+test("Desk follows Golf directly in both navigation templates", async () => {
   const golf = readFileSync(new URL("../public/golf/index.html", import.meta.url), "utf8");
-  for (const html of [await (await render("/")).text(), golf]) {
+  for (const html of [await (await render("/")).text(), await (await render("/desk")).text(), golf]) {
     const nav = html.match(/<nav\b[^>]*>.*?<\/nav>/s)?.[0];
-    assert.match(nav, /href="\/golf".*<summary>Archive<\/summary>.*href="\/desk">Desk<\/a>/s);
-    assert.match(html, /src="\/site-nav.js"/);
+    assert.match(nav, /href="\/golf"[^>]*>Golf<\/a>\s*<\/li>\s*<li>\s*<a href="\/desk"[^>]*>Desk<\/a>/s);
+    assert.doesNotMatch(nav, /<details|<summary|Archive/);
+    assert.doesNotMatch(html, /src="\/site-nav.js"/);
   }
 });
 

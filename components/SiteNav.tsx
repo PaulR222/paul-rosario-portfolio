@@ -8,10 +8,11 @@ const destinations = [
   { path: "/photography", label: "Photography" },
   { path: "/blog", label: "Blog", comingSoon: true },
   { path: "/golf", label: "Golf" },
+  { path: "/desk", label: "Desk" },
 ] as const;
 
 export function SiteNav({ current, theme = "paper" }: {
-  current: (typeof destinations)[number]["path"] | "/desk";
+  current: (typeof destinations)[number]["path"];
   theme?: "paper" | "photo";
 }) {
   const navRef = useRef<HTMLElement>(null);
@@ -72,14 +73,6 @@ export function SiteNav({ current, theme = "paper" }: {
             )}
           </li>
         ))}
-        <li>
-          <details className="site-nav-archive">
-            <summary>Archive</summary>
-            <div className="site-nav-submenu">
-              <a href="/desk" aria-current={current === "/desk" ? "page" : undefined}>Desk</a>
-            </div>
-          </details>
-        </li>
       </ul>
     </nav>
   );

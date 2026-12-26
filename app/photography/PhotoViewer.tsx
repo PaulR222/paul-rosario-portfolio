@@ -53,8 +53,7 @@ export function PhotoViewer({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
-          document.querySelector(".site-nav-archive[open]")) return;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
       navigate(event.key === "ArrowLeft" ? "back" : "next");

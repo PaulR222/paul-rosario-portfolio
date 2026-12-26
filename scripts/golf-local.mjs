@@ -29,7 +29,7 @@ const server=createServer(async(req,res)=>{
     }
     if(url.pathname==='/'){res.writeHead(302,{Location:'/golf/'}).end();return;}
     const path=/^\/golf\/?$/.test(url.pathname)?'/golf/index.html':url.pathname;
-    if(!path.startsWith('/golf/')&&!['/site-nav.css','/site-nav.js','/favicon.svg'].includes(path))throw new Error();
+    if(!path.startsWith('/golf/')&&!['/site-nav.css','/favicon.svg'].includes(path))throw new Error();
     const file=resolve(root,'.'+decodeURIComponent(path));
     if(!file.startsWith(root+sep)||!(await stat(file)).isFile())throw new Error();
     res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Cache-Control':'no-cache'});
