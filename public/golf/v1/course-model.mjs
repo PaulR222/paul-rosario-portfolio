@@ -113,9 +113,9 @@ export function surface(hole,x,z) {
     // Outside the painted outline game.mjs uses rough for leftover sand cells.
     return lie==='sand'?'rough':lie;
   }
-  // Alpine blends the lie texture. Include the sand side of the transition
+  // Generated courses blend the lie texture. Include the sand side of the transition
   // without expanding the mask itself or overriding water and green cells.
-  if(hole.course==='alpine'&&lie!=='sand'&&lie!=='water'&&lie!=='green'&&
+  if(hole.course!=='augusta'&&lie!=='sand'&&lie!=='water'&&lie!=='green'&&
     coverageAt(hole,x,z,sandCode)>=.35)return 'sand';
   return lie;
 }

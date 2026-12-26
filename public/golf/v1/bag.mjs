@@ -305,6 +305,11 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
     if(dialog.open){draw();centerSelection();model?.resize();}
   });
   resize.observe(map);resize.observe(scene);
+  function cancelChanges(){
+    initialTee.checked=true;
+    updateTee(initialClub);
+    target=undefined;
+  }
   function close(apply){
     if(!dialog.open)return;
     hover(undefined);
@@ -312,10 +317,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
       choose(selected);
       if(target)aim(...target);
       if(!lastPick||performance.now()-lastPick.time>350)rattle();
-    }else{
-      initialTee.checked=true;
-      updateTee(initialClub);
-    }
+    }else cancelChanges();
     dialog.close();
     model?.pause();
     inspectClub(false);
@@ -344,7 +346,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
   function confirmKey(event){
     if(!dialog.open||event.key!=='Enter'||event.altKey||event.ctrlKey||event.metaKey||event.isComposing)return;
     // Keep native actions for the clear, disclosure and cancel controls.
-    if(event.target.closest('#bag-close,#bag-clear,#bag-expand,#bag-inspect,#bag-angle-reset'))return;
+    if(event.target.closest('#bag-close,#bag-clear,#bag-expand,#bag-inspect,#bag-angle-reset,#bag-preview'))return;
     event.preventDefault();
     if(event.repeat)return;
     const index=buttons.indexOf(event.target);
@@ -383,6 +385,21 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
     preload,
     get selection(){return selected;},
     get open(){return dialog.open;},
+    // Temporarily hide the cart without applying or discarding an aim point,
+    // club or tee height. Return the same draft when the camera comes back.
+    preview(){
+      if(!dialog.open)return;
+      hover(undefined);
+      dialog.close();
+      model?.pause();
+      return resume=>{
+        if(!resume){cancelChanges();return;}
+        dialog.showModal();
+        draw();
+        centerSelection();
+        showCart();
+      };
+    },
     automatic(){
       const {x,z}=state;
       return autoOpenBag(surface(hole,x,z),yardsToGreen(hole,x,z));

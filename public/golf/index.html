@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172d28">
 <title>The Landing Spot – 3D Golf Game | Paul Rosario</title>
-<meta name="description" content="Play all 18 holes of Augusta National in The Landing Spot, Paul Rosario’s browser golf game. Choose a club, aim your shot, and track your score.">
+<meta name="description" content="Play Augusta National, Alpine Golf and Kuroshio Links in The Landing Spot, Paul Rosario’s browser golf game. Choose a club, aim your shot, and track your score.">
 <meta property="og:site_name" content="Paul Rosario">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.paulrosario.com/golf">
 <meta property="og:title" content="The Landing Spot – 3D Golf Game | Paul Rosario">
-<meta property="og:description" content="Play all 18 holes of Augusta National in The Landing Spot, Paul Rosario’s browser golf game. Choose a club, aim your shot, and track your score.">
+<meta property="og:description" content="Play Augusta National, Alpine Golf and Kuroshio Links in The Landing Spot, Paul Rosario’s browser golf game. Choose a club, aim your shot, and track your score.">
 <meta name="twitter:card" content="summary">
 <link rel="canonical" href="https://www.paulrosario.com/golf">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -209,7 +209,7 @@ dialog button{width:100%}
 #scorecard-body .score-row>.current-hole{background:#ffdb87;box-shadow:inset 0 0 0 1px #fff0c1}
 </style>
 <link rel="stylesheet" href="/golf/v1/bag.css?v=clubs-2">
-<link rel="stylesheet" href="/golf/v1/courses.css?v=roster-1">
+<link rel="stylesheet" href="/golf/v1/courses.css?v=kuroshio-4">
 <link rel="stylesheet" href="/golf/v1/ranked.css?v=nine-1">
 </head>
 <body>
@@ -304,7 +304,28 @@ dialog button{width:100%}
           </div>
         </div>
       </li>
-      <li class="future-course coast">Coming soon</li>
+      <li class="playable kuroshio-card">
+        <div class="course-body">
+          <div class="course-info">
+            <span class="course-location">Izu Peninsula, Japan</span>
+            <strong>Kuroshio Links</strong>
+            <span class="course-stats" id="kuroshio-stats"></span>
+          </div>
+          <div class="course-actions">
+            <a class="course-action" id="kuroshio" href="?course=kuroshio&amp;hole=1">
+              <span>Play</span>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </a>
+            <button type="button" data-board="kuroshio" aria-label="Kuroshio Links leaderboard" hidden>Leaderboard</button>
+          </div>
+          <a class="course-guide" id="kuroshio-guide" href="/golf/kuroshio.html" aria-label="Kuroshio Links hole guide">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
+            </svg>
+            Hole guide
+          </a>
+        </div>
+      </li>
     </ul>
   </div>
 </main>
@@ -369,7 +390,19 @@ dialog button{width:100%}
         <span class="wind-arrow" id="course-wind-direction" aria-hidden="true"></span>
         <span><span class="course-wind-label">Wind</span><strong id="course-wind-value"></strong></span>
       </div>
+      <div id="flyover-info" hidden role="status">
+        <span class="label" id="flyover-hole"></span>
+        <strong id="flyover-title"></strong>
+        <span id="flyover-guide"></span>
+        <div aria-hidden="true"><i id="flyover-progress"></i></div>
+      </div>
       <div class="stage-controls">
+        <button id="flyover" type="button" aria-label="Flyover" title="Fly over this hole (F)" hidden aria-keyshortcuts="F" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 3 3 10l7 3 3 7 8-17ZM10 13 21 3"/>
+          </svg>
+          <span>Flyover</span>
+        </button>
         <select id="alpine-camera" hidden aria-label="Camera"><option value="follow">Follow</option><option value="angled">Elevated</option><option value="overhead">Full hole</option><option value="green-overhead">Green</option></select>
         <button id="mobile-view" type="button" aria-controls="round-controls shot-panel" hidden>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -416,12 +449,13 @@ dialog button{width:100%}
     </section><div class="panel-contours"><button id="green-contours" type="button" aria-pressed="false">Press V for green contours</button></div></div>
   </div>
 </div>
-<footer class="attribution">Aerial imagery and elevation by <a href="https://www.usgs.gov/the-national-map-data-delivery/gis-data-download">USDA/USGS</a>. Course outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Golf recordings by <a href="https://freesound.org/people/laurent/sounds/59297/">laurent</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, trimmed), <a href="https://freesound.org/people/Mikes-MultiMedia/sounds/402994/">Mikes-MultiMedia</a> <a href="https://freesound.org/people/lmbubec/sounds/119451/">lmbubec</a> and <a href="https://freesound.org/people/inbeeld/sounds/21878/">inbeeld</a> (CC0), and <a href="https://freesound.org/people/Bluesy1905/sounds/349322/">Bluesy1905, HSN golf chip.wav</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, trimmed, filtered, and normalized).</footer>
+<footer class="attribution"><span id="survey-credit">Aerial imagery and elevation by <a href="https://www.usgs.gov/the-national-map-data-delivery/gis-data-download">USDA/USGS</a>. Course outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</span> Golf recordings by <a href="https://freesound.org/people/laurent/sounds/59297/">laurent</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, trimmed), <a href="https://freesound.org/people/Mikes-MultiMedia/sounds/402994/">Mikes-MultiMedia</a> <a href="https://freesound.org/people/lmbubec/sounds/119451/">lmbubec</a> and <a href="https://freesound.org/people/inbeeld/sounds/21878/">inbeeld</a> (CC0), and <a href="https://freesound.org/people/Bluesy1905/sounds/349322/">Bluesy1905, HSN golf chip.wav</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, trimmed, filtered, and normalized).</footer>
 </main>
 <dialog id="bag" aria-labelledby="bag-title">
   <div class="bag-header">
     <svg width="32" height="40" viewBox="0 0 32 40" aria-hidden="true"><ellipse cx="15" cy="33" rx="13" ry="4" fill="none" stroke="#d9efac" stroke-width="1.5"/><path d="M14 33V3" stroke="#fff4cf" stroke-width="2"/><path fill="#ff8c60" d="M15 3 31 9 15 16Z"/></svg>
     <div><div class="label" id="bag-hole"></div><h2 id="bag-title"></h2></div>
+    <button id="bag-preview" type="button" title="Fly over the hole and return to your bag (F)" aria-keyshortcuts="F" hidden>Flyover</button>
     <button id="bag-close" type="button" title="Cancel changes (Esc)" aria-label="Cancel club and tee changes">×</button>
   </div>
   <div class="bag-body">
@@ -503,6 +537,6 @@ dialog button{width:100%}
   <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
 </dialog>
 <script defer src="/site-nav.js"></script>
-<script type="module" src="/golf/v1/bootstrap.mjs?v=roster-2"></script>
+<script type="module" src="/golf/v1/bootstrap.mjs?v=kuroshio-4"></script>
 </body>
 </html>

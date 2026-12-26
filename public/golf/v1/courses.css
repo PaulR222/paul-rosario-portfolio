@@ -7,52 +7,58 @@
   padding:clamp(18px,3.5dvh,52px) clamp(16px,5vw,64px);
   background:radial-gradient(ellipse at 50% 10%,#234c3b,transparent 68%),#0d251f;
 }
-.course-list{width:min(100%,1040px);min-width:0}
+.course-list{width:min(100%,1220px);min-width:0}
 .course-list ul{
-  margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;
+  margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
   gap:clamp(12px,1.45vw,20px);
 }
 .course-list li{min-width:0;border-radius:18px;overflow:hidden;position:relative}
 .playable{display:flex;flex-direction:column;background:#244431;box-shadow:0 14px 42px #061b174d}
-.playable::before,.future-course::before{
+.playable::before{
   content:"";position:absolute;inset:0;background-position:center;background-size:cover;
 }
 .playable::before{background-image:url(augusta.webp);background-image:image-set(url(augusta.avif) type("image/avif"),url(augusta.webp) type("image/webp"));background-position:68% 55%}
 .course-body{
   position:relative;display:flex;flex:1;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:22px;
-  min-height:clamp(302px,48dvh,486px);padding:clamp(24px,3.25vw,44px);
+  min-height:clamp(316px,48dvh,486px);padding:clamp(16px,2.1vw,34px);
   color:#fff9e6;text-decoration:none;border-radius:inherit;border:1px solid #eaf5cc70;
   background:linear-gradient(0deg,#071c18ea,transparent 67%),linear-gradient(47deg,#071f1af2,transparent 62%);
 }
 .course-action:focus-visible{outline:4px solid #fff7cd;outline-offset:-6px}
 .course-info{display:grid;gap:10px;text-shadow:0 1px 6px #071b15a8}
 .course-location{font-size:.73rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#e2fbb1}
-.course-info strong{font:normal clamp(2rem,4.45vw,3.65rem)/1.04 Georgia,serif;letter-spacing:-.05em}
+.course-info strong{font:normal clamp(1.8rem,3.7vw,3rem)/1.04 Georgia,serif;letter-spacing:-.05em}
 .course-stats{font-size:clamp(.88rem,1.45vw,1.1rem);font-weight:500;word-spacing:.16em}
 .account-bar{display:flex;gap:10px;justify-content:flex-end;margin-bottom:18px}
 .account-bar button{min-height:42px;padding-inline:20px;overflow-wrap:anywhere}
-.course-actions{display:flex;align-items:stretch;gap:10px}
+.course-actions{display:flex;max-width:100%;align-items:stretch;gap:10px}
 .course-action::after{content:"";position:absolute;inset:0}
-.course-actions button{position:relative;border-radius:10px;padding-inline:18px;background:#102920cb;border-color:#d4ebd375;font-size:.94rem}
+.course-actions button{position:relative;border-radius:10px;padding-inline:14px;background:#102920cb;border-color:#d4ebd375;font-size:.94rem}
 .course-actions button:hover{background:#294738;border-color:#eaf5cc}
 .course-action{
-  display:inline-flex;justify-content:center;align-items:center;gap:14px;text-decoration:none;
-  background:var(--lime);color:#163328;padding:15px 23px;border-radius:10px;
+  display:inline-flex;justify-content:center;align-items:center;gap:10px;text-decoration:none;
+  background:var(--lime);color:#163328;padding:14px 18px;border-radius:10px;
   font-weight:700;font-size:1rem;white-space:nowrap;
 }
 .course-action:is(:focus-visible,:hover){background:#ebffc5}
-.future-course{
-  display:grid;place-items:center;min-height:clamp(116px,18dvh,178px);
-  background:#0b2722;color:#e3ead9;border:1px solid #78937a66;
-  font-size:.74rem;font-weight:600;text-transform:uppercase;letter-spacing:.17em;
-  isolation:isolate;
-}
-.future-course::before{z-index:-1;filter:grayscale(.8);opacity:.31}
-.coast::before{background-image:url(coast.webp)}
 .alpine-card::before{background-image:url(alpine/cover.jpg);background-image:image-set(url(alpine/cover.avif) type("image/avif"),url(alpine/cover.jpg) type("image/jpeg"));background-position:50% 70%}
 .alpine-card .course-location{color:#ffde9d}
 .alpine-card .course-action{background:#ffe1a2}
-.coast{grid-column:1/-1;min-height:clamp(84px,12dvh,128px)}
+.kuroshio-card::before{background-image:url(kuroshio/cover.webp);background-position:50% 23%}
+.kuroshio-card .course-body{padding-top:70px}
+.kuroshio-card .course-location{color:#9ff6f1}
+.kuroshio-card .course-action{background:#9ff1e4}
+.kuroshio-card .course-action:hover{background:#c4fff2}
+.course-guide{
+  display:inline-flex;align-items:center;gap:7px;position:absolute;top:15px;right:15px;
+  padding:10px 13px;min-height:40px;background:#0c2925e0;border:1px solid #e3fff796;
+  border-radius:9px;color:#f6fcf4;font-size:.82rem;font-weight:600;text-decoration:none;
+}
+.course-guide:is(:hover,:focus-visible){background:#194a40;border-color:#e3fff7}
+@media(max-height:540px) and (min-width:540px){
+  .kuroshio-card .course-body{padding-top:60px}
+  .course-guide{top:9px;right:10px}
+}
 #alpine-light{display:inline-flex;align-items:center;gap:7px;justify-content:center;min-width:124px}
 #alpine-light[aria-pressed=true]{background:#393c2a;color:#ffe2a3;border-color:#82704c}
 #round.alpine #shot-speed{top:55px}
@@ -64,6 +70,13 @@
   #course-return span{display:none}
   #course-return{padding:9px}
   .round-picker{flex-basis:325px}
+}
+@media(min-width:721px) and (max-width:1050px){
+  .course-actions{width:100%;flex-wrap:wrap;gap:8px}
+  .course-actions>*{flex:auto;justify-content:center;min-height:41px;font-size:.86rem}
+  .course-action,.course-actions button{padding:11px 9px}
+  .course-location{letter-spacing:.12em}
+  .course-stats{font-size:.82rem;word-spacing:normal}
 }
 @media(max-width:850px){
   .round-picker{gap:8px;flex-basis:260px;grid-template-columns:minmax(0,1fr) 125px}
@@ -79,11 +92,12 @@
   #course-return{padding:11px;margin-bottom:0}
   #alpine-light{min-height:40px;margin-bottom:0}
   .course-list li{border-radius:14px}
-  .playable:not(.alpine-card)::before{background-position:69% center}
+  .playable:not(.alpine-card,.kuroshio-card)::before{background-position:69% center}
+  .kuroshio-card::before{background-position:center 14%}
   .course-body{
     flex-direction:column;align-items:stretch;justify-content:flex-end;
-    min-height:clamp(208px,30dvh,328px);padding:22px 18px;gap:20px;
-    background:linear-gradient(0deg,#081f1bf7 4%,#081e19da 32%,transparent 78%);
+    min-height:clamp(242px,32dvh,346px);padding:22px 18px;gap:20px;
+    background:linear-gradient(0deg,#081f1bf7 4%,#081e19da 32%,#081e1970 61%,transparent 91%);
   }
   .course-info{gap:8px}
   .course-info strong{font-size:clamp(1.85rem,9.15vw,3.5rem)}
@@ -91,26 +105,25 @@
   .course-actions>*{flex:1}
   .course-actions button,.course-action{padding:12px 5px;font-size:.86rem;min-height:44px}
   .account-bar{margin-bottom:12px}
-  .future-course{font-size:clamp(.56rem,2.55vw,.72rem);letter-spacing:.11em;min-height:clamp(72px,10dvh,112px)}
-  .coast::before{background-position:85% center}
 }
 @media(max-height:610px) and (max-width:539px){
   #courses{padding-block:14px}
-  .course-body{background:linear-gradient(0deg,#081f1bf5 10%,#081e19d9 38%,transparent 66%)}
 }
 @media(max-height:540px) and (min-width:540px){
   #courses{padding-block:14px}
-  .course-body{min-height:clamp(168px,52dvh,272px);padding:16px 20px;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:9px}
+  .course-body{
+    min-height:clamp(168px,52dvh,272px);padding:16px 20px;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:9px;
+    background:linear-gradient(0deg,#071c18ee,transparent 90%),linear-gradient(55deg,#071f1aee,transparent 86%);
+  }
   .course-info{gap:5px}
   .course-info strong{font-size:clamp(1.28rem,3.85vw,2rem)}
   .course-action{gap:12px;padding:11px 15px;font-size:.85rem}
-  .future-course{min-height:clamp(66px,19dvh,94px);font-size:.61rem}
   .course-list ul{gap:9px}
 }
 @media(prefers-reduced-motion:no-preference) and (hover:hover){
   .playable::before,.course-action svg{transition:transform .35s ease-out}
   .playable:hover::before{transform:scale(1.025)}
-  .playable:hover svg{transform:translateX(4px)}
+  .playable:hover .course-action svg{transform:translateX(4px)}
 }
 
 #round.alpine .round-picker{max-width:470px}
@@ -238,3 +251,45 @@ body:has(#round.course-only) .golf-menu,
 }
 @media(max-width:360px){.roster-heading .account-bar button{padding-inline:7px}.roster-heading h1{font-size:1.09rem}}
 @media(max-width:720px){#courses{padding-block:clamp(14px,1.8dvh,24px)}}
+
+/* Kuroshio's on-demand hole preview. Keep the canvas tappable to exit. */
+#bag-preview:not([hidden]){
+  display:inline-flex;align-items:center;gap:8px;flex:none;margin-left:auto;color:#a9f7e8;
+  min-height:40px;font-size:.85rem;padding:8px 13px;
+}
+#bag-preview:not([hidden])+#bag-close{margin-left:0}
+@media(max-width:480px){
+  #bag-preview:not([hidden]){font-size:.76rem;padding-inline:9px}
+}
+#flyover{gap:6px;align-items:center;justify-content:center;padding-inline:11px;font-size:.8rem}
+#flyover:not([hidden]){display:inline-flex}
+#flyover[aria-pressed=true]{color:#fffbeb}
+#flyover-info{
+  pointer-events:none;position:absolute;bottom:0;left:0;right:0;
+  padding:64px clamp(23px,3vw,46px) calc(24px + env(safe-area-inset-bottom));
+  color:#fff9e9;text-shadow:0 1px 7px #06120f;
+  background:linear-gradient(transparent,#051c18c4 64%,#041b19e6);
+}
+#flyover-info .label{color:#a8f3de;font-size:.73rem;letter-spacing:.16em}
+#flyover-title{display:block;margin:4px 0;font:normal clamp(1.65rem,3.5vw,2.7rem)/1.12 Georgia,serif;letter-spacing:-.035em}
+#flyover-guide{display:block;max-width:49ch;font-size:clamp(.82rem,1.45vw,.98rem);line-height:1.47}
+#flyover-info>div{height:3px;margin-top:15px;width:min(100%,400px);background:#ffffff35}
+#flyover-progress{display:block;width:100%;height:100%;background:#aff7e9;transform-origin:left}
+.stage.touring :is(.course-wind,#touch-aim,#map-panel,#alpine-camera,#mobile-view,#pin-indicator,#shot-feedback){visibility:hidden;pointer-events:none}
+.stage.touring #alpine-camera,.stage.touring #mobile-view{display:none}
+.stage.touring #course{cursor:pointer}
+#round.mobile-layout #flyover{min-height:44px}
+#round.mobile-layout:not(.course-only) #flyover[aria-pressed=false]{padding-inline:10px}
+@media(max-width:480px){
+  #round.mobile-layout:not(.course-only) #flyover[aria-pressed=false] span{display:none}
+  #flyover{font-size:.74rem;padding-inline:8px}
+}
+@media(max-width:374px){
+  #round.mobile-layout:not(.course-only) #flyover:not([hidden])~#mobile-view span{display:none}
+}
+@media(max-height:500px){
+  #flyover-info{padding:38px 21px 14px}
+  #flyover-progress{height:2px}
+  #flyover-info>div{margin-top:7px}
+  #flyover-title{font-size:1.45rem}
+}

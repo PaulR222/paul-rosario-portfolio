@@ -6,11 +6,15 @@ import {loadAlpineTree,pineNames} from './trees.mjs'
 const file=key=>new URL(key,import.meta.url).href
 let pines,ridge,paints,relief,distant
 const {sin,cos,PI,abs,max,min}=Math
+export async function loadTurf(){
+  const loader=new T.TextureLoader()
+  ;[paints,relief]=await Promise.all(['grass','relief'].map(key=>loader.loadAsync(file('assets/'+key+'.webp'))))
+}
 export async function loadLandscape(){
   const loader=new T.TextureLoader()
   const texture=(key,format='webp')=>loader.loadAsync(file('assets/'+key+'.'+format))
-  ;[pines,ridge,paints,relief,distant]=await Promise.all([
-    Promise.all(pineNames.map(n=>loadAlpineTree(T,n,{far:true}))),texture('ridge'),texture('grass'),texture('relief'),Promise.all([0,1,2].map(i=>texture('pine-'+i,'png')))])
+  ;[pines,ridge,distant]=await Promise.all([
+    Promise.all(pineNames.map(n=>loadAlpineTree(T,n,{far:true}))),texture('ridge'),Promise.all([0,1,2].map(i=>texture('pine-'+i,'png'))),loadTurf()])
   ridge.colorSpace=T.SRGBColorSpace
   ridge.wrapS=T.MirroredRepeatWrapping
   for(const pine of pines)for(const child of pine.children){

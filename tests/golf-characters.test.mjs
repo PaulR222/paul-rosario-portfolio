@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Box3,Matrix4,Vector3,Triangle} from '../public/golf/v1/vendor/three.module.min.js';
 import {readGolfer,golferFile,loadGolfer} from '../public/golf/v1/characters.mjs';
-import {isAlpine,roundUrl,startsRound} from '../public/golf/v1/front-nine.mjs';
+import {isAlpine,roundUrl,selectedCourse,startsRound} from '../public/golf/v1/front-nine.mjs';
 import {boardUrl,playUrl} from '../public/golf/v1/ranked.mjs';
 import {clubs,metresPerUnit} from '../public/golf/v1/course-model.mjs';
 import {visibleBallRadius} from '../public/golf/v1/collision-course.mjs';
@@ -19,19 +19,22 @@ test('first visits and unknown characters use the original golfer',async()=>{
   assert.equal(typeof player.pose,'function');
 });
 
-test('the golfer travels with both course links, round changes and ranked resumes',t=>{
+test('the golfer travels with all course links, round changes and ranked resumes',t=>{
   const initial=globalThis.location;
   t.after(()=>{if(initial)globalThis.location=initial;else delete globalThis.location;});
   for(const id of ['original','samurai','powell','powell-blue']){
     globalThis.location=new URL('https://example.test/golf?quality=high&physics=classic&golfer='+id);
-    for(const course of ['augusta','alpine']){
+    for(const course of ['augusta','alpine','kuroshio']){
       const selected=new URLSearchParams(playUrl(course,3,'round-123'));
+      assert.equal(selectedCourse(selected),course);
       assert.equal(readGolfer(selected),id);
       assert.equal(isAlpine(selected),course==='alpine');
       assert.equal(selected.get('round'),'round-123');
       assert.equal(selected.get('quality'),'high');
       assert.equal(selected.get('physics'),'classic');
-      assert.equal(readGolfer(new URLSearchParams(roundUrl(selected,{number:4}))),id);
+      const next=new URLSearchParams(roundUrl(selected,{number:4}));
+      assert.equal(readGolfer(next),id);
+      assert.equal(selectedCourse(next),course);
       assert.equal(readGolfer(new URLSearchParams(boardUrl(course))),id);
     }
   }

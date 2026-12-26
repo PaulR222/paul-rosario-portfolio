@@ -13,6 +13,8 @@
     "golf:local": "node scripts/golf-local.mjs",
     "golf:alpine:build": "node scripts/alpine/export.mjs && node scripts/compress-lies.mjs",
     "golf:alpine:validate": "node scripts/alpine/validate.mjs",
+    "golf:kuroshio:build": "node scripts/kuroshio/export.mjs",
+    "golf:kuroshio:validate": "node scripts/kuroshio/validate.mjs",
     "test:golf": "node --test tests/golf-*.test.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "typecheck": "tsc --noEmit",

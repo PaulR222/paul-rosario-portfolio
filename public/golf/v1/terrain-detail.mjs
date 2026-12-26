@@ -15,8 +15,18 @@ export function terrainDetail(source,hole){
   for(let z=0;z<h;z+=block)for(let x=0;x<w;x+=block){
     const endX=Math.min(w,x+block),endZ=Math.min(h,z+block);
     const centerX=(x+endX)*.5*width/w-width/2,centerZ=(z+endZ)*.5*height/h-height/2;
+    // Preserve the steep Izu waterline at every camera distance. Coarse
+    // triangles would bridge coves and leave rocks suspended above the surf.
+    let shore=false;
+    if(hole.course==='kuroshio'&&hole.water){
+      let wet=false,dry=false;
+      for(let j=z;j<=endZ&&!shore;j++)for(let i=x;i<=endX;i++){
+        if(hole.terrainVertices[j*stride+i]<.001)wet=true;else dry=true;
+        if(wet&&dry){shore=true;break;}
+      }
+    }
     tiles.push({x,z,endX,endZ,centerX,centerZ,levels:[],
-      fixed:endX-x<block||endZ-z<block||Math.hypot(centerX-cx,centerZ-cz)<3.6});
+      fixed:shore||endX-x<block||endZ-z<block||Math.hypot(centerX-cx,centerZ-cz)<3.6});
   }
   function indices(tile,step){
     if(tile.levels[step])return tile.levels[step];

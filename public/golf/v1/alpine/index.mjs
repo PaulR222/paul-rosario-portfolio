@@ -22,11 +22,11 @@ export function setup(scene,golfer,ballSurface){
   return installLight(scene,hole);
 }
 
-export async function makeGroundMaterial(contourOverlay) {
+export async function makeGroundMaterial(contourOverlay,load=loadLandscape,decorate=null) {
   const greenTerrain=greenProfile(hole);
-  await loadLandscape()
+  await load()
   const [a,b,color,normal]=turfMaps()
-  const shore=hole.water?waterMask(hole):null;
+  const shore=hole.water&&!decorate?waterMask(hole):null;
   const groundMaterial=new THREE.MeshStandardMaterial({roughness:.91,map:a})
   groundMaterial.onBeforeCompile=shader=>{
     shader.uniforms.playerContact=playerContact;
@@ -123,6 +123,7 @@ export async function makeGroundMaterial(contourOverlay) {
     `);
     groundLight(shader,hole);
     if(shore)waterLight(shader,shore);
+    decorate?.(shader);
   };
   return groundMaterial;
 }

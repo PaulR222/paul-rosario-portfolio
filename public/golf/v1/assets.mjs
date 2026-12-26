@@ -2,10 +2,11 @@ import {courses,terrainPrefix} from './front-nine.mjs';
 // Bump when replacing any terrain export. Only immutable course files belong here.
 const version='landing-terrain-v1';
 const terrain=['layout.json','heights.bin','lies.bin'];
-const files=course=>course==='alpine'?terrain:[...terrain,'aerial.webp'];
+const files=course=>course!=='augusta'?terrain:[...terrain,'aerial.webp'];
 export function terrainUrl(number,file,course='augusta'){
   const url=new URL('./'+terrainPrefix(course,number)+'-'+file,import.meta.url);
   if(course==='alpine'&&number>1)url.search=number===9&&file==='lies.bin'?'v=alpenglow-3':'v=alpine-nine-2';
+  if(course==='kuroshio')url.search='v=kuroshio-3';
   return url;
 }
 let store;

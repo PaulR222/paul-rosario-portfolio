@@ -9,7 +9,8 @@ import {simulate} from '../src/golf/simulate.mjs';
 test('accounts, independent saves, out-of-order rounds and tied scores',async t=>{
   const db=new PGlite();
   t.after(()=>db.close());
-  await db.exec(await readFile('db/golf.sql','utf8'));
+  const schema=await readFile('db/golf.sql','utf8');
+  await db.exec(schema);
   // Exercise real database transitions using deterministic per-hole outcomes.
   let strokes=4;
   const api=golfApi(db,{solver:async (hole,previous)=>({
@@ -45,7 +46,7 @@ test('accounts, independent saves, out-of-order rounds and tied scores',async t=
   const first=await start(a);
   assert.equal((await start(a)).id,first.id);
   const one=(await hit(a,first,18)).round;
-  // Both cards can stay open at once. No course may consume another's shots.
+  // Cards can stay open at once. No course may consume another's shots.
   const alpineStart={action:'start',course:'alpine'};
   const alpine=(await a(alpineStart)).round;
   const alpineHit=(round,hole=1,expected=200)=>a({action:'shot',course:'alpine',
@@ -60,6 +61,33 @@ test('accounts, independent saves, out-of-order rounds and tied scores',async t=
   assert.deepEqual((await alpineBoard()).leaders,[]);
   assert.deepEqual((await a()).courses.alpine.round,partial);
   assert.deepEqual((await a()).courses.augusta.round,one);
+  // Upgrade a populated two-course installation without losing either card.
+  await db.exec(`alter table golf.rounds drop constraint rounds_course_check;
+    alter table golf.rounds add constraint rounds_course_check check(course in ('augusta','alpine'));`);
+  await db.exec(schema);
+  await db.query('delete from golf.limits');
+  const kuroshio={course:'kuroshio'};
+  let coast=(await a({...kuroshio,action:'start'})).round;
+  const swing=(round,hole,status)=>a({...kuroshio,action:'shot',roundId:round.id,revision:round.revision,hole},status);
+  const scores=()=>guest(null,200,'?board=0&course=kuroshio');
+  await swing(one,1,409);
+  await swing(coast,19,409);
+  for(let n=18;n>=1;n--){
+    coast=(await swing(coast,n)).round;
+    assert.equal(coast.total,null);
+    if(n===1)assert.deepEqual((await scores()).leaders,[]);
+    coast=(await swing(coast,n)).round;
+  }
+  assert.equal(coast.status,'finished');
+  assert.equal(coast.total,72);
+  const states=(await a()).courses;
+  assert.deepEqual(states.kuroshio,{round:null,best:72});
+  assert.deepEqual(states.augusta.round,one);
+  assert.deepEqual(states.alpine.round,partial);
+  assert.deepEqual((await scores()).leaders,[{rank:1,username:'Ace',total:72,score:72,scores:Array(18).fill(4)}]);
+  assert.deepEqual((await board()).leaders,[]);
+  assert.deepEqual((await alpineBoard()).leaders,[]);
+  await db.query('delete from golf.limits');
   // Completed cards from the old single-hole course must not outrank nine holes.
   await db.query(`insert into golf.rounds (course,player,status,total,card)
     select 'alpine',id,'finished',4,$1 from golf.players where username='Ace'`,

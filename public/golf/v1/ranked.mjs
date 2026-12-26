@@ -1,5 +1,5 @@
 import {readGolfer} from './characters.mjs?v=roster-1';
-import {courses,isAlpine} from './front-nine.mjs';
+import {courses,selectedCourse} from './front-nine.mjs';
 
 export async function request(body,query=''){
   const response=await fetch('/api/golf'+query,{
@@ -31,6 +31,7 @@ export function forgetPlayer(username){
 
 export function playUrl(course,hole,roundId){
   const query=preferences();
+  if(course==='kuroshio'&&new URLSearchParams(location.search).get('guide')==='1')query.set('guide','1');
   if(course!=='augusta')query.set('course',course);
   query.set('hole',hole);
   if(roundId)query.set('round',roundId);
@@ -62,7 +63,7 @@ export function pauseRound(message){
 
 export let ranked;
 export async function loadRound(options){
-  const course=isAlpine(options)?'alpine':'augusta';
+  const course=selectedCourse(options);
   const expected=options.get('round')||options.get('ranked');
   // Standalone drills and performance measurements don't represent course rounds.
   if(!expected&&(options.get('debug')==='performance'||options.get('practice')==='putting'))return;
@@ -90,7 +91,8 @@ export async function loadRound(options){
   const number=holes.some(h=>h.number===selected)&&!round.card[selected]?.completed?
     selected:resumeHole(username,course,round);
   // Normalize direct links before the terrain and game modules read the URL.
-  const address=playUrl(course,number,round.id);
+  let address=playUrl(course,number,round.id);
+  if(course==='kuroshio'&&options.get('flyover')==='1'&&(!selected||selected===number))address+='&flyover=1';
   history.replaceState(null,'',address);
   const status=document.getElementById('sync-status');
   document.getElementById('ranked-hud').hidden=false;

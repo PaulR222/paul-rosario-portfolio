@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102f2d">
+<meta name="description" content="Play Kuroshio Links, an 18-hole course on a fictional stretch of Japan’s Izu Peninsula. Includes The Landing Spot and a hole-by-hole guide.">
+<title>Kuroshio Links · Course guide | The Landing Spot</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="./v1/kuroshio/guide.css">
+</head>
+<body>
+<section class="hero">
+<img src="./v1/kuroshio/views/sea-gate.webp" alt="A vermilion torii in the Pacific beside the third green, with Mount Fuji on the horizon.">
+<header class="inner"><a class="brand" href="/golf" aria-label="The Landing Spot · All courses">
+<svg width="44" height="40" viewBox="0 0 48 42" aria-hidden="true"><circle cx="24" cy="16" r="13" fill="#f57552"/><g fill="none" stroke="#fff9eb" stroke-width="2.2" stroke-linecap="round"><path d="M3 27 Q13 18 24 25 T45 25 M3 33 Q13 24 24 31 T45 31 M11 36 Q16 34 24 37 T38 37"/></g></svg>The Landing Spot</a>
+<nav><a href="/golf">All courses</a><button id="instructions">How to play</button></nav></header>
+<div class="inner hero-body">
+<p class="kicker location">Izu Peninsula &nbsp; / &nbsp; Japan</p>
+<h1 class="serif">Kuroshio <span><i>Links</i><b lang="ja" aria-label="Kuroshio">黒<br>潮</b></span></h1>
+<p class="meta"><span>18 holes</span><span>Par 72</span><span>6,971 yards</span></p>
+<div class="actions"><a class="cta" id="start" href="/golf?course=kuroshio&amp;hole=1&amp;flyover=1"><span>Play course</span><svg aria-hidden="true" width="19" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></a>
+<a class="explore" href="#guide">Explore holes<svg width="15" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 2v15m-6-6 6 6 6-6"/></svg></a></div>
+</div>
+<div class="photo-hud"><b>03</b><i></i> Sea Gate</div>
+</section>
+<main id="guide" class="inner">
+<div class="row"><div><p class="kicker detail-label" id="sectionLabel">18 holes · 6,971 yards</p><h2 class="serif">Hole guide</h2></div>
+<div class="switch" role="group" aria-label="Filter holes"><button aria-pressed="true">All holes</button><button aria-pressed="false">Front nine</button><button aria-pressed="false">Back nine</button></div></div>
+<div class="holes" id="holes"></div>
+<template id="hole-template">
+  <article class="hole">
+    <button class="photo">
+      <img alt="" loading="lazy" width="960" height="540">
+      <span class="zoom">
+        <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M2 7V2h5m4 0h5v5m0 4v5h-5M7 16H2v-5"/>
+        </svg>
+      </span>
+    </button>
+    <div class="tally kicker"><b></b><em></em><span class="par"></span><i></i><span class="yards"></span></div>
+    <h3 class="serif"></h3>
+    <p class="tip"></p>
+    <div class="foot"><a class="openHole"><span></span></a><span class="saved"></span></div>
+  </article>
+</template>
+<noscript>Enable JavaScript to explore all 18 holes and play.</noscript>
+</main>
+<footer><div class="inner"><div><div class="left"><p>Kuroshio Links is a fictional course inspired by Japan’s Izu Peninsula. Guest scores stay on this device.<span id="ranked-invitation" hidden> <a href="/golf">Sign in from the course menu</a> to play a ranked round.</span></p><p><button id="footer-help">How to play</button></p></div><a href="#">Back to top ↑</a></div></div></footer>
+<dialog id="info" aria-labelledby="help-heading">
+<button class="circle close" aria-label="Close instructions"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 12 12m0-12L4 16"/></svg></button>
+<div class="detail-label kicker">The Landing Spot</div>
+<h2 class="serif" id="help-heading">How to play</h2>
+<p>Pick a hole and take a look around. <strong>Tap the course</strong> or press <strong>Esc</strong> to skip a flyover. Use <strong>F</strong> to replay it and <strong>L</strong> to change the light.</p>
+<p><strong>Open the bag</strong> with the bag button or <strong>B</strong>. Choose a club, tap the map to set a target and confirm your choice. Use the arrows to make small adjustments.</p>
+<p><strong>Pull down</strong> to set your distance, then swipe up and release quickly. For a straight shot, keep the upswing vertical. On a keyboard, hold <strong>Space</strong> to build power and release to hit.</p>
+<p>Water and lava cost one extra stroke. Replay from your previous lie. Play all 18 holes to finish a round.</p>
+<p>Use the <strong>Quality</strong> menu to select Performance if play feels slow. The High setting gives you sharper shadows and reflections on the water.</p>
+</dialog>
+<dialog id="gallery" aria-labelledby="photo-name">
+<img id="feature" alt="">
+<div class="gallery-controls"><button class="circle" id="prev" aria-label="Previous hole"><svg width="21" height="21" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m13 4-6 6 6 6"/></svg></button>
+<button class="circle" id="forward" aria-label="Next hole"><svg width="21" height="21" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m7 4 6 6-6 6"/></svg></button>
+<button class="circle close" aria-label="Close photo"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 12 12m0-12L4 16"/></svg></button></div>
+<div class="caption"><div><div id="photo-count" class="tally kicker"></div><h3 class="serif" id="photo-name"></h3><p class="tip" id="photo-guide"></p></div>
+<a class="cta" id="photo-play" href=""><span>Play hole</span></a></div>
+</dialog>
+<script type="module" src="./v1/kuroshio/guide.mjs"></script>
+</body>
+</html>

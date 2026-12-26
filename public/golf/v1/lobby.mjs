@@ -1,5 +1,5 @@
 import {courses,courseScores} from './front-nine.mjs';
-import {request,playUrl,resumeHole,forgetPlayer} from './ranked.mjs?v=roster-1';
+import {request,playUrl,resumeHole,forgetPlayer} from './ranked.mjs?v=kuroshio-4';
 
 const $=id=>document.getElementById(id);
 const dialog=$('clubhouse'),content=$('clubhouse-content');

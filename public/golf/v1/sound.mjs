@@ -1,9 +1,34 @@
-export function golfAudio({persistent=true,muted=false}={}) {
+export function golfAudio({persistent=true,muted=false,ambience=null}={}) {
   let context, master, noise;
   let recordings;
+  let background,level,touring=false;
   let enabled=!muted;
   try { if(persistent)enabled=localStorage.getItem('landing-spot-sound')!=='off'; } catch { /* Storage is optional. */ }
   let sources;
+  function mix(){
+    if(!level)return;
+    const volume=document.hidden?0:touring?.88:.41;
+    level.gain.setTargetAtTime(volume,context.currentTime,document.hidden?.025:.27);
+  }
+
+  // Fetch one local loop after a gesture. Sound effects and the landscape
+  // share the same mute control. Never start a stream just for loading a URL.
+  async function loadAmbience(){
+    const response=await fetch(ambience,{priority:'low'});
+    if(!response.ok)return;
+    const buffer=await context.decodeAudioData(await response.arrayBuffer());
+    if(context.state==='closed')return;
+    background=context.createBufferSource();
+    background.buffer=buffer;
+    background.loop=true;
+    level=context.createGain();
+    level.gain.value=0;
+    background.connect(level).connect(master);
+    background.start();
+    document.addEventListener('visibilitychange',mix);
+    mix();
+  }
+
   function loadSources(){
     return new Map(['drive','strike','chip','putt','cup'].map(name=>[
       name,fetch(new URL('./audio/'+name+'.wav',import.meta.url))
@@ -28,6 +53,7 @@ export function golfAudio({persistent=true,muted=false}={}) {
       recordings=new Map(Array.from(sources,([name,source])=>[
         name,source.then(bytes=>bytes?context.decodeAudioData(bytes):null).catch(()=>null),
       ]));
+      if(ambience)loadAmbience().catch(()=>{});
     }
     if(context.state==='suspended')context.resume().catch(()=>{});
   }
@@ -65,6 +91,18 @@ export function golfAudio({persistent=true,muted=false}={}) {
   return {
     get enabled(){return enabled;},
     unlock,
+    flyover(active){
+      touring=active;
+      if(active&&navigator.userActivation?.isActive)unlock();
+      mix();
+    },
+    dispose(){
+      if(background){
+        document.removeEventListener('visibilitychange',mix);
+        background.stop();
+      }
+      context?.close().catch(()=>{});
+    },
     toggle(){
       enabled=!enabled;
       try {if(persistent)localStorage.setItem('landing-spot-sound',enabled?'on':'off');} catch { /* Storage is optional. */ }
@@ -100,6 +138,10 @@ export function golfAudio({persistent=true,muted=false}={}) {
       }else if(event==='land'){
         crunch(now,850,220,.085,.21,'lowpass');
         tone(now,190,80,.09,.22);
+      }else if(event==='sizzle'){
+        crunch(now,290,100,.31,.48,'lowpass');
+        crunch(now+.018,7100,1550,.32,.24);
+        crunch(now+.21,4400,900,.32,.09);
       }else if(event==='splash'){
         crunch(now,1100,330,.28,.30);
         tone(now,190,310,.15,.16);

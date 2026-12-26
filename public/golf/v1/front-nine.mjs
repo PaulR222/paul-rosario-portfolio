@@ -1,5 +1,6 @@
 import {alpineHoles} from './alpine/holes.mjs';
-export {alpineHoles};
+import {kuroshioHoles} from './kuroshio/holes.mjs';
+export {alpineHoles,kuroshioHoles};
 
 export const frontNine = [
   {number:1,name:'Tea Olive',par:4,yards:445},
@@ -30,16 +31,25 @@ export const courseHoles = [...frontNine,...backNine];
 export const courses={
   augusta:{name:'Augusta National',holes:courseHoles,wind:[0,0]},
   alpine:{name:'Alpine Golf',holes:alpineHoles},
+  kuroshio:{name:'Kuroshio Links',holes:kuroshioHoles},
 };
 export function terrainPrefix(course,number){
-  if(course==='alpine')return alpineHoles[number-1].terrain;
+  if(course!=='augusta')return courses[course].holes[number-1].terrain;
   return 'terrain/'+(number===7?'pampas':'hole-'+number);
 }
-function alpineNumber(n){return alpineHoles.some(h=>h.number===n)?n:1;}
+export function selectedCourse(options){
+  const id=options.get('course');
+  return Object.hasOwn(courses,id)?id:'augusta';
+}
+function holeNumber(options,n){
+  return courses[selectedCourse(options)].holes.some(h=>h.number===n)?n:1;
+}
 export function isAlpine(options){return options.get('course')==='alpine';}
 export function courseScores(options){
-  if(isAlpine(options))return {
-    key:'landing-spot-alpine-scorecard-v1',bestKey:number=>'landing-spot-alpine-best-'+number,
+  const id=selectedCourse(options);
+  if(id!=='augusta')return {
+    key:'landing-spot-'+id+'-scorecard-v1',bestKey:number=>'landing-spot-'+id+'-best-'+number,
+    previousKey:'landing-spot-'+id+'-last-round',
   };
   return {
     key:'landing-spot-front-nine-scorecard-v1',
@@ -47,13 +57,13 @@ export function courseScores(options){
   };
 }
 export function startsRound(options) {
-  return isAlpine(options)||courseHoles.some(hole=>hole.number===Number(options.get('hole')))||
+  return selectedCourse(options)!=='augusta'||courseHoles.some(hole=>hole.number===Number(options.get('hole')))||
     options.get('mode')==='match'||options.get('practice')==='putting'||
     options.get('debug')==='performance';
 }
 
 export function readRound(options) {
-  if(isAlpine(options))return {number:alpineNumber(Number(options.get('hole'))),scores:null};
+  if(selectedCourse(options)!=='augusta')return {number:holeNumber(options,Number(options.get('hole'))),scores:null};
   if(options.get('mode')==='match'&&options.get('practice')!=='putting'){
     const recorded=(options.get('scores')??'').split(',').filter(Boolean).map(Number);
     const scores=[];
@@ -70,9 +80,10 @@ export function readRound(options) {
 export function roundUrl(options,{number,scores}) {
   const next=new URLSearchParams(options);
   next.delete('practice');
-  if(isAlpine(options)){
+  if(selectedCourse(options)!=='augusta'){
+    next.delete('flyover');
     for(const key of ['mode','scores','leaders','resume','ranked','round'])next.delete(key);
-    next.set('hole',String(alpineNumber(number)));
+    next.set('hole',String(holeNumber(options,number)));
     return '?'+next.toString();
   }
   if(scores){

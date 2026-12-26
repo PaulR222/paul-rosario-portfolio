@@ -28,8 +28,11 @@ create table if not exists golf.rounds (
 );
 -- Existing rounds were all played on Augusta. This upgrade also runs on a fresh database.
 begin;
-alter table golf.rounds add column if not exists course text not null default 'augusta'
-  check(course in ('augusta','alpine'));
+alter table golf.rounds add column if not exists course text not null default 'augusta';
+-- ADD COLUMN IF NOT EXISTS leaves the original two-course check in place.
+alter table golf.rounds drop constraint if exists rounds_course_check;
+alter table golf.rounds add constraint rounds_course_check
+  check(course in ('augusta','alpine','kuroshio'));
 alter table golf.rounds drop constraint if exists rounds_total_check;
 alter table golf.rounds add constraint rounds_total_check
   check(total >= case course when 'alpine' then 1 else 18 end);

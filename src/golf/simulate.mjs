@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {courses,terrainPrefix} from '../../public/golf/v1/front-nine.mjs';
+import {blackPines} from '../../public/golf/v1/kuroshio/pines.mjs';
 import {alpineTrees} from '../../public/golf/v1/alpine/collisions.mjs';
 import {decodePine,pineNames} from '../../public/golf/v1/alpine/trees.mjs';
 import * as THREE from '../../public/golf/v1/vendor/three.module.min.js';
@@ -18,6 +19,7 @@ async function loadHole(number,course){
   const asset=name=>readFile(join(process.cwd(),'public/golf/v1',prefix+'-'+name));
   const [layout,heights,lies]=await Promise.all([asset('layout.json'),asset('heights.bin'),asset('lies.bin')]);
   const hole=createHole(number,JSON.parse(layout),new Float32Array(heights.buffer,heights.byteOffset,heights.length/4),lies,course);
+  if(course==='kuroshio')return {hole,trees:blackPines(hole)};
   if(course==='alpine'){
     const models=await Promise.all(pineNames.map(async name=>{
       const data=await readFile(join(process.cwd(),'public/golf/v1/alpine/assets',name+'-Far.glb'));
