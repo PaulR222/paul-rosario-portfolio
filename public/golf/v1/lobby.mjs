@@ -1,4 +1,3 @@
-import {setupGolferPicker} from './characters.mjs?v=roster-1';
 import {courses,courseScores} from './front-nine.mjs';
 import {request,playUrl,resumeHole,forgetPlayer} from './ranked.mjs?v=roster-1';
 
@@ -184,7 +183,6 @@ export async function lobby(options){
   $('player-button').onclick=profile;
   $('signup').onclick=()=>login(true);
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-  setupGolferPicker(options,()=>update(player));
   update({});
   try{
     const data=await request();

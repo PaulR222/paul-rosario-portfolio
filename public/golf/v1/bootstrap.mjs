@@ -1,4 +1,4 @@
-import {readGolfer,golferFile} from './characters.mjs?v=roster-1';
+import {readGolfer,golferFile,setupGolferPicker} from './characters.mjs?v=roster-1';
 import {courses,isAlpine,readRound,startsRound} from './front-nine.mjs';
 
 import {loadRound,ranked,pauseRound,playUrl,preferences} from './ranked.mjs?v=roster-1';
@@ -28,8 +28,17 @@ if(startsRound(options)){
       holes.length+(holes.length===1?' hole':' holes')+'  ·  Par '+par+'  ·  '+yards.toLocaleString('en-US')+' yd';
     document.getElementById(id).href=playUrl(id,1);
   }
+  // Make the saved selection and both course links usable on first paint,
+  // even if account and leaderboard code is still on its way.
+  setupGolferPicker(options,()=>{
+    for(const course of Object.keys(courses)){
+      const link=document.getElementById(course);
+      const current=new URL(link.href).searchParams;
+      link.href=playUrl(course,current.get('hole'),current.get('round'));
+    }
+  });
   document.getElementById('courses').hidden=false;
-  const {lobby}=await import('./lobby.mjs?v=roster-1');
+  const {lobby}=await import('./lobby.mjs?v=roster-2');
   await lobby(options);
 }
 
