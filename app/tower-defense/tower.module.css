@@ -1,0 +1,122 @@
+.page {
+  --mint: #64f9b5;
+  background: #08111f;
+  color: #edfaff;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  color-scheme: dark;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: max(20px, env(safe-area-inset-top)) 8px 14px;
+}
+
+.bar :global(.site-nav) {
+  position: static;
+  transform: none;
+  min-width: 0;
+}
+
+.lock {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #ffffff38;
+  border-radius: 50%;
+  color: #b1becf;
+  cursor: pointer;
+}
+
+.lock:hover { color: var(--mint); border-color: currentColor; }
+
+.player {
+  position: relative;
+  container-type: size;
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+
+.player iframe {
+  display: block;
+  width: min(100cqw, 100cqh * 19 / 11);
+  height: min(100cqh, 100cqw * 11 / 19);
+  border: none;
+}
+
+.gate {
+  display: flex;
+  flex: 1;
+  padding: 24px 20px clamp(24px, 11dvh, 100px);
+  overflow-y: auto;
+  background: radial-gradient(ellipse 420px 360px at 50% 39%, #1034388a, transparent);
+}
+
+.form {
+  position: relative;
+  margin: auto;
+  display: grid;
+  gap: 12px;
+  width: min(328px, 100%);
+  text-align: center;
+}
+
+.fortress {
+  margin: 0 auto 4px;
+  width: 84px;
+  filter: drop-shadow(0 6px 22px #64f9b52b);
+}
+
+.form h1 {
+  font-size: clamp(30px, 7vw, 40px);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -.045em;
+  margin-bottom: 16px;
+}
+
+.form :is(input, button) {
+  min-height: 50px;
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 16px;
+}
+
+.form input {
+  min-width: 0;
+  background: #0c1b29;
+  border: 1px solid #405666;
+}
+
+.form input::placeholder { color: #91a6b9; }
+.page :is(input, button):focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.form button { background: var(--mint); color: #051d1d; font-weight: 650; cursor: pointer; }
+.form button:hover { background: #97ffcf; }
+.form p { color: #ffacae; font-size: 14px; }
+
+@media (max-height: 540px) {
+  .bar { padding-block: max(4px, env(safe-area-inset-top)) 4px; }
+  .gate { padding-block: 12px; }
+  .form { gap: 8px; }
+  .fortress { width: 46px; margin-bottom: 0; }
+  .form h1 { font-size: 28px; margin-bottom: 4px; }
+  .form :is(input, button) { min-height: 42px; padding-block: 7px; }
+}
+
+@media (max-width: 600px) and (orientation: portrait) {
+  .player::after {
+    content: "Turn your phone sideways for a larger board.";
+    position: absolute;
+    top: calc(50% + 29cqw + 20px);
+    font-size: 13px;
+    color: #b1becf;
+  }
+}

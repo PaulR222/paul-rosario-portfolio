@@ -9,6 +9,7 @@ const destinations = [
   { path: "/blog", label: "Blog", comingSoon: true },
   { path: "/golf", label: "Golf" },
   { path: "/desk", label: "Desk" },
+  { path: "/tower-defense", label: "Tower Defense" },
 ] as const;
 
 export function SiteNav({ current, theme = "paper" }: {

@@ -120,13 +120,30 @@ test("the studio ships the room, second collection and on-demand inspection mesh
   }
 });
 
-test("Desk follows Golf directly in both navigation templates", async () => {
+test("Golf, Desk and Tower Defense are consecutive in both navigation templates", async () => {
   const golf = readFileSync(new URL("../public/golf/index.html", import.meta.url), "utf8");
   for (const html of [await (await render("/")).text(), await (await render("/desk")).text(), golf]) {
     const nav = html.match(/<nav\b[^>]*>.*?<\/nav>/s)?.[0];
     assert.match(nav, /href="\/golf"[^>]*>Golf<\/a>\s*<\/li>\s*<li>\s*<a href="\/desk"[^>]*>Desk<\/a>/s);
+    assert.match(nav, /href="\/desk"[^>]*>Desk<\/a>\s*<\/li>\s*<li>\s*<a href="\/tower-defense"[^>]*>Tower Defense<\/a>/s);
     assert.doesNotMatch(nav, /<details|<summary|Archive/);
     assert.doesNotMatch(html, /src="\/site-nav.js"/);
+  }
+});
+
+test("Tower Defense protects the game even on direct requests", async () => {
+  const page = await render("/tower-defense");
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /href="\/tower-defense" aria-current="page"/);
+  assert.match(html, /id="tower-password"/);
+  assert.doesNotMatch(html, /<iframe|loadGameResources/);
+  const game = await render("/tower-defense/play");
+  assert.equal(game.status, 403);
+  assert.match(game.headers.get("cache-control"), /no-store/);
+  assert.match(game.headers.get("x-robots-tag"), /noindex/);
+  for (const directory of ["public", "dist/client"]) {
+    assert.equal(existsSync(new URL("../" + directory + "/tower-defense/game.html", import.meta.url)), false);
   }
 });
 

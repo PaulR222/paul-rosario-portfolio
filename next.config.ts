@@ -11,7 +11,10 @@ function lastCommitTime(): string {
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  outputFileTracingIncludes: { "/api/golf": ["./public/golf/v1/terrain/*.bin", "./public/golf/v1/terrain/*layout.json", "./public/golf/v1/alpine/assets/*-Far.glb", "./public/golf/v1/alpine/terrain/*", "./public/golf/v1/kuroshio/terrain/*.bin", "./public/golf/v1/kuroshio/terrain/*layout.json"] },
+  outputFileTracingIncludes: {
+    "/api/golf": ["./public/golf/v1/terrain/*.bin", "./public/golf/v1/terrain/*layout.json", "./public/golf/v1/alpine/assets/*-Far.glb", "./public/golf/v1/alpine/terrain/*", "./public/golf/v1/kuroshio/terrain/*.bin", "./public/golf/v1/kuroshio/terrain/*layout.json"],
+    "/tower-defense/play": ["./private/tower-defense/game.html"],
+  },
   env: { NEXT_PUBLIC_SITE_UPDATED_AT: lastCommitTime() },
   async headers() {
     return [
@@ -21,6 +24,13 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+      {
+        source: "/tower-defense/:path*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       },
       {
