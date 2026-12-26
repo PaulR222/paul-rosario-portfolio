@@ -1,4 +1,4 @@
-import {ranked,playUrl,boardUrl,pauseRound} from './ranked.mjs';
+import {ranked,playUrl,boardUrl,pauseRound} from './ranked.mjs?v=roster-1';
 import * as THREE from './vendor/three.module.min.js';
 import { hole, terrainTiming, aerialData, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, onTee, suggestedClub, lieAdjustment, basePuttFeet, baseCarry, teeSetup, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
 import { frontNine, backNine, courseHoles as augustaHoles, alpineHoles, isAlpine, courseScores, matchSummary, readRound, roundUrl } from './front-nine.mjs';
@@ -8,7 +8,7 @@ import {ballRadius,visibleBallRadius,cupOpening,cupDepth,terrainShape,treeShapes
 import { elevationColors } from './green-contours.mjs';
 import { loadRapier, makeGroundPhysics } from './ground-physics.mjs';
 import { golfAudio } from './sound.mjs';
-import { makeGolfer } from './golfer.mjs?v=clubs-2';
+import { readGolfer,loadGolfer } from './characters.mjs?v=roster-1';
 import { createBag } from './bag.mjs?v=clubs-2';
 import { clubPlay } from './club-play.mjs';
 import { makeGrass } from './grass.mjs';
@@ -254,7 +254,9 @@ const cupLinerMaterial=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE
 const trunk=makeShared('#534136');
 const leaves=makeShared('#fff', {flatShading:true});
 const ballSurface=makeShared('#fffdf2',{roughness:.43});
-const golfer=makeGolfer(metresPerUnit);
+const golferId=readGolfer(options);
+const golfer=await loadGolfer(golferId,metresPerUnit);
+canvas.dataset.golfer=golferId;
 scene.add(golfer.root);
 // Soft contact under shoes and ball, independent of the course shadow resolution.
 const contactCanvas=document.createElement('canvas');
@@ -268,7 +270,8 @@ contactContext.fillRect(0,0,64,64);
 const contactMaterial=new THREE.MeshBasicMaterial({
   map:new THREE.CanvasTexture(contactCanvas),transparent:true,color:'#102016',opacity:.66,depthWrite:false,
 });
-const feet=disk(golfer.root,.42,contactMaterial,-.81,.009,.27);
+const feet=golfer.stationary?disk(golfer.root,.57,contactMaterial,0,.012,.045):
+  disk(golfer.root,golfer.stance ? .34 : .42,contactMaterial,-.81,.009,.27);
 feet.scale.x=.7;
 const windCount=22;
 const windStreakCycleMs=3200;
@@ -1064,6 +1067,7 @@ function updatePanel() {
       option.textContent=club.name+' · '+(blocked||distance+(risky?' · Risky':''));
     }
     if($('club').options[clubIndex].disabled)clubIndex=suggestedClub(hole,state.x,state.z);
+    golfer.equip?.(clubs[clubIndex]);
   }
   $('club-spread').hidden=phase!=='ready'||!clubPlay(lie,clubs[clubIndex],onTee(hole,state.x,state.z)).risky;
   $('lie-strength').textContent=lieAdjustment(lie,clubs[clubIndex])||'0%';
@@ -1124,6 +1128,7 @@ function restartHole({restore=false}={}) {
   clearTrail();
   clubIndex=suggestedClub(hole,state.x,state.z);
   resetHeading();
+  placeStaticGolfer();
   updatePanel();
   snapCamera=cameraDirty=true;
   showBagNextFrame=phase==='ready';
@@ -1320,16 +1325,33 @@ function advanceSwing(dt) {
   return Math.max(0,dt-(swing.contact-previous));
 }
 
+// Place the static Dallas model once at each new lie, independent of
+// the swing, charge meter, club selection and ball flight.
+function placeStaticGolfer(){
+  if(!golfer.stationary)return;
+  const x=state.x+(.96*Math.sin(angle)-.23*Math.cos(angle))/metresPerUnit;
+  const z=state.z-(.96*Math.cos(angle)+.23*Math.sin(angle))/metresPerUnit;
+  golfer.root.position.set(x,ground(hole,x,z),z);
+  golfer.root.rotation.y=-angle-Math.PI/2+.66;
+  if(alpine)alpine.playerContact.value.set(x,z);
+}
 function drawGolfer() {
+  if(golfer.stationary){
+    if(alpine)alpine.playerShadow(renderer,scene,golfer.root,golfer.root.position.toArray().join('/')+'/'+clubIndex);
+    return;
+  }
   const finishing=swing&&(swing.age<swing.end||phase!=='ready');
   const position=finishing?origin:state;
   const club=finishing?swing.club:clubs[clubIndex];
   const direction=finishing?swing.direction:angle;
   const ballGround=ground(hole,position.x,position.z);
   const golferScale=golfer.root.scale.x;
-  const bodyGround=ground(hole,
-    position.x+(Math.sin(direction)*.84-Math.cos(direction)*.27)*golferScale,
-    position.z-(Math.cos(direction)*.84+Math.sin(direction)*.27)*golferScale);
+  const stance=golfer.stance?.(club);
+  const side=stance?.lateral??.84,back=stance?.behind??.27;
+  if(stance)feet.position.set(-side,.009,back);
+  const bodyX=position.x+(Math.sin(direction)*side-Math.cos(direction)*back)*golferScale;
+  const bodyZ=position.z-(Math.cos(direction)*side+Math.sin(direction)*back)*golferScale;
+  const bodyGround=ground(hole,bodyX,bodyZ);
   let sweep=-swingAmount(club,phase==='ready'?power:0);
   if(finishing){
     if(swing.age<swing.contact){
@@ -1341,9 +1363,7 @@ function drawGolfer() {
       sweep=follow*Math.sin(fraction*Math.PI*.62);
     }
   }
-  if(alpine)alpine.playerContact.value.set(
-    position.x+(Math.sin(direction)*.84-Math.cos(direction)*.27)*golferScale,
-    position.z-(Math.cos(direction)*.84+Math.sin(direction)*.27)*golferScale);
+  if(alpine)alpine.playerContact.value.set(bodyX,bodyZ);
   golfer.pose({
     x:position.x,y:bodyGround,z:position.z,direction,club,sweep,
     ballHeight:(ballGround-bodyGround+visibleBallRadius+(finishing?swing.teeHeight:teeHeight))/golferScale,
@@ -1360,6 +1380,7 @@ function finishShot(note) {
   clearTrail();
   clubIndex=suggestedClub(hole,state.x,state.z);
   aimAt(...hole.cup);
+  placeStaticGolfer();
   stopOrbit();
   orbitYaw=0;
   cameraDirty=true;
@@ -1808,7 +1829,10 @@ function view(dt) {
     const tracking=!putting&&(phase==='flight'||phase==='rolling'||phase==='sinking');
     const headingX=Math.cos(viewHeading+orbitYaw),headingZ=Math.sin(viewHeading+orbitYaw);
     // Leave room for the golfer beside the ball on tall phone screens.
-    const zoom=cameraZoom*(tracking?1:Math.max(1,(putting?.78:.60)/aspect));
+    const minAspect=putting
+      ? (golferId==='samurai' ? .89 : golfer.stationary ? .86 : .78)
+      : (golferId==='samurai' ? .70 : .60);
+    const zoom=cameraZoom*(tracking?1:Math.max(1,minAspect/aspect));
     const back=(tracking?1.65:putting?.26:.40)*zoom;
     const ahead=(tracking?.82:putting?.24:.54)*Math.sqrt(zoom);
     const cameraX=state.x-headingX*back;

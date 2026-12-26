@@ -4,7 +4,7 @@
 @keyframes show-retry{from{visibility:hidden}to{visibility:visible}}
 #courses{
   width:100%;min-height:100dvh;display:grid;place-items:center;
-  padding:clamp(28px,5dvh,72px) clamp(16px,5vw,64px);
+  padding:clamp(18px,3.5dvh,52px) clamp(16px,5vw,64px);
   background:radial-gradient(ellipse at 50% 10%,#234c3b,transparent 68%),#0d251f;
 }
 .course-list{width:min(100%,1040px);min-width:0}
@@ -20,7 +20,7 @@
 .playable::before{background-image:url(augusta.webp);background-image:image-set(url(augusta.avif) type("image/avif"),url(augusta.webp) type("image/webp"));background-position:68% 55%}
 .course-body{
   position:relative;display:flex;flex:1;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:22px;
-  min-height:clamp(368px,53dvh,510px);padding:clamp(24px,3.25vw,44px);
+  min-height:clamp(302px,48dvh,486px);padding:clamp(24px,3.25vw,44px);
   color:#fff9e6;text-decoration:none;border-radius:inherit;border:1px solid #eaf5cc70;
   background:linear-gradient(0deg,#071c18ea,transparent 67%),linear-gradient(47deg,#071f1af2,transparent 62%);
 }
@@ -82,7 +82,7 @@
   .playable:not(.alpine-card)::before{background-position:69% center}
   .course-body{
     flex-direction:column;align-items:stretch;justify-content:flex-end;
-    min-height:clamp(246px,35dvh,365px);padding:22px 18px;gap:20px;
+    min-height:clamp(208px,30dvh,328px);padding:22px 18px;gap:20px;
     background:linear-gradient(0deg,#081f1bf7 4%,#081e19da 32%,transparent 78%);
   }
   .course-info{gap:8px}
@@ -91,7 +91,7 @@
   .course-actions>*{flex:1}
   .course-actions button,.course-action{padding:12px 5px;font-size:.86rem;min-height:44px}
   .account-bar{margin-bottom:12px}
-  .future-course{font-size:clamp(.56rem,2.55vw,.72rem);letter-spacing:.11em;min-height:clamp(92px,14dvh,148px)}
+  .future-course{font-size:clamp(.56rem,2.55vw,.72rem);letter-spacing:.11em;min-height:clamp(72px,10dvh,112px)}
   .coast::before{background-position:85% center}
 }
 @media(max-height:610px) and (max-width:539px){
@@ -169,3 +169,72 @@ body:has(#round.course-only) .golf-menu,
   content:attr(data-late);position:absolute;top:21%;left:50%;transform:translateX(-50%);
   background:#183129ed;padding:7px 12px;border-radius:6px;font-size:.82rem;white-space:nowrap;pointer-events:none;
 }
+
+/* Golfer portraits use the actual models. The menu itself never starts WebGL. */
+.roster-heading,.jerseys,.golfer-card label,.jerseys button{display:flex;align-items:center}
+.roster-heading{justify-content:space-between;gap:10px;margin-bottom:15px;min-height:42px}
+.roster-heading h1{font-size:clamp(1.65rem,3vw,2.3rem);color:#fff9e6}
+.roster-heading .account-bar{margin:0;min-width:0}
+.roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.45vw,20px);margin-bottom:clamp(18px,2.6dvh,32px)}
+.golfer-card{--art:clamp(92px,9vw,118px);--tint:#c29b6d88;position:relative;min-width:0}
+.samurai-card{--tint:#c77a567a}
+.powell-card{--tint:#659dda99}
+.golfer-card input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+.golfer-card label{
+  position:relative;gap:clamp(12px,1.2vw,19px);cursor:pointer;isolation:isolate;
+  height:var(--art);overflow:hidden;border-radius:16px;color:#fff9e6;
+  background:radial-gradient(circle at 12% 90%,var(--tint),transparent 55%),#122e26;
+  box-shadow:inset 0 0 0 1px #b5cfa748;
+}
+.golfer-card label span{font:normal clamp(1.2rem,2.1vw,1.7rem)/1.1 Georgia,serif;letter-spacing:-.035em}
+.golfer-card img{width:var(--art);height:var(--art);object-fit:contain;align-self:end;pointer-events:none}
+.golfer-card label::after{
+  content:"";position:absolute;top:13px;right:13px;width:18px;height:18px;
+  border:1px solid #e4efd580;border-radius:50%;background:#122d2488;
+}
+.golfer-card label::before{
+  content:"";position:absolute;inset:0;border:2px solid transparent;border-radius:inherit;z-index:1;pointer-events:none;
+}
+.samurai-card img{mask-image:linear-gradient(to right,#000 82%,transparent 100%)}
+.golfer-card label:hover::before{border-color:#d9efac77}
+.golfer-card input:checked+label{background-color:#294c38;color:var(--lime)}
+.golfer-card input:checked+label::before{border-color:var(--lime)}
+.golfer-card input:checked+label::after{
+  border-color:var(--lime);background:var(--lime) center/14px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8l3 3 7-7' fill='none' stroke='%23173529' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.golfer-card input:focus-visible+label{outline:2px solid #fff;outline-offset:4px}
+.powell-card label span{margin-bottom:30px}
+.jerseys{position:absolute;left:calc(var(--art) + clamp(12px,1.2vw,19px) - 5px);top:calc(50% + 3px);gap:4px}
+.jerseys button{background:none;border:0;padding:0 6px;gap:7px;min-height:34px;font-size:.75rem;font-weight:550}
+.jerseys button::before{content:"";width:13px;height:13px;background:#f9fbff;border-radius:50%;box-shadow:0 0 0 1px #eaf2ff44}
+.jerseys [data-uniform=blue]::before{background:#1173dc}
+.jerseys button[aria-pressed=true]::before{outline:1.5px solid var(--lime);outline-offset:2px}
+.jerseys button:is(:hover,:focus-visible){background:#ffffff14;outline-offset:0}
+@media(min-width:721px) and (max-width:960px){
+  .golfer-card{--art:79px}.golfer-card label{height:94px;gap:7px}
+  .jerseys{left:calc(var(--art) + 2px);gap:0}
+  .jerseys button{padding:0 4px;font-size:.69rem}
+  .golfer-card label span{font-size:clamp(1.035rem,2.15vw,1.23rem)}
+  .golfer-card label::after{top:7px;right:7px;width:14px;height:14px}
+  .powell-card label span{margin-bottom:20px}
+}
+@media(max-width:720px){
+  .roster-heading{margin-bottom:10px;gap:6px;min-height:38px}
+  .roster-heading h1{font-size:clamp(1.15rem,5.6vw,1.7rem)}
+  .roster-heading .account-bar{gap:5px}
+  .roster-heading .account-bar button{padding-inline:10px;font-size:.75rem;min-height:38px}
+  .roster-heading #player-button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:34vw}
+  .roster{gap:7px;margin-bottom:14px}
+  .golfer-card{--art:clamp(76px,22vw,108px)}
+  .golfer-card label{height:auto;border-radius:12px;flex-direction:column;justify-content:flex-end;gap:0;background-position:center}
+  .golfer-card label span{font:600 clamp(.69rem,3vw,.92rem)/1.2 system-ui,sans-serif;letter-spacing:-.024em;text-align:center;width:100%;margin:0;padding:7px 0 9px;background:#0a241f80}
+  .golfer-card img{align-self:center}
+  .golfer-card label::after{top:7px;right:7px;width:14px;height:14px}
+  .golfer-card:not(.powell-card) label::after{right:auto;left:6px;top:6px}
+  .powell-card img{margin-right:13%}
+  .jerseys{flex-direction:column;gap:0;top:auto;bottom:31px;left:auto;right:1px}
+  .jerseys button{height:clamp(25px,7.25vw,34px);min-height:0;justify-content:center;width:29px;font-size:0;gap:0;padding:0;border-radius:50%}
+  .jerseys button::before{width:13px;height:13px;box-shadow:0 0 0 2px #0a241f80}
+}
+@media(max-width:360px){.roster-heading .account-bar button{padding-inline:7px}.roster-heading h1{font-size:1.09rem}}
+@media(max-width:720px){#courses{padding-block:clamp(14px,1.8dvh,24px)}}

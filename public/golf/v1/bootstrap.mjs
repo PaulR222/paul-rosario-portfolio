@@ -1,17 +1,17 @@
+import {readGolfer,golferFile} from './characters.mjs?v=roster-1';
 import {courses,isAlpine,readRound,startsRound} from './front-nine.mjs';
 
-import {loadRound,ranked,pauseRound,playUrl} from './ranked.mjs';
+import {loadRound,ranked,pauseRound,playUrl,preferences} from './ranked.mjs?v=roster-1';
 
 document.getElementById('golf-start').hidden=true;
 const options=new URLSearchParams(location.search);
 const alpine=isAlpine(options);
 const course=courses[alpine?'alpine':'augusta'];
 if(startsRound(options)){
-  const preferences=new URLSearchParams();
-  for(const key of ['quality','physics']){
-    if(options.has(key))preferences.set(key,options.get(key));
-  }
-  document.getElementById('course-return').href=location.pathname+(preferences.size?'?'+preferences:'');
+  const settings=preferences();
+  const back=location.pathname+(settings.size?'?'+settings:'');
+  document.getElementById('course-return').href=back;
+  document.querySelector('#sync-error a').href=back;
   // A signed-in player may resume a different hole after the account check.
   // Show only the selected course until the final hole number is known.
   document.getElementById('load-hole').textContent=course.name;
@@ -29,7 +29,7 @@ if(startsRound(options)){
     document.getElementById(id).href=playUrl(id,1);
   }
   document.getElementById('courses').hidden=false;
-  const {lobby}=await import('./lobby.mjs?v=nine-1');
+  const {lobby}=await import('./lobby.mjs?v=roster-1');
   await lobby(options);
 }
 
@@ -77,8 +77,8 @@ async function startRound(){
   const slow=setTimeout(()=>{
     if(!loading.hidden)document.getElementById('load-status').textContent='Still preparing the course…';
   },12000);
-  const game='./game.mjs?v=clubs-2';
-  const modules=[game,'./vendor/three.module.min.js','./vendor/three.core.min.js'];
+  const game='./game.mjs?v=roster-1';
+  const modules=[game,golferFile(readGolfer(options)),'./vendor/three.module.min.js','./vendor/three.core.min.js'];
   if(!ranked&&options.get('physics')!=='classic')modules.push('./vendor/rapier-0.19.3.mjs');
   for(const file of modules){
     const link=document.createElement('link');

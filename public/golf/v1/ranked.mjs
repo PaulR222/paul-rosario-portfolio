@@ -1,3 +1,4 @@
+import {readGolfer} from './characters.mjs?v=roster-1';
 import {courses,isAlpine} from './front-nine.mjs';
 
 export async function request(body,query=''){
@@ -42,10 +43,12 @@ export function boardUrl(course){
   return '?'+query;
 }
 
-function preferences(){
+export function preferences(){
   const query=new URLSearchParams();
   const options=new URLSearchParams(location.search);
   for(const key of ['quality','physics'])if(options.has(key))query.set(key,options.get(key));
+  const id=readGolfer(options);
+  if(id!=='original'||options.has('golfer'))query.set('golfer',id);
   return query;
 }
 
