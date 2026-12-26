@@ -10,7 +10,7 @@ export type PhotoFrame = {
   width: number;
   matWidth: number;
   trim: "none" | "hairline" | "double" | "bead" | "inlay";
-  corner: "square" | "soft" | "cut";
+  corner: "square" | "soft" | "cut" | "step" | "arch" | "cove" | "leaf" | "scallop";
   angle: number;
 };
 

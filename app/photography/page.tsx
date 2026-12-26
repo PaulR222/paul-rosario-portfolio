@@ -49,10 +49,15 @@ export default function PhotographyPage() {
                       "--frame-angle": `${frame.angle}deg`,
                     } as CSSProperties}
                   >
-                    <span className="photo-frame-corner photo-frame-corner--tl" aria-hidden="true" />
-                    <span className="photo-frame-corner photo-frame-corner--tr" aria-hidden="true" />
-                    <span className="photo-frame-corner photo-frame-corner--bl" aria-hidden="true" />
-                    <span className="photo-frame-corner photo-frame-corner--br" aria-hidden="true" />
+                    {frame.corner === "arch" ? (
+                      <svg className="photo-crest" viewBox="0 0 160 40" fill="none" stroke="currentColor" aria-hidden="true">
+                        <path d="M0 20h51l10-5m-34 9h25l9 4M160 20h-51l-10-5m34 9h-25l-9 4" />
+                        <path fill="currentColor" stroke="none" d="M80 1 83 16 97 20 83 24 80 39 77 24 63 20 77 16Z" />
+                        <path d="m69 9 6 6m10 10 6 6m0-22-6 6M75 25l-6 6" />
+                      </svg>
+                    ) : frame.trim === "inlay" && (
+                      <span aria-hidden="true" className="photo-inlays" />
+                    )}
                     <div className="photo-art">
                     {photo.videoSrc ? (
                       <div className={`photo-video-frame${photo.videoPortrait ? " photo-video-frame--portrait" : ""}`}>

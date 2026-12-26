@@ -1,66 +1,145 @@
+.photo-frame--ebony { --frame-base: #232522; --frame-trim: #888578; }
+.photo-frame--brass { --frame-base: #9b6e32; --frame-trim: #f6e5ad; }
+.photo-frame--pewter { --frame-base: #777f80; --frame-trim: #f0eee6; }
+.photo-frame--walnut { --frame-base: #5b3523; --frame-trim: #c39864; }
+.photo-frame--limestone { --frame-base: #b9b7a9; --frame-trim: #f6f2e8; }
+.photo-frame--copper { --frame-base: #986047; --frame-trim: #f0c19e; }
+.photo-frame--bone { --frame-base: #d7cbb5; --frame-trim: #fffdf3; }
+.photo-frame--sage { --frame-base: #7d9376; --frame-trim: #e4e6c7; }
+.photo-frame--oxblood { --frame-base: #592e36; --frame-trim: #c49182; }
+.photo-frame--driftwood { --frame-base: #917d69; --frame-trim: #ede0c8; }
+.photo-frame--graphite { --frame-base: #394246; --frame-trim: #b0b9b7; }
+.photo-frame--mahogany { --frame-base: #683527; --frame-trim: #d9a577; }
+.photo-frame--champagne { --frame-base: #b7a688; --frame-trim: #fff4d7; }
+.photo-frame--slate { --frame-base: #52666c; --frame-trim: #cfdcdb; }
+.photo-frame--terracotta { --frame-base: #a45f48; --frame-trim: #efc5a2; }
+.photo-frame--aluminum { --frame-base: #a3abae; --frame-trim: #ffffff; }
+
+/* Tint the moulding with the photograph's accent. Keep the metalwork
+   independent so the highlights still read as silver, brass or wood. */
 .photo-frame {
-  --frame-highlight: #b7b5ac;
-  --frame-base: #62645d;
-  --frame-shadow: #222622;
-  --frame-trim: #d6d4c8;
-  position: relative;
-  padding: var(--frame-width, 9px);
-  border-radius: var(--frame-radius, 0);
-  background: linear-gradient(var(--frame-angle, 135deg), var(--frame-highlight), var(--frame-base) 31%, var(--frame-shadow) 83%, var(--frame-highlight));
-  box-shadow: 0 13px 27px #0006, inset 0 0 0 1px #ffffff55, inset 0 0 0 3px #0004;
+  --enamel: color-mix(in srgb, var(--frame-accent) 85%, var(--frame-base));
+  --shine: color-mix(in srgb, var(--enamel) 63%, var(--frame-trim));
+  --shade: color-mix(in srgb, var(--enamel) 46%, #090606);
+  --metal: linear-gradient(var(--frame-angle), var(--frame-base), var(--frame-trim) 16%, var(--frame-base) 42%, var(--frame-trim) 68%, var(--frame-base));
+  --finish: linear-gradient(135deg, var(--shine), var(--enamel) 21%, var(--shade) 58%, var(--enamel) 88%, var(--shine));
+  --curve: 0px;
+  --lip: max(2px, calc(.18 * var(--rim)));
+  padding: calc(var(--rim) + var(--rise)) var(--rim) var(--rim);
+  background: var(--metal);
+  box-shadow: 0 15px 28px #0009, inset 0 1px 1px #fff9, inset 0 -2px 2px #0008;
 }
-.photo-frame--corner-square { --frame-radius: 0; }
-.photo-frame--corner-soft { --frame-radius: 7px; }
-.photo-frame--corner-cut { --frame-radius: 2px; }
-.photo-frame--corner-soft .photo-art { border-radius: 2px; overflow: hidden; }
-.photo-frame--ebony { --frame-highlight: #45433f; --frame-base: #232522; --frame-shadow: #090b0b; --frame-trim: #888578; }
-.photo-frame--brass { --frame-highlight: #f1d891; --frame-base: #9b6e32; --frame-shadow: #51351b; --frame-trim: #f6e5ad; }
-.photo-frame--pewter { --frame-highlight: #d3d5cf; --frame-base: #777f80; --frame-shadow: #343a3d; --frame-trim: #f0eee6; }
-.photo-frame--walnut { --frame-highlight: #a3764a; --frame-base: #5b3523; --frame-shadow: #271811; --frame-trim: #c39864; }
-.photo-frame--limestone { --frame-highlight: #e9e4d7; --frame-base: #b9b7a9; --frame-shadow: #817e72; --frame-trim: #f6f2e8; }
-.photo-frame--copper { --frame-highlight: #e9a77a; --frame-base: #986047; --frame-shadow: #4e2d27; --frame-trim: #f0c19e; }
-.photo-frame--bone { --frame-highlight: #fff9e9; --frame-base: #d7cbb5; --frame-shadow: #a69b86; --frame-trim: #fffdf3; }
-.photo-frame--sage { --frame-highlight: #c6d2ac; --frame-base: #7d9376; --frame-shadow: #344c3d; --frame-trim: #e4e6c7; }
-.photo-frame--oxblood { --frame-highlight: #9c5554; --frame-base: #592e36; --frame-shadow: #27171d; --frame-trim: #c49182; }
-.photo-frame--driftwood { --frame-highlight: #d9c3a4; --frame-base: #917d69; --frame-shadow: #4c4239; --frame-trim: #ede0c8; }
-.photo-frame--graphite { --frame-highlight: #7c8587; --frame-base: #394246; --frame-shadow: #171e21; --frame-trim: #b0b9b7; }
-.photo-frame--mahogany { --frame-highlight: #b47d60; --frame-base: #683527; --frame-shadow: #311b19; --frame-trim: #d9a577; }
-.photo-frame--champagne { --frame-highlight: #f0e3c5; --frame-base: #b7a688; --frame-shadow: #79694f; --frame-trim: #fff4d7; }
-.photo-frame--slate { --frame-highlight: #a3b3b6; --frame-base: #52666c; --frame-shadow: #29383f; --frame-trim: #cfdcdb; }
-.photo-frame--terracotta { --frame-highlight: #e0ad8a; --frame-base: #a45f48; --frame-shadow: #673b31; --frame-trim: #efc5a2; }
-.photo-frame--aluminum { --frame-highlight: #f2f4f0; --frame-base: #a3abae; --frame-shadow: #626d70; --frame-trim: #ffffff; }
-.photo-frame--walnut, .photo-frame--mahogany, .photo-frame--driftwood { background: linear-gradient(var(--frame-angle), var(--frame-highlight), var(--frame-base) 24%, var(--frame-shadow) 62%, var(--frame-base) 88%); }
-.photo-frame--limestone, .photo-frame--bone, .photo-frame--champagne { background: linear-gradient(var(--frame-angle), var(--frame-highlight), var(--frame-base) 48%, var(--frame-shadow)); }
-.photo-frame--brass, .photo-frame--copper, .photo-frame--pewter, .photo-frame--aluminum { background: linear-gradient(var(--frame-angle), var(--frame-shadow), var(--frame-highlight) 19%, var(--frame-base) 42%, var(--frame-highlight) 65%, var(--frame-shadow)); }
-.photo-frame--sage, .photo-frame--oxblood, .photo-frame--terracotta, .photo-frame--slate { background: linear-gradient(var(--frame-angle), var(--frame-base), var(--frame-highlight) 37%, var(--frame-base) 76%, var(--frame-shadow)); }
-.photo-frame--graphite, .photo-frame--ebony { background: linear-gradient(var(--frame-angle), var(--frame-highlight), var(--frame-shadow) 39%, var(--frame-base) 75%, var(--frame-shadow)); }
-.photo-frame::before { content: none; }
-.photo-frame--trim-hairline::before, .photo-frame--trim-double::before, .photo-frame--trim-bead::before, .photo-frame--trim-inlay::before {
+.photo-frame::before, .photo-frame::after {
   content: "";
   position: absolute;
-  z-index: 2;
-  inset: 3px;
+  pointer-events: none;
+  z-index: -1;
+  inset: var(--lip);
+  background: var(--finish);
+  box-shadow: inset 0 2px 2px #fff4, inset 0 -3px 5px #0006;
+}
+.photo-frame::after {
+  inset: calc(var(--lip) + 3px);
   border: 1px solid var(--frame-trim);
-  border-radius: inherit;
+  background: none;
+  box-shadow: 0 1px 1px #0007, inset 0 1px 1px #0007;
+}
+.photo-frame--trim-hairline::after, .photo-frame--trim-none::after { content: none; }
+.photo-frame--trim-none { --lip: 1px; }
+.photo-frame--trim-bead::after { border: 3px double var(--frame-trim); }
+.photo-frame--trim-inlay::after { inset: calc(var(--lip) + 2px); }
+.photo-frame--corner-soft { --curve: calc(2.45 * var(--rim)); }
+.photo-frame--corner-leaf { --curve: calc(3 * var(--rim)) 1px; }
+.photo-frame--corner-arch { --curve: 50% 50% 4px 4px / calc(var(--rise) + var(--rim)) calc(var(--rise) + var(--rim)) 4px 4px; }
+.photo-frame, .photo-frame::before, .photo-frame::after { border-radius: var(--curve); }
+
+.photo-crest {
+  position: absolute;
+  top: calc(var(--rim) * .6);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 42%;
+  height: var(--rise);
+  color: var(--frame-trim);
+  filter: drop-shadow(0 1px 1px #0009);
+}
+/* Clipped mouldings use nested silhouettes so the fillets turn the corners. */
+.photo-frame--corner-cut {
+  --cut: calc(1.38 * var(--rim));
+  --far: calc(100% - var(--cut));
+  --outline: polygon(
+    var(--cut) 0, var(--far) 0, 100% var(--cut), 100% var(--far),
+    var(--far) 100%, var(--cut) 100%, 0 var(--far), 0 var(--cut)
+  );
+}
+.photo-frame--corner-step {
+  --a: calc(.48 * var(--rim));
+  --b: calc(.94 * var(--rim));
+  --far-a: calc(100% - var(--a));
+  --far-b: calc(100% - var(--b));
+  --outline: polygon(
+    var(--b) 0, var(--far-b) 0, var(--far-b) var(--a), var(--far-a) var(--a), var(--far-a) var(--b),
+    100% var(--b), 100% var(--far-b), var(--far-a) var(--far-b), var(--far-a) var(--far-a), var(--far-b) var(--far-a),
+    var(--far-b) 100%, var(--b) 100%, var(--b) var(--far-a), var(--a) var(--far-a), var(--a) var(--far-b),
+    0 var(--far-b), 0 var(--b), var(--a) var(--b), var(--a) var(--a), var(--b) var(--a)
+  );
+}
+.photo-frame--corner-cove {
+  --bite: calc(1.07 * var(--rim));
+  --mask: radial-gradient(circle at 0 0, transparent var(--bite), #000 calc(var(--bite) + 1px)) 0 0,
+    radial-gradient(circle at 100% 0, transparent var(--bite), #000 calc(var(--bite) + 1px)) 100% 0,
+    radial-gradient(circle at 0 100%, transparent var(--bite), #000 calc(var(--bite) + 1px)) 0 100%,
+    radial-gradient(circle at 100% 100%, transparent var(--bite), #000 calc(var(--bite) + 1px)) 100% 100%;
+}
+.photo-frame--corner-cove, .photo-frame--corner-cove::before {
+  mask: var(--mask);
+  mask-size: 51% 51%;
+  mask-repeat: no-repeat;
+}
+.photo-frame--corner-scallop {
+  --lobe: calc(1.24 * var(--rim));
+  --shell: radial-gradient(ellipse closest-side, #000 94%, transparent 100%);
+  --curve: calc(.61 * var(--rim));
+  mask: var(--shell) top / var(--lobe) var(--lobe) round no-repeat,
+    var(--shell) bottom / var(--lobe) var(--lobe) round no-repeat,
+    var(--shell) left / var(--lobe) var(--lobe) no-repeat round,
+    var(--shell) right / var(--lobe) var(--lobe) no-repeat round,
+    linear-gradient(#000 0 0) center / calc(100% - var(--rim)) calc(100% - var(--rim)) no-repeat;
+  --lip: calc(.46 * var(--rim));
+  background: var(--metal);
+  box-shadow: none;
+}
+.photo-frame--corner-scallop::before { border: 1px solid var(--frame-trim); }
+.photo-frame--corner-cut, .photo-frame--corner-step,
+.photo-frame--corner-cut::before, .photo-frame--corner-step::before {
+  clip-path: var(--outline);
+}
+.photo-frame:is(.photo-frame--corner-cut, .photo-frame--corner-step, .photo-frame--corner-cove)::after {
+  inset: calc(.76 * var(--rim));
+  border: 0;
+  background: var(--metal);
+  box-shadow: inset 0 0 0 2px #0006;
+}
+.photo-inlays {
+  --inlay: conic-gradient(from 45deg, var(--frame-trim), var(--frame-base) 25%, var(--frame-trim) 50%, var(--frame-base) 75%, var(--frame-trim));
+  --gem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 12' preserveAspectRatio='none'%3E%3Cpath d='M0 6 6 4 12 6 6 8ZM12 6 30 0 48 6 30 12ZM48 6 54 4 60 6 54 8Z'/%3E%3C/svg%3E");
+  position: absolute;
+  inset: calc(var(--rim) * .27);
+  background: var(--inlay);
+  mask: var(--gem) top, var(--gem) bottom;
+  mask-size: calc(var(--rim) * 3) calc(var(--rim) * .5);
+  mask-repeat: no-repeat;
   pointer-events: none;
 }
-.photo-frame--trim-double::before { inset: 4px; border-width: 2px; box-shadow: 0 0 0 2px #0008, inset 0 0 0 2px #0007; }
-.photo-frame--trim-bead::before { inset: 4px; border-width: 3px; border-style: double; }
-.photo-frame--trim-inlay::before { inset: 4px; border-width: 2px; box-shadow: 0 0 0 2px #0008, inset 0 0 0 3px var(--frame-trim); }
-.photo-art { position: relative; padding: var(--mat-width, 0); background: #171715; box-shadow: 0 0 0 1px #ffffff55, inset 0 0 9px #000b; }
-.photo-frame--mat-none .photo-art { padding: 2px; }
-.photo-frame--mat-ivory .photo-art { background: color-mix(in srgb, #ece5d5 88%, var(--frame-accent)); }
-.photo-frame--mat-linen .photo-art { background: color-mix(in srgb, #d8d0bf 84%, var(--frame-accent)); }
+.photo-art {
+  position: relative;
+  padding: var(--mat);
+  background: #141312;
+  box-shadow: 0 0 0 1px var(--shade), 0 0 0 2px var(--frame-trim), 0 0 3px 3px #0007, inset 0 0 9px #0008;
+}
+.photo-frame--mat-ivory .photo-art { background: color-mix(in srgb, #fff8e9 92%, var(--frame-accent)); }
+.photo-frame--mat-linen .photo-art { background: color-mix(in srgb, #e5dcca 89%, var(--frame-accent)); }
 .photo-frame--mat-slate .photo-art { background: color-mix(in srgb, #a5aaa8 78%, var(--frame-accent)); }
-.photo-frame--mat-charcoal .photo-art { background: color-mix(in srgb, #353938 85%, var(--frame-accent)); }
-.photo-frame:not(.photo-frame--mat-none) .photo-art::after { content: ""; position: absolute; inset: var(--mat-width); pointer-events: none; box-shadow: inset 0 0 8px #0009, 0 0 0 1px #0004; }
+.photo-frame--mat-charcoal .photo-art { background: color-mix(in srgb, #272729 72%, var(--frame-accent)); }
+.photo-frame:not(.photo-frame--mat-none) .photo-art::after { content: ""; position: absolute; inset: var(--mat); pointer-events: none; box-shadow: inset 0 0 6px #0006, 0 0 0 1px #0004; }
 .photo-image, .photo-video-frame { box-shadow: none; }
-.photo-frame-corner { display: none; position: absolute; z-index: 3; width: 18px; height: 18px; color: var(--frame-trim); border: 2px solid currentColor; pointer-events: none; }
-.photo-frame--trim-inlay .photo-frame-corner { display: block; }
-.photo-frame--corner-cut .photo-frame-corner { transform: rotate(45deg) scale(.72); }
-.photo-frame--corner-soft .photo-frame-corner { border-radius: 50%; }
-.photo-frame-corner--tl { top: 3px; left: 3px; border-right: 0; border-bottom: 0; }
-.photo-frame-corner--tr { top: 3px; right: 3px; border-left: 0; border-bottom: 0; }
-.photo-frame-corner--bl { bottom: 3px; left: 3px; border-right: 0; border-top: 0; }
-.photo-frame-corner--br { bottom: 3px; right: 3px; border-left: 0; border-top: 0; }
-@media (max-width: 520px) { .photo-frame { padding: clamp(5px, var(--frame-width), 23px); } .photo-art { padding: min(var(--mat-width), 32px); } .photo-frame:not(.photo-frame--mat-none) .photo-art::after { inset: min(var(--mat-width), 32px); } }

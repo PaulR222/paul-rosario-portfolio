@@ -17,7 +17,7 @@ const checkedImages = new Set();
 const frameStyles = new Set(["ebony", "brass", "pewter", "walnut", "limestone", "copper", "bone", "sage", "oxblood", "driftwood", "graphite", "mahogany", "champagne", "slate", "terracotta", "aluminum"]);
 const frameMats = new Set(["none", "ivory", "slate", "linen", "charcoal"]);
 const frameTrims = new Set(["none", "hairline", "double", "bead", "inlay"]);
-const frameCorners = new Set(["square", "soft", "cut"]);
+const frameCorners = new Set(["square", "soft", "cut", "step", "arch", "cove", "leaf", "scallop"]);
 
 async function validateLocalImage(file, label) {
   if (checkedImages.has(file)) return;
