@@ -1,4 +1,4 @@
-import {readGolfer} from './characters.mjs?v=roster-1';
+import {readGolfer} from './characters.mjs?v=swing-1';
 import {courses,selectedCourse} from './front-nine.mjs';
 
 export async function request(body,query=''){

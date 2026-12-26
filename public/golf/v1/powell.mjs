@@ -1,10 +1,10 @@
 /**
  * The Landing Spot   ·   No. 02
- * Static portrait of Dwight Powell, Dallas. Metres, +Y up, +Z forward.
- * makePowell({uniform:'white'|'blue'}) returns an independent Three.js group.
+ * Dwight Powell, Dallas. Metres, +Y up, +Z forward.
+ * The menu portrait and the playable golfer share the same sculpt and uniforms.
  */
 import * as T from './vendor/three.module.min.js';
-import {clubParts,makeClubHead,fitShaft} from './club-models.mjs?v=clubs-2';
+import {makeSwingRig} from './swing-rig.mjs?v=swing-1';
 const {PI,sin,cos,abs,sqrt,max,min,pow,exp}=Math, TAU=2*PI;
 const V=(...s)=>new T.Vector3(...s),Q=()=>new T.Quaternion(),E=(...a)=>new T.Euler(...a);
 const v=a=>a.isVector3?a.clone():V(...a);
@@ -819,19 +819,19 @@ function handle(p){
     }
   });
 }
-export function makePowell({uniform='white'}={}){
-  const root=new T.Group();root.name='Dwight Powell';
-  const blue=uniform==='blue';
-  const kit=blue?{main:'royal',shadow:'blueLo',high:'blueMid',stripe:'navy',trim:'sky',letter:'white',number:'snow',line:'ice',piping:'white'}:
+function uniformKit(blue){
+  return blue?{main:'royal',shadow:'blueLo',high:'blueMid',stripe:'navy',trim:'sky',letter:'white',number:'snow',line:'ice',piping:'white'}:
     {main:'white',shadow:'crystal',high:'snow',stripe:'navy',trim:'royal',letter:'navy',number:'royal',line:'ice',piping:'royal'};
-  function piece(name,fn,mat=std,k=0,position=[0,0,0],rotation=null){
-    const b=new Part(root,name,mat);
-    b.local([0,0,0],null,[.001,.001,.001],()=>b.local(position,rotation,null,()=>fn(b)));
-    soften(b,k);
-    return b.done();
-  }
+}
+function piece(parent,name,fn,mat=std,k=0,position=[0,0,0],rotation=null,side=1){
+  const b=new Part(parent,name,mat);
+  b.local([0,0,0],null,[side*.001,.001,.001],()=>b.local(position,rotation,null,()=>fn(b)));
+  soften(b,k);
+  return b.done();
+}
+function sculptHead(parent,eyeY,eyeZ){
   function portrait(name,fn,mat=skinMat,k=.68){
-    return piece(name,fn,mat,k,[0,1895,8],[-.022,.055,-.016]);
+    piece(parent,name,fn,mat,k,[0,eyeY,eyeZ],[-.022,.055,-.016]);
   }
   portrait('Face',faceBase,skinMat,.61);
   portrait('Nose',nose,skinMat,.77);
@@ -840,66 +840,173 @@ export function makePowell({uniform='white'}={}){
   portrait('Smile',grin,skinMat,.8);
   portrait('Goatee',beard,hairMat,.64);
   portrait('Hair',curls,hairMat,.68);
-  piece('Neck',neck,skinMat,.67);
-  piece('Jersey',p=>jersey(p,kit),std,.44);
-  piece('Dallas 7',p=>nameplate(p,kit,false),std);
-  piece('Powell 7',p=>nameplate(p,kit,true),std,0,[0,0,0],[0,PI,0]);
-  piece('Chest patches',p=>insignia(p,kit),std);
-  piece('Arm.R',p=>playerArm(p,true),skinMat,.69);
-  piece('Arm.L',p=>playerArm(p,false),skinMat,.69);
-  piece('Hand.R',ballHand,skinMat,.72);
-  piece('Basketball',leatherBall,synthetic,.48);
-  piece('Waistband',p=>waistband(p,kit),std,.52);
+}
+function dressChest(parent,kit,y){
+  piece(parent,'Neck',neck,skinMat,.67,[0,y,0]);
+  const shirt=piece(parent,'Jersey',p=>jersey(p,kit),std,.44,[0,y,0]);
+  piece(parent,'Dallas 7',p=>nameplate(p,kit,false),std,0,[0,y,0]);
+  piece(parent,'Powell 7',p=>nameplate(p,kit,true),std,0,[0,y,0],[0,PI,0]);
+  piece(parent,'Chest patches',p=>insignia(p,kit),std,0,[0,y,0]);
+  return shirt;
+}
+export function makePowell({uniform='white'}={}){
+  const root=new T.Group();root.name='Dwight Powell';
+  const kit=uniformKit(uniform==='blue');
+  sculptHead(root,1895,8);
+  dressChest(root,kit,0);
+  piece(root,'Arm.R',p=>playerArm(p,true),skinMat,.69);
+  piece(root,'Arm.L',p=>playerArm(p,false),skinMat,.69);
+  piece(root,'Hand.R',ballHand,skinMat,.72);
+  piece(root,'Basketball',leatherBall,synthetic,.48);
+  piece(root,'Waistband',p=>waistband(p,kit),std,.52);
   for(const s of S){
     const side=s<0?'.R':'.L';
     function mirror(name,fn,m=std,smooth=.58,origin=[0,0,0],angles=[0,0,0]){
-      piece(name+side,p=>p.local([0,0,0],null,[s,1,1],()=>p.local(origin,angles,null,()=>fn(p,kit,s))),m,smooth);
+      piece(root,name+side,p=>p.local([0,0,0],null,[s,1,1],()=>p.local(origin,angles,null,()=>fn(p,kit,s))),m,smooth);
     }
     mirror('Shorts',shorts,std,.44);
     mirror('Leg',leg,skinMat,.69);
     mirror('Sock',socks);
     mirror('Golf shoes',courtShoe,synthetic,.33,[215,0,s>0?5:-25],[0,s>0?.236:.306,0]);
   }
-  piece('Glove.L',glove,synthetic,.68);
-  piece('Driver · crown',driverHead,synthetic,.63);
-  piece('Driver · titanium',shaftAndFace,brushed,.31);
-  piece('Driver · grip',handle,synthetic,.3);
+  piece(root,'Glove.L',glove,synthetic,.68);
+  piece(root,'Driver · crown',driverHead,synthetic,.63);
+  piece(root,'Driver · titanium',shaftAndFace,brushed,.31);
+  piece(root,'Driver · grip',handle,synthetic,.3);
   return root;
 }
 
-// The Dallas model stays in its fixed pose. Swap only the selected equipment
-// below the glove. Keep the original blue grip and the custom star driver.
-export function makeGolfer(metresPerUnit,id){
-  const root=makePowell({uniform:id==='powell-blue'?'blue':'white'});
-  root.scale.setScalar(1/metresPerUnit);
-  const driver=['Driver · crown','Driver · titanium'].map(name=>root.getObjectByName(name));
-  const cache=new Map();
-  const cap=endcap.clone().multiplyScalar(.001);
-  const up=endcap.clone().sub(ferrule).normalize();
-  let parts,current;
-  function equip(club){
-    if(current?.name===club.label)return;
-    if(current)current.visible=false;
-    for(const part of driver)part.visible=club.label==='DR';
-    current=null;
-    if(club.label==='DR')return;
-    if(!cache.has(club.label)){
-      parts??=clubParts();
-      const head=makeClubHead(club,'swing',parts);
-      const socket=head.userData.socket,scale=1.6;
-      head.rotation.y=-.55;
-      head.scale.setScalar(scale);
-      const ground=-new T.Box3().setFromObject(head,true).min.y;
-      const offset=socket.position.clone().multiplyScalar(scale).applyQuaternion(head.quaternion);
-      const length=(cap.y-ground-offset.y)/up.y;
-      head.position.copy(cap).addScaledVector(up,-length).sub(offset);
-      socket.quaternion.setFromUnitVectors(Y,up.clone().applyQuaternion(head.quaternion.clone().invert()));
-      fitShaft(head,club,parts,length/scale);
-      root.add(head);
-      cache.set(club.label,head);
-    }
-    current=cache.get(club.label);
-    current.visible=true;
+// The on-course meshes are built around pivots, in millimetres. Each limb
+// extends down its local Y axis. The portrait keeps its separate one-hand pose.
+function upperArm(p){
+  p.loft([[-360,12,14,'skin'],[-345,44,48,'skin'],[-314,60,61,'skin'],
+    [-276,62,64,'skin',0,-7],[-230,71,77,'skin',0,-5],[-184,80,86,'skin',0,3],
+    [-145,82,89,'skin',1,4],[-108,82,90,'skin',3,1],[-70,90,96,'skin',4,-2],
+    [-25,98,104,'skin',0,-2],[11,96,101,'skin',-3,-4],[47,81,88,'skin',-9,-6],
+    [78,54,64,'skin',-16,-7],[92,21,27,'skin',-23,-7]],18,.97);
+}
+function lowerArm(p,gloved){
+  p.loft([[-349,28,26,'skin'],[-328,42,39,'skin'],[-292,42,39,'skin'],
+    [-235,46,43,'skin',0,2],[-171,54,53,'skin',0,5],[-115,65,63,'skin',0,6],
+    [-78,69,68,'skin',0,4],[-46,67,66,'skin',0,1],[-13,62,61,'skin',0,-2],
+    [14,58,57,'skin',0,-3],[35,45,41,'skin'],[52,21,19,'skin']],18,.94);
+  if(gloved)p.loft([[-340,45,43,'navy'],[-330,49,47,'white'],[-308,50,47,'royal'],
+    [-300,50,47,'navy'],[-295,50,47,'white'],[-282,49,46,'ice'],[-279,44,42,'white']],16,.94);
+}
+function gripHand(p,gloved){
+  const main=gloved?'white':'skin',low=gloved?'crystal':'skinWarm',light=gloved?'snow':'skinLit';
+  p.ell([37,1,-10],[41,55,52],main,14,8,true);
+  p.ell([29,4,-33],[47,48,27],low,12,8,true);
+  for(let i=0;i<4;i++){
+    const h=36-24*i,r=[14,14.5,14,12.5][i];
+    const path=[[53,h,6],[46,h+1,31],[25,h+2,46],[1,h+2,46],[-21,h+1,35],[-30,h,15],[-26,h,5]];
+    p.tube(path,[r*1.35,r*1.22,r*1.12,r,r,.91*r,r*.72],[main,main,light,main,main,low],9);
+    p.ell(path.at(-1),[r*.8,r*.8,r*.77],low,8,5);
+    p.ell([44,h,31],[17,14,16],main,8,5,true);
   }
-  return {root,stationary:true,equip};
+  p.tube([[54,24,-17],[35,35,-43],[9,33,-51],[-16,20,-45],[-34,0,-26],[-41,-14,-9]],
+    [24,23,20,18,17,13],main,10);
+  p.ell([-41,-14,-9],[14,14,14],light,9,5,true);
+  if(gloved)p.local([73,5,-8],[0,1.79,0],null,()=>{
+    p.badge([[-26,-19],[20,-21],[28,0],[20,22],[-26,22]],5,11,'navy','ice');
+    p.disc(0,1,7,18,4,'royal',14);
+    star(p,0,1,9,14,'snow');
+  });
+}
+function thighMuscle(p){
+  p.loft([[-524,25,29,'skin'],[-504,55,58,'skin'],[-477,75,79,'skin',0,3],
+    [-448,80,86,'skin',0,5],[-415,84,86,'skin',0,2],[-368,85,88,'skin'],
+    [-311,78,84,'skin'],[-266,62,61,'skin'],[-239,27,29,'skin']],18,.94);
+}
+function calf(p){
+  p.loft([[-303,48,52,'skin',0,-8],[-243,59,65,'skin',0,-13],[-184,76,86,'skin',0,-19],
+    [-135,80,86,'skin',0,-15],[-80,76,78,'skin',0,-5],[-43,73,78,'skin',0,4],
+    [-8,79,85,'skin',0,6],[21,76,79,'skin',0,5],[44,63,66,'skin',0,1],[66,31,33,'skin']],18,.94);
+  p.local([-200,-543,1],null,null,()=>socks(p));
+}
+// Find the supporting point of the rear shoe as it rolls from studs
+// to the curved toe. Only the bottom edge can contact the ground.
+function soleSupport(foot){
+  const pos=foot.children[0].geometry.attributes.position,points=[];
+  for(let i=0;i<pos.count;i++){
+    if(pos.getY(i)<-.083&&pos.getZ(i)>.15)points.push(V().fromBufferAttribute(pos,i));
+  }
+  return rotation=>{
+    const up=Y.clone().applyQuaternion(rotation.clone().invert());
+    let low=0;
+    for(const p of points)low=min(low,p.dot(up));
+    return -low;
+  };
+}
+function clubGrip(p){
+  p.loft([[-149,12,12,'royal'],[-144,17,17,'ice'],[-136,17,17,'graphite'],[-128,17,17,'navy'],
+    [-59,18,18,'royal'],[-47,18,18,'navy'],[105,20,20,'sky'],[117,21,21,'navy'],
+    [128,21,21,'white'],[133,21,21,'navy'],[137,18,18,'navy']],14);
+  for(let j=0;j<8;j++)p.tube(range(13,i=>[18*cos(i*PI/6),-124+27*j+16*i/12,18*sin(i*PI/6)]),1.6,'graphite',5);
+}
+function clubShaft(p){
+  p.loft([[-1000,6,6,'graphite'],[-964,6,6,'royal'],[-949,6,6,'silver'],[-885,7,7,'sky'],
+    [-871,7,7,'steel'],[-277,9,9,'navy'],[-251,9,9,'royal'],[-233,10,10,'white'],
+    [-225,10,10,'graphite'],[0,10,10,'navy']],12);
+}
+
+// Weight the cloth between the two joints so the shirt tucks in and the
+// centre seam stays closed as the hips turn independently of the shoulders.
+function bindCloth(group,hips,joint,weight){
+  const surface=group.children[0],geometry=surface.geometry;
+  const position=geometry.attributes.position;
+  const indices=new Uint16Array(4*position.count),weights=new Float32Array(4*position.count);
+  for(let i=0;i<position.count;i++){
+    const w=weight(position.getX(i),position.getY(i));
+    indices[4*i+1]=1;
+    weights[4*i]=1-w;weights[4*i+1]=w;
+  }
+  geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));
+  geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+  const mesh=new T.SkinnedMesh(geometry,surface.material);
+  mesh.name=surface.name;mesh.receiveShadow=true;
+  group.remove(surface);group.add(mesh);
+  mesh.bind(new T.Skeleton([hips,joint]));
+}
+
+export function makeGolfer(metresPerUnit=1,id='powell'){
+  const kit=uniformKit(id==='powell-blue');
+  const model=new T.Group();model.name='Dwight Powell';
+  function bone(parent,name){
+    const b=new T.Bone();b.name=name;parent.add(b);return b;
+  }
+  const hips=bone(model,'Pelvis'),chest=bone(hips,'Chest'),head=bone(chest,'Head');
+  chest.position.y=.041;
+  const shirt=dressChest(chest,kit,-1041);
+  sculptHead(head,164,22);
+  piece(hips,'Waistband',p=>waistband(p,kit),std,.52,[0,-1000,0]);
+  const limbs=S.map(s=>{
+    const suffix=s<0?'.R':'.L',gloved=s>0;
+    const upper=piece(chest,'Arm'+suffix,upperArm,skinMat,.72,[0,0,0],null,s);
+    const fore=piece(upper,'Forearm'+suffix,p=>lowerArm(p,gloved),skinMat,.71);
+    const hand=piece(fore,gloved?'Glove.L':'Hand.R',p=>gripHand(p,gloved),
+      gloved?synthetic:skinMat,.67,[0,0,0],null,s);
+    const thigh=bone(hips,'Thigh'+suffix);
+    thigh.position.set(s*.117,-.014,0);
+    piece(thigh,'Quadriceps'+suffix,thighMuscle,skinMat,.74);
+    const cloth=piece(hips,'Shorts'+suffix,p=>shorts(p,kit,s),std,.44,[0,-1000,0],null,s);
+    const shin=piece(thigh,'Shin'+suffix,calf,skinMat,.68,[0,0,0],null,s);
+    const foot=piece(shin,'Shoe'+suffix,courtShoe,synthetic,.33,[0,-118,0],null,s);
+    return {s,upper,fore,hand,thigh,shin,foot,cloth,supportHeight:s<0?soleSupport(foot):null};
+  });
+  model.updateMatrixWorld(true);
+  bindCloth(shirt,hips,chest,(_,y)=>smooth((y-.008)/.153));
+  for(const {cloth,thigh} of limbs){
+    bindCloth(cloth,hips,thigh,(x,y)=>smooth((-.052-y)/.195)*smooth((abs(x)-.059-y*.40)/.083));
+  }
+  const grip=piece(model,'Grip',clubGrip,synthetic,.34);
+  const shaft=piece(grip,'Shaft',clubShaft,brushed,.43);
+  // Retain the taller stance and fold the club behind the shoulders at
+  // full power. Both uniforms use the game's normal shot and putt timing.
+  return makeSwingRig(metresPerUnit,{model,hips,chest,head,limbs,grip,shaft},{
+    hipHeight:.952,thighLength:.452,shinLength:.425,ankleHeight:.118,toeDepth:.209,
+    neckPivot:[0,.690,-.014],shoulderX:.222,shoulderY:.510,armLength:.383,foreLength:.365,
+    headTilt:.241,stanceExtra:.048,handRise:.257,handDepth:.205,wristSet:1.28,
+    extension:.071,addressLean:.11,
+  });
 }

@@ -1,7 +1,7 @@
-import {readGolfer,golferFile,setupGolferPicker} from './characters.mjs?v=roster-1';
+import {readGolfer,golferFile,setupGolferPicker} from './characters.mjs?v=swing-1';
 import {courses,selectedCourse,readRound,startsRound} from './front-nine.mjs';
 
-import {loadRound,ranked,pauseRound,playUrl,preferences} from './ranked.mjs?v=kuroshio-4';
+import {loadRound,ranked,pauseRound,playUrl,preferences} from './ranked.mjs?v=swing-1';
 
 document.getElementById('golf-start').hidden=true;
 const options=new URLSearchParams(location.search);
@@ -54,7 +54,7 @@ if(startsRound(options)){
     }
   });
   document.getElementById('courses').hidden=false;
-  const {lobby}=await import('./lobby.mjs?v=kuroshio-4');
+  const {lobby}=await import('./lobby.mjs?v=swing-1');
   await lobby(options);
 }
 
@@ -103,7 +103,7 @@ async function startRound(){
   const slow=setTimeout(()=>{
     if(!loading.hidden)document.getElementById('load-status').textContent='Still preparing the course…';
   },12000);
-  const game='./game.mjs?v=kuroshio-4';
+  const game='./game.mjs?v=swing-1';
   const modules=[game,golferFile(readGolfer(options)),'./vendor/three.module.min.js','./vendor/three.core.min.js'];
   if(!ranked&&options.get('physics')!=='classic')modules.push('./vendor/rapier-0.19.3.mjs');
   for(const file of modules){

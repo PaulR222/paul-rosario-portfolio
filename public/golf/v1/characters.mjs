@@ -10,8 +10,8 @@ export function readGolfer(options){
 }
 
 export function golferFile(id){
-  if(id==='samurai')return './samurai.mjs?v=roster-1';
-  if(id==='powell'||id==='powell-blue')return './powell.mjs?v=roster-1';
+  if(id==='samurai')return './samurai.mjs?v=swing-1';
+  if(id==='powell'||id==='powell-blue')return './powell.mjs?v=swing-1';
   return './golfer.mjs?v=clubs-2';
 }
 

@@ -5,17 +5,16 @@
  * Parts are batched at build time. Motion only updates joint transforms.
  */
 import * as T from './vendor/three.module.min.js';
-import {clubParts,makeClubHead} from './club-models.mjs?v=clubs-2';
+import {makeSwingRig} from './swing-rig.mjs?v=swing-1';
 
 const {PI,sin,cos,abs,sqrt,max,min,pow}=Math, TAU=PI*2;
 const V=(...v)=>new T.Vector3(...v),Q=()=>new T.Quaternion(),E=(...a)=>new T.Euler(...a);
 const v=a=>a.isVector3?a.clone():V(...a);
-const X=V(1,0,0),Y=V(0,1,0),Z=V(0,0,1);
+const X=V(1,0,0),Y=V(0,1,0);
 const sat=a=>max(0,min(a,1)),mix=(x,y,t)=>x+(y-x)*t,smooth=t=>(t=sat(t),t*t*(3-2*t));
-const clamp=(t,a,b)=>min(b,max(a,t));
 const range=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
 const signedPow=(x,k)=>Math.sign(x)*pow(abs(x),k);
-const S=[-1,1], size=1.83/1.35;
+const S=[-1,1];
 const pal={
  void:0x0c101b, ink:0x141b2d, coal:0x202838, navy:0x253448, lacquer:0x31435a,
  blue:0x435b74,steel:0x62788b,edge:0x94a7af,linen:0xeee3c8,white:0xfff6de,
@@ -598,11 +597,6 @@ function footwear(p){
   }
 }
 std.color.multiplyScalar(1.15);
-const lengths={DR:45.5,'3W':43.25,'5W':42.5,'7W':42,'9W':41.5,'3H':40.5,'4H':40,'5H':39.5,
- '1I':40,'2I':39.5,'3I':39,'4I':38.5,'5I':38,'6I':37.5,'7I':37,'8I':36.5,'9I':36,PW:35.75,GW:35.5,SW:35.25,LW:35,PT:34};
-const headScale=1.6;
-const turn=Q().setFromAxisAngle(Y,-PI/2);
-const group=(p,name)=>{const g=new T.Group();g.name=name;p.add(g);return g};
 function part(p,name,fn,mirror=1,mat=std){
   const b=new Part(p,name,mat);
   b.local([0,0,0],null,[mirror,1,1],()=>fn(b));
@@ -620,78 +614,8 @@ function rod(p){
   p.loft([[-1,.006,.006,'silver'],[-.928,.0065,.0065,'gold'],[-.91,.0065,.0065,'ink'],[-.81,.007,.007,'bronze'],
     [-.8,.007,.007,'silver'],[-.275,.009,.009,'ink'],[-.24,.010,.010,'red'],[-.225,.01,.01,'navy'],[0,.010,.010,'navy']],10);
 }
-// Rotation and two-bone helpers work in unscaled character space. The
-// elbow/knee pole is projected into the plane normal to the endpoint ray.
-const axis=(v,a)=>Q().setFromAxisAngle(v,a);
-const spin=(x,y,z,order='ZXY')=>Q().setFromEuler(E(x,y,z,order));
-const world=(pt,o,q)=>v(pt).applyQuaternion(q).add(o);
-const inv=q=>q.clone().invert();
-function setWorld(child,p,q,po,pq,scaleY=1){
-  const undo=inv(pq);
-  child.position.copy(p).sub(po).applyQuaternion(undo);
-  child.quaternion.copy(undo).multiply(q).normalize();
-  child.scale.y=scaleY;
-}
-function twoBone(p,a,pole,l1,l2,bend=.012){
-  const line=a.clone().sub(p),d=max(.0001,line.length());
-  line.divideScalar(d);
-  const along=clamp((l1*l1-l2*l2+d*d)/(2*d),.15*d,.85*d);
-  const side=pole.clone().addScaledVector(line,-pole.dot(line)).normalize();
-  const height=sqrt(max(0,l1*l1-along*along));
-  return p.clone().addScaledVector(line,along).addScaledVector(side,max(bend,height));
-}
-function limbFrame(start,end,forward){
-  const y=start.clone().sub(end).normalize();
-  let x=y.clone().cross(forward);
-  if(x.lengthSq()<.0001)x=y.clone().cross(X);
-  x.normalize(); const z=x.clone().cross(y).normalize();
-  return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));
-}
-function spline(pts,u){
-  let m=pts.length-1,a=min(m-1,Math.floor(u*m)),f=u*m-a,g=f*f,h=g*f;
-  return V(...pts[a].map((x,i)=>{
-    let b=pts[a+1][i],q=pts[min(a+2,m)][i],p=pts[max(a-1,0)][i];
-    return (2*g*f-3*g+1)*x+(h-2*g+f)*(b-p)*.5+(-2*h+3*g)*b+(h-g)*(q-x)*.5;
-  }));
-}
-// Fit the club's real striking surface to the displayed ball. The cast
-// head includes a crown, bevels and an angled face. Its bounding box alone
-// can leave a visible gap. Solve once per casting at the game's ball size.
-function fitHead(head,radius){
-  head.updateWorldMatrix(true,true);
-  const undo=head.matrixWorld.clone().invert();
-  const center=V(),closest=V(),tris=[];
-  let low=Infinity,front=0;
-  head.traverseVisible(o=>{
-    if(!o.isMesh)return;
-    const local=undo.clone().multiply(o.matrixWorld);
-    const {index,attributes}=o.geometry,po=attributes.position,pts=[];
-    for(let i=0;i<po.count;i++){
-      const p=V().fromBufferAttribute(po,i).applyMatrix4(local).multiplyScalar(headScale);
-      low=min(low,p.y);front=max(front,-p.z);pts.push(p);
-    }
-    const pt=i=>pts[index?index.getX(i):i];
-    for(let j=0;j<(index?index.count:po.count);j+=3){
-      const a=pt(j),b=pt(j+1),c=pt(j+2);
-      if(min(a.x,b.x,c.x)>radius||max(a.x,b.x,c.x)<-radius||min(a.z,b.z,c.z)>0)continue;
-      const tri=new T.Triangle(a,b,c);
-      if(tri.getArea()>1e-11)tris.push(tri);
-    }
-  });
-  center.y=radius+low;
-  let a=front,b=front+radius+.002;
-  for(let i=0;i<16;i++){
-    const m=(a+b)*.5;center.z=-m;
-    if(tris.some(t=>t.closestPointToPoint(center,closest).distanceToSquared(center)<radius*radius))a=m;
-    else b=m;
-  }
-  return {height:-low,face:b-radius};
-}
 export function makeGolfer(metresPerUnit=1){
-  const root=new T.Group();root.name='Samurai golfer';
-  root.scale.setScalar(size/metresPerUnit);
-  const actor=group(root,'Alignment');actor.rotation.y=PI/2;actor.scale.setScalar(1/size);
-  const model=group(actor,'Samurai');
+  const model=new T.Group();model.name='Samurai';
   const hips=part(model,'Pelvis',obi);
   const chest=part(hips,'Chest',cuirass);
   const head=part(chest,'Head',helmet);
@@ -714,161 +638,10 @@ export function makeGolfer(metresPerUnit=1){
   });
   const grip=part(model,'Grip',handle);
   const shaft=part(grip,'Shaft',rod);
-  const casting=group(model,'Club head');casting.scale.setScalar(headScale);
-  const heads=new Map(),contacts=new Map(),parts=clubParts(),positions=new Map();
-  // The game uses the same stance for the terrain height and the shadow.
-  function stance(club){
-    if(!positions.has(club.label)){
-      const span=(lengths[club.label]??37)*.0254-.143;
-      const putt=club.label==='PT',reach=clamp((span-.72)/.29,0,1);
-      const bx=putt?.093:.12+.085*reach,bz=putt?.741:.823+.312*reach;
-      positions.set(club.label,{span,putt,reach,bx,bz,lateral:bz/size,behind:bx/size});
-    }
-    return positions.get(club.label);
-  }
-  let previousSweep,previousBall,previousRadius,previousClub,previousShow;
-  let current,heel,dy,dz,span,shaftLength,reach,putt,guideData={};
-  function equip(club,radius){
-    if(current===club.label&&contacts.get(current)?.radius===radius)return;
-    if(current)heads.get(current).visible=false;
-    current=club.label;
-    if(!heads.has(current)){
-      const clubMesh=makeClubHead(club,'swing',parts);
-      clubMesh.name='Head · '+club.label;
-      clubMesh.traverse(o=>{if(o.isMesh){o.receiveShadow=true}});
-      heads.set(current,clubMesh);casting.add(clubMesh);
-    }
-    heads.get(current).visible=true;
-    ({span,putt,reach}=stance(club));
-    // Use the live bag’s socket, including its fore-aft offset on woods and the putter.
-    heel=heads.get(current).userData.socket.position.clone().multiplyScalar(headScale).applyQuaternion(turn);
-    if(contacts.get(current)?.radius!==radius){
-      contacts.set(current,{...fitHead(heads.get(current),radius),radius});
-    }
-    const contact=contacts.get(current);
-    dy=contact.height;dz=contact.face;
-    shaftLength=span-.012;shaft.scale.y=shaftLength;
-  }
-  function pose({x=0,y=0,z=0,direction=0,ballHeight,ballRadius,sweep=0,club,showcase=false}){
-    root.position.set(x,y,z);root.rotation.y=-direction-PI/2;
-    if(previousSweep===sweep&&previousBall===ballHeight&&previousRadius===ballRadius&&previousClub===club.label&&previousShow===showcase)return;
-    previousSweep=sweep;previousBall=ballHeight;previousRadius=ballRadius;previousClub=club.label;previousShow=showcase;
-    equip(club,ballRadius*size);
-    // The support plane and contact point use the very same scale as game.mjs.
-    const radius=ballRadius*size,ground=(ballHeight-ballRadius)*size;
-    // The host begins at a small negative sweep even at zero power.
-    // Leave a short waggle there and keep the exact contact pose at zero.
-    const low=putt?.085:.15;
-    if(sweep<0){
-      const top=putt?.495:1.76;
-      sweep=-sweep<=low?sweep*.282:-(low*.282+(top-low*.282)*sat((-sweep-low)/(top-low)));
-    }
-    const u=showcase?0:sat(abs(sweep)/(putt?(sweep<0?.495:.67):(sweep<0?1.76:1.88)));
-    const sign=sweep<0?-1:1,back=sign<0,amount=sign*u;
-    const push=back?0:smooth((u-.12)/.88)*(putt?.064:1),coil=back?smooth(u)*(putt?.01:1):0;
-    const {bx,bz,lateral,behind}=stance(club);
-    actor.position.set(-lateral,0,behind);
-    const ankleWidth=showcase?.248:putt?.192:.216+.044*reach;
-    let pelvis,torso,helmet,hipYaw,bend;
-    if(showcase){
-      pelvis=V(.025,.827,-.031);hipYaw=-.105;
-      torso=spin(.008,-.185,-.038);helmet=spin(.055,-.07,-.058);
-    }else{
-      hipYaw=putt?amount*.016:-.565*coil+1.12*push;
-      bend=putt?.512:mix(.445,.356,reach)-.05*coil-.292*push;
-      pelvis=V(putt?0:-.047*coil+.103*push,.818-.031*(1-reach)-.009*coil+.031*push,-.118+.061*push-.010*coil);
-      const yaw=putt?.168*amount:back?-1.28*(u+.14*sin(PI*u)):1.825*(u+.16*sin(PI*u));
-      torso=spin(bend,yaw,putt?amount*.067:back?-.032*coil:.048*push);
-      helmet=spin((putt?.564:.491)+.018*coil-.445*push,-.032-.061*coil+1.449*push,putt?0:.035*amount);
-    }
-    const hipQ=spin(.012,hipYaw,showcase?.033:.032*amount);
-    hips.position.copy(pelvis);hips.quaternion.copy(hipQ);
-    const origin=world([0,.041,0],pelvis,hipQ);
-    setWorld(chest,origin,torso,pelvis,hipQ);
-    const neck=world([0,.682,.022],origin,torso);
-    setWorld(head,neck,helmet,origin,torso);
+  function moveCloth(u,sign,putt,showcase){
     const flutter=putt?u*.085:u;
     long.rotation.set(.034+flutter*.18,(showcase?0:.747*(1-smooth(flutter)))+sign*flutter*.38,.01+flutter*.12);
     short.rotation.set(-.046,-.086+(showcase?0:.712*(1-smooth(flutter)))+sign*flutter*.44,-.018+flutter*.24);
-    for(const {s,thigh,plates,shin,foot} of limbs){
-      const hip=world([s*.117,-.014,0],pelvis,hipQ);
-      const lift=!putt&&s<0?push:0;
-      const footQ=spin(.70*lift,.77*lift+s*(showcase?.235:.142)+(s>0?.124:.0),-.12*lift,'YXZ');
-      const support=V(s*ankleWidth,0,showcase?s*.044:0);
-      const toe=V(0,-.087,.187);
-      const ankle=support.add(V(0,.088,0)).add(toe).sub(toe.applyQuaternion(footQ));
-      // Keep the outside edge of the spiked toe planted during the pivot.
-      ankle.y-=.003*lift;
-      const knee=twoBone(hip,ankle,V(s*.26+.45*hipYaw,.05,1),.394,.355,.05);
-      const q1=limbFrame(hip,knee,V(.35*hipYaw+s*.16,0,1));
-      const q2=limbFrame(knee,ankle,V(.36*hipYaw+s*.13,0,1));
-      const r1=hip.distanceTo(knee)/.394,r2=knee.distanceTo(ankle)/.355;
-      setWorld(thigh,hip,q1,pelvis,hipQ);thigh.children[0].scale.y=r1;
-      shin.position.set(0,-.394*r1,0);shin.quaternion.copy(inv(q1)).multiply(q2);shin.children[0].scale.y=r2;
-      foot.position.set(0,-.355*r2,0);foot.quaternion.copy(inv(q2)).multiply(footQ);
-      setWorld(plates,hip.clone().add(V(0,.029,0)),hipQ.clone().slerp(q1,.73),pelvis,hipQ);
-    }
-
-    // The head is square to the target at address. A full swing arcs in
-    // a tilted plane with wrist hinge. The putter rocks on a short pendulum.
-    const start=V(bx-radius-dz,ground+dy,bz).add(heel);
-    const tilt=putt?.368:mix(.506,.724,reach);
-    const gripX=putt?.033:.041;
-    const sideOffset=gripX-start.x;
-    const rise=sqrt(max(.001,span*span-sideOffset*sideOffset));
-    const idle=V(gripX,start.y+rise*cos(tilt),start.z-rise*sin(tilt));
-    let held,axisUp,headQ;
-    const up0=idle.clone().sub(start).normalize();
-    if(showcase){
-      held=V(-.481-reach*.049,0,.23+reach*.089);
-      axisUp=V(.137,sqrt(1-.137**2-.069**2),-.069);
-      held.y=span*axisUp.y+dy;
-      headQ=spin(0,-.78,0);
-    }else if(putt){
-      const angle=sweep*.66;headQ=axis(Z,angle);
-      const pivot=idle.clone().add(V(0,.333,-.174));
-      held=idle.clone().sub(pivot).applyQuaternion(headQ).add(pivot);
-      axisUp=up0.clone().applyQuaternion(headQ);
-    }else{
-      const points=back?[
-        idle.toArray(),[-.217,idle.y+.07,idle.z+.005],[-.46,1.047,.352],[-.539,1.301,.215],[-.468,1.536,.118]
-      ]:[
-        idle.toArray(),[.267,idle.y+.07,idle.z+.005],[.515,1.082,.342],[.586,1.387,.09],[.426,1.574,-.214]
-      ];
-      held=spline(points,u);
-      const theta=amount*(back?3.468:4.038)*(.715+.285*smooth(u*1.65));
-      headQ=axis(X,-tilt).multiply(axis(Z,theta)).multiply(axis(X,tilt));
-      axisUp=up0.clone().applyQuaternion(headQ);
-    }
-    const socket=held.clone().addScaledVector(axisUp,-span);
-    const gripQ=headQ.clone().multiply(Q().setFromUnitVectors(Y,showcase?axisUp.clone().applyQuaternion(inv(headQ)):up0));
-    grip.position.copy(held);grip.quaternion.copy(gripQ);
-    // Reorient the actual socket in the shared head model, leaving the bag intact.
-    casting.position.copy(socket).sub(heel.clone().applyQuaternion(headQ));
-    casting.quaternion.copy(headQ).multiply(turn);
-    const ferrule=heads.get(current).getObjectByName('hosel');
-    if(ferrule)ferrule.quaternion.setFromUnitVectors(Y,axisUp.clone().applyQuaternion(inv(casting.quaternion)));
-
-    for(const {s,upper,fore,hand,guard} of limbs){
-      const shoulder=world([s*.212,.407,.006],origin,torso);
-      const free=showcase&&s>0;
-      const palm=free?V(.328,.867,.136):held.clone().addScaledVector(axisUp,showcase?.013:s*.052);
-      const handQ=free?spin(.3,-1.08,-.32):gripQ.clone().multiply(axis(Y,showcase?.28:s*.24));
-      const wrist=world([s*.039,.002,-.025],palm,handQ);
-      const pole=showcase?V(s*.86,-.51,-.95):V(s*.74-.30*amount,-.34-.55*u,-.54).applyQuaternion(axis(Y,hipYaw*.46));
-      const elbow=twoBone(shoulder,wrist,pole,.32,.346,.035);
-      const q1=limbFrame(shoulder,elbow,V(0,.18,1).applyQuaternion(axis(Y,hipYaw)));
-      const q2=limbFrame(elbow,wrist,V(0,1,.245));
-      const r1=elbow.distanceTo(shoulder)/.309,r2=wrist.distanceTo(elbow)/.327;
-      setWorld(upper,shoulder,q1,origin,torso);upper.children[0].scale.y=r1;
-      fore.position.set(0,-.309*r1,0);fore.quaternion.copy(inv(q1)).multiply(q2);fore.children[0].scale.y=r2;
-      setWorld(hand,palm,handQ,elbow,q2);
-      const relative=elbow.clone().sub(shoulder).normalize().applyQuaternion(inv(torso));
-      const roll=clamp(s*relative.x,.032,.88);
-      const shield=torso.clone().multiply(spin(-relative.z*.39,s*1.32,s*(.14+roll*.99)));
-      setWorld(guard,world([s*.009,.009,.002],shoulder,torso),shield,origin,torso);
-    }
-    guideData={ball:[bx,ground+radius,bz],radius,origin:pelvis.toArray(),grip:held.toArray(),socket:socket.toArray(),length:span};
   }
-  return {root,pose,model,stance,guide:()=>guideData};
+  return makeSwingRig(metresPerUnit,{model,hips,chest,head,limbs,grip,shaft,moveCloth});
 }
