@@ -128,7 +128,12 @@ export function city(scene, sky) {
         vec3 d = normalize(ray);
         vec3 p = normalize(d * 64. + cameraPosition - vec3(3.2,6.1,19.2));
         vec2 uv = vec2(.5 + atan(p.x,-p.z)/1.82,(asin(p.y)+.62)/.91);
+        // Continue the city past the left edge without mirroring Tokyo Tower.
         vec3 col = texture2D(sky,uv).rgb;
+        if (uv.x < 0.) {
+          vec3 west = texture2D(sky,vec2(1. + uv.x,uv.y)).rgb;
+          col = mix(col,west,smoothstep(0.,.005,-uv.x));
+        }
         col = mix(col,vec3(.009,.025,.052),max(smoothstep(.915,1.03,uv.y),1.-smoothstep(-.05,.058,uv.y)));
         if (weather == 1) col *= vec3(.73,.85,1.);
         if (weather == 2) {
