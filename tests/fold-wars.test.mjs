@@ -6,8 +6,10 @@ import { mergeRecords } from "../src/lib/tower-records.ts";
 
 // Exercise the shipped engine inside its self-contained bundle without PIXI or a live site.
 const game = readFileSync(new URL("../private/tower-defense/game.html", import.meta.url), "utf8");
-function section(start, end) {
-  const from = game.indexOf(start);
+function section(start, end, after = "") {
+  const offset = game.indexOf(after);
+  assert.ok(offset >= 0, after);
+  const from = game.indexOf(start, offset);
   const to = game.indexOf(end, from);
   assert.ok(from >= 0 && to > from, start);
   return game.slice(from, to);
@@ -46,6 +48,7 @@ test("battle history retains layouts, support units, gold transitions and rollin
   score.countTowerBuild(tower, 200, 22);
   level.pavilion.numSafeGold--;
   for (const type of Object.keys(score.units)) score.countGhostEntry(250, { type });
+  t = 800;
   score.countGhostKill(800, { type: "virus" });
   score.countGhostEscape(970, { type: "walker" });
   t = 1000;
@@ -55,6 +58,7 @@ test("battle history retains layouts, support units, gold transitions and rollin
   assert.equal(during.towers.gun, 1);
   assert.deepEqual([...during.ghosts.all], [6, 1, 1]);
   assert.deepEqual([...during.gold], [8, 1, 0]);
+  t = 1500;
   score.countGhostKill(1500, { type: "hitman" });
   score.countGoldLoss(1600);
   t = 2000;
@@ -68,6 +72,8 @@ test("battle history retains layouts, support units, gold transitions and rollin
   assert.deepEqual([...end.gold], [8, 0, 1]);
   assert.equal(end.kps, 1);
   assert.equal(score.maxkps, 2);
+  assert.equal(score.peakFrame.t, 1500);
+  assert.equal(score.peakFrame.kps, 2);
   assert.equal(score.maxebl, 22);
   assert.equal(end.score, -40);
 });
@@ -118,4 +124,162 @@ test("preview measures round trip and rejects sealing even the longer of two rou
   assert.equal(scheduler.previewRoute([1, 4]), null);
   scheduler.deployedShips[1].isDeparted = () => true;
   assert.equal(scheduler.previewRoute([1, 4]), 4);
+});
+
+test("accelerated frames preserve weapon and wave cadence at 30, 60 and 120 fps", async () => {
+  const Timer = runInNewContext(section("class Timer {", "exports.Timer = Timer;") + "Timer");
+  const Clock = runInNewContext("(class {" + section("    async advanceFrame(dt)", "    getGameTime() {") + "})");
+  for (const fps of [30, 60, 120]) {
+    for (const speed of [1, 2, 4, 8]) {
+      const counts = [0, 0, 0, 0, 0, 0, 0];
+      const timers = [1000, 500, 2000, 1000, 100, 50, 8000 / 256]
+        .map((period, i) => new Timer(period, () => counts[i]++));
+      const clock = Object.assign(new Clock(), {
+        pendingTime: 0, timeScale: speed, curInstant: 0, simulationTicks: 0,
+        simulateStep(time) { timers.forEach(timer => timer.tick(time)); },
+      });
+      for (let i = 0; i < 8 * fps / speed; i++) await clock.advanceFrame(1000 / fps);
+      assert.deepEqual(counts, [8, 16, 4, 8, 80, 160, 256], fps + " fps at " + speed + "x");
+      for (let i = 8 * fps / speed; i < 60 * fps / speed; i++) await clock.advanceFrame(1000 / fps);
+      assert.equal(clock.curInstant, 60000);
+      assert.deepEqual(counts, [60, 120, 30, 60, 600, 1200, 1920], fps + " fps at " + speed + "x");
+    }
+  }
+  // A ship resolves its arrival, clears the path and opens its door before deployment.
+  let ready = false;
+  const transition = Object.assign(new Clock(), {
+    pendingTime: 0, timeScale: 8, curInstant: 0, simulationTicks: 0,
+    simulateStep() {
+      if (this.simulationTicks === 1) {
+        Promise.resolve().then(() => Promise.resolve()).then(() => { ready = true; });
+      } else {
+        assert.ok(ready, "a fast-forward step overtook the ship transition");
+      }
+    },
+  });
+  await transition.advanceFrame(1000 / 60);
+  assert.equal(transition.simulationTicks, 8);
+  const shots = [];
+  const timer = new Timer(50, n => {
+    shots.push(n);
+    if (n === 2) timer.freezeTrigger();
+  });
+  timer.tick(0);
+  timer.tick(500);
+  timer.unfreezeTrigger();
+  timer.tick(2000);
+  assert.deepEqual(shots, [0, 1, 2, 3]);
+});
+
+test("overlapping Virus effects retain new enemies and recover only at the last expiry", () => {
+  const Impairments = runInNewContext(section("class TowerImpairmentService", "class AttackDeliveryService") + "TowerImpairmentService");
+  const Tower = runInNewContext("(class {" + section("    impair() {", "    setRangeGraphics() {") +
+    section("    onVisibilityStart(other) {", "    setFiringTarget(ghost)", "class Tower extends actor_1.Actor") + "})");
+  let now = 0;
+  const effects = new Impairments({ getGameTime: () => now });
+  const tower = Object.assign(new Tower(), {
+    sprTowerImpaired: {}, sprTowerActive: {}, fireTimer: { freezeTrigger() {} },
+    ghostsInRange: [], lastActivityBeginInstant: NaN,
+    retarget() { this.track = this.ghostsInRange[0]; },
+  });
+  const enemy = { uid: 9 };
+  effects.impairTower(tower, 10);
+  now = 5000;
+  effects.impairTower(tower, 10);
+  tower.onVisibilityStart(enemy);
+  effects.tick(10001);
+  assert.equal(tower.impaired, true);
+  assert.equal(tower.track, undefined);
+  effects.tick(15000);
+  assert.equal(tower.impaired, false);
+  assert.equal(tower.track, enemy);
+});
+
+test("upgrade purchases require unlock and credit, charge once, and finish independently", () => {
+  const Animation = runInNewContext(section("class Animation {", "exports.Animation =") + "Animation");
+  const Animator = runInNewContext(section("class Animator {", "exports.Animator =") + "Animator");
+  const ctx = { exports: {}, animation_1: { Animation } };
+  const Level = runInNewContext(section("var TowerAction;", "class AutoPlayer") +
+    "(class {" + section("    performTowerAction(tower, action)", "    handleKeyUp(ev)") + "})", ctx);
+  const { UPGRADE_INC_RATE: rate, UPGRADE_INC_RANGE: range } = ctx.exports.TowerAction;
+  const Tower = runInNewContext("(class {" + section("    completeRangeUpgrade() {", "    get isdead()") + "})",
+    { log_1: { Log: { info() {} } } });
+  const spec = runInNewContext(section("exports.spec = {", "/***/ }),") + "exports.spec", { exports: {} });
+  for (const type of ["gun", "canon", "laser", "block"]) {
+    const tower = Object.assign(new Tower(), {
+      type, spec: spec.towers[type], rateMultiplier: 1, rangeMultiplier: 1,
+      sprRangeBadge: {}, sprRateBadge: {}, updateUpgradeClock() {}, setRangeGraphics() {}, setFireTimer() {},
+    });
+    let now = 0, balance = 100, purchases = 0;
+    const level = Object.assign(new Level(), {
+      towers: [tower], animator: new Animator(), getGameTime: () => now,
+      score: { installedUpgrades: 0, countTowerRateUpgrade() { purchases++; }, countTowerRangeUpgrade() { purchases++; } },
+      economy: { canAfford: cost => balance >= cost, consume(cost) { balance -= cost; } },
+      collsys: { rebuild() {} },
+    });
+    level.performTowerAction(tower, rate);
+    assert.equal(purchases, 0);
+    level.towerUpgradeSupport = true;
+    balance = 0;
+    level.performTowerAction(tower, rate);
+    assert.equal(purchases, 0);
+    balance = 100;
+    level.performTowerAction(tower, rate);
+    level.performTowerAction(tower, rate);
+    now = 1000;
+    level.performTowerAction(tower, range);
+    if (type === "block") {
+      assert.equal(purchases, 0);
+      continue;
+    }
+    assert.equal(balance, type === "gun" ? 70 : 40);
+    level.animator.tick(2999);
+    assert.equal(tower.rateMultiplier, 1);
+    level.animator.tick(3000);
+    assert.equal(tower.rateMultiplier, 2);
+    assert.equal(tower.rangeMultiplier, 1);
+    level.animator.tick(4000);
+    assert.equal(tower.rangeMultiplier, 2);
+    level.performTowerAction(tower, rate);
+    assert.equal(purchases, 2);
+    assert.equal(level.score.installedUpgrades, 2);
+  }
+});
+
+test("old progress preserves campaign access and only proven Zero Hour wins", () => {
+  const restore = runInNewContext(`(function(value,mask,records) {
+    const paths=Array(24), view='', won=i=>!!(wins & (1<<i));
+    let wins=0, cleared=0, selected=0;
+    ${section("function syncProgress(value, mask)", "function save() {")}
+    syncProgress(value,mask);
+    return [wins,selected];
+  })`);
+  assert.deepEqual([...restore(4, 0, {})], [15, 4]);
+  assert.deepEqual([...restore(24, 1 << 17, { "14:easy": { bestGold: 1 }, "13:hard": { bestGold: 0 } })],
+    [4095 | 1 << 23 | 1 << 17 | 1 << 14, 12]);
+});
+
+test("all maps expose Kills, introductions match debuts, and zero overrides wave income", () => {
+  const Levels = runInNewContext(section("var ShipApproach;", "/***/ }),") + "Levels",
+    { exports: {}, helper_1: { deepcopy: structuredClone } });
+  const maps = Levels.getRosterFlatPaths().map(path => Levels.getLevelDef(path));
+  assert.equal(maps.length, 24);
+  assert.ok(maps.every(m => m.killsWidgetPos || m.killsTotalPos));
+  const tips = runInNewContext(section("const tips = [", "let dismissedIntro") + "tips");
+  for (const [name, predicate] of [
+    ["Upgrades", map => map.towerUpgradeSupport],
+    ["Gold recapture", map => map.ships.some(s => s.waves.some(w => w.recap))],
+    ...["Flyer", "Virus", "Aegis", "Hitman", "Wagon"].map(name =>
+      [name, map => map.ships.some(s => s.waves.some(w => w.typ === name.toLowerCase()))]),
+  ]) {
+    assert.equal(tips[maps.findIndex(predicate)][0], name);
+  }
+  const Level = runInNewContext("(class {" + section("    announceWave(wave) {", "    finish() {") + "})");
+  const level = new Level();
+  let production = 2;
+  level.economy = { setProductionRate(rate) { production = rate; } };
+  level.announceWave({});
+  assert.equal(production, 2);
+  level.announceWave({ res: 0 });
+  assert.equal(production, 0);
 });

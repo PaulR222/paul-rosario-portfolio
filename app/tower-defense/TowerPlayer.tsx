@@ -3,7 +3,17 @@
 import { useEffect, useRef } from "react";
 import { loadRecords, mergeRecords, recordsKey } from "../../src/lib/tower-records";
 
-const progressKey = "fold-wars-v149-progress";
+const progressKey = "fold-wars-v149-progress"; // read-only migration
+const winsKey = "fold-wars-v149-wins";
+
+function validWins(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 && value < 2 ** 24;
+}
+
+function loadWins() {
+  const mask = Number(localStorage.getItem(winsKey));
+  return validWins(mask) ? mask : 0;
+}
 
 // The sandbox has no storage access. Only exchange progress and numeric bests
 // with this specific frame, never any credentials or other browser data.
@@ -13,10 +23,9 @@ export function TowerPlayer() {
   function restore() {
     frame.current?.contentWindow?.postMessage({ type: "fold-wars:records", records: loadRecords() }, "*");
     try {
-      const cleared = Number(localStorage.getItem(progressKey));
-      if (Number.isInteger(cleared) && cleared > 0 && cleared <= 24) {
-        frame.current?.contentWindow?.postMessage({ type: "fold-wars:restore", cleared }, "*");
-      }
+      const old = Number(localStorage.getItem(progressKey));
+      const cleared = Number.isInteger(old) && old > 0 && old <= 24 ? old : 0;
+      frame.current?.contentWindow?.postMessage({ type: "fold-wars:restore", cleared, wins: loadWins() }, "*");
     } catch { /* Progress lasts for this session when storage is disabled. */ }
   }
 
@@ -31,10 +40,10 @@ export function TowerPlayer() {
         return;
       }
       if (event.data?.type !== "fold-wars:save") return;
-      const { cleared } = event.data;
-      if (!Number.isInteger(cleared) || cleared < 1 || cleared > 24) return;
+      const { wins } = event.data;
+      if (!validWins(wins)) return;
       try {
-        if (cleared > Number(localStorage.getItem(progressKey))) localStorage.setItem(progressKey, String(cleared));
+        localStorage.setItem(winsKey, String(loadWins() | wins));
       } catch { /* Browsers may disallow local storage. */ }
     }
 
