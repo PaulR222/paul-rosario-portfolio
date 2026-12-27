@@ -79,6 +79,71 @@ p{font-size:1.62cqw;line-height:1.42;color:#c0d6e5;margin:1cqw 0}
  .box{transform:scale(1.08)}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+/* Field guide, difficulty-specific records and post-battle telemetry. */
+.levels .box.wide,.help .box.wide{width:91cqw;padding:2.4cqw}
+.levels .tabs{margin:1cqw 0}
+.levels .grid{gap:.68cqw}
+.levels .grid button{min-height:6.8cqw;padding:.6cqw 1.2cqw;text-align:left}
+.grid small{display:block;color:#bccfdd;font:1.1cqw/1.35 ui-monospace,monospace;letter-spacing:0}
+.grid small:first-child{color:#ffda87;margin-top:.25cqw}
+.setup .box{width:62cqw;padding:2.6cqw}
+.brief{border-left:3px solid var(--mint);padding:.5cqw 1.3cqw 1.2cqw;background:#193847;border-radius:.4cqw}
+.brief h3,.brief p{margin:0}
+.brief button{padding:.3cqw .5cqw;min-height:3cqw}
+.run-best{font:1.3cqw ui-monospace,monospace;color:#ffd277}
+.guide.field{grid-template-columns:repeat(3,1fr);gap:.7cqw;margin-top:1.2cqw}
+.field>div{padding:.9cqw;background:#132c40;border-radius:.65cqw}
+.field h3{font-size:1.06cqw;margin:0 0 .43cqw;letter-spacing:.05em}
+.field p{font-size:1.29cqw;line-height:1.25}
+.field>div:nth-child(n+5) h3{color:#ffce85}
+#menu.charts #scene{display:none}
+.report{width:96cqw;border:1px solid #364c61;border-radius:1.6cqw;padding:1.65cqw 2cqw;background:linear-gradient(130deg,#11283b,#091827 70%);box-shadow:0 1.4cqw 4cqw #0008}
+.report h2{font-size:2.6cqw;margin:0}
+.report header span,.report footer>span{font-size:1.35cqw;color:#a6bdce}
+.report header>strong{color:var(--mint)}
+.report .lost{color:#ff8b8b}
+.metrics{display:grid;grid-template-columns:repeat(6,1fr);margin:1.2cqw 0;gap:.6cqw}
+.metrics>div{background:#20394b9e;padding:.72cqw 1cqw;border-radius:.7cqw;font-size:1.23cqw;color:#b9cedd}
+.metrics>div>div{display:flex;align-items:center;gap:.55cqw;flex-wrap:wrap}
+.metrics strong{font-size:2.12cqw;color:white;letter-spacing:-.04em}
+.metrics b,.metrics small{font-size:1.02cqw;color:#ffd277}
+.metrics small{color:#a4c1d3}
+.workspace{display:grid;grid-template-columns:2fr 1fr;gap:1.4cqw}
+.history,.report aside{min-width:0}
+.report aside{padding:1.2cqw;border-radius:.9cqw;background:#081420;border:1px solid #2a485d;display:flex;flex-direction:column;justify-content:space-between}
+.report aside h3{margin:0}
+.report #layout{display:block;width:100%;height:auto}
+.report .tabs button{font-size:1.32cqw;padding:.5cqw .7cqw;gap:.5cqw;min-height:3.48cqw}
+.report .tabs button:first-child{flex:1.53}
+.report kbd{font:1.1cqw ui-monospace,monospace;opacity:.78;border:1px solid #66899d;border-radius:.35cqw;padding:.04cqw .32cqw}
+#plots{height:24cqw;display:flex;flex-direction:column;gap:.32cqw;cursor:crosshair;touch-action:none;margin:.6cqw .25cqw 0}
+#plots section{display:flex;flex:1;flex-direction:column}
+.plot-title{display:flex;align-items:center;justify-content:space-between;min-height:2.22cqw}
+.plot-title select{font:inherit;font-size:1.26cqw;color:#e7f5ff;border-radius:.5cqw;background:#193043;border:1px solid #476579;padding:.23cqw .5cqw;cursor:pointer}
+.legend,#map-key{display:flex;align-items:center;gap:1.1cqw;font-size:1.28cqw;color:#b5cddd;font-variant-numeric:tabular-nums}
+#map-key{display:grid;grid-template-columns:1fr 1fr;gap:.7cqw 1.5cqw}
+.legend span,#map-key span{display:flex;align-items:center;gap:.47cqw}
+.legend i,#map-key i{width:.76cqw;height:.76cqw;border-radius:25%;display:inline-block}
+.legend strong,#map-key strong{color:white}
+#map-key strong{margin-left:auto}
+.plot{background:linear-gradient(90deg,#4e708833 1px,transparent 1px) 0 0/10% 100%,linear-gradient(#4e70882e 1px,transparent 1px) 0 0/100% 50%,#07131f;position:relative;flex:1;border-bottom:1px solid #325166}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.plot small{position:absolute;top:0;left:0;color:#cce2ee;background:#091929bf;padding:0 .3cqw;font:1cqw ui-monospace,monospace}
+.plot small:last-child{bottom:0;top:auto}
+.plot:after{content:'';position:absolute;left:var(--at);width:2px;top:0;bottom:0;background:white;box-shadow:0 0 4px #0009}
+.timeline{display:grid;grid-template-columns:5.5cqw 1fr 4.6cqw;align-items:center;gap:.6cqw;height:3.2cqw;text-align:center}
+.timeline,#map-time{font:1.29cqw ui-monospace,monospace;color:#aac6da}
+.report output{color:var(--mint)}
+#scrub{width:100%;margin:0;height:3cqw;cursor:ew-resize;accent-color:var(--mint);touch-action:none}
+.report footer{margin-top:1.1cqw}
+.report footer button{font-size:1.5cqw;min-height:4cqw}
+@media(max-width:650px){
+ .levels .box,.help .box,.setup .box{transform:none}
+ .report{width:99cqw;padding:1.1cqw}
+ .report footer button,.report .tabs button{min-height:4.8cqw;font-size:1.6cqw}
+ .report footer>span{display:none}
+ .report footer{justify-content:flex-end}
+}
 </style>
 </head>
 <body>
@@ -25688,6 +25753,7 @@ class Wagon extends Ghost {
         this.level.stopGhostTrack(this, 'wagon-rolling');
         super.onReachingShip();
         for (let gpassenger of this.goldPassengers) {
+            this.level.notifyGhostEscape(gpassenger);
             this.level.removeGhost(gpassenger);
             let gold = gpassenger.gold;
             if (gold) {
@@ -26929,6 +26995,9 @@ class Score {
         this.nTowersBuilt = 0;
         this.nGoldSaved = 0;
         this.ghostPopulation = {};
+        this.battle = [];
+        this.units = Object.fromEntries(Object.keys(GHOST_TYPE_ENCODING_TABLE).map(type => [type, [0,0,0]]));
+        this.recentKills = [];
         this.towerPopulation = {};
         this.scoreIdx = 0;
         this.kpsIdx = 0;
@@ -27039,6 +27108,38 @@ class Score {
         this.minvalue = Math.min(this.value, this.minvalue);
         this.maxvalue = Math.max(this.value, this.maxvalue);
     }
+    // Inspector rows use game time, including at 2x–8x speed. The original
+    // scoring population intentionally omits support units, so keep separate counts.
+    battleFrame() {
+        const level = this.level;
+        const t = level.getGameTime();
+        const previous = this.battle[this.battle.length - 1];
+        const layout = previous && previous.version === this.towerIdx ? previous.layout :
+            [...level.towers, ...level.underConstructionTowers].map(tower => [...tower.cell, tower.type]);
+        const ghosts = { all: [0,0,0] };
+        for (const [key, counts] of Object.entries(this.units)) {
+            ghosts[key] = counts.slice();
+            counts.forEach((v,i) => ghosts.all[i] += v);
+        }
+        const towers = { gun:0, canon:0, laser:0, block:0, total:layout.length };
+        for (const [, , type] of layout) towers[type]++;
+        const safe = level.pavilion.numSafeGold, lost = 9 - this.nGoldSaved;
+        const path = level.getEBL();
+        return {
+            t, score: Math.round(this.value), ebl: Number.isFinite(path) ? path : 0,
+            kps: this.recentKills.filter(at => at > t - 1000).length,
+            towers, ghosts, gold: [safe, 9-safe-lost, lost], layout, version:this.towerIdx,
+            ships: level.shipScheduler.deployedShips.filter(s => !s.isDeparted()).map(s => s.spawnCell.slice())
+        };
+    }
+    recordFrame() {
+        const row = this.battleFrame();
+        if (this.battle.at(-1)?.t === row.t) this.battle.pop();
+        this.battle.push(row);
+        this.maxebl = Math.max(this.maxebl, row.ebl);
+        this.recordKPS(row.t, row.kps);
+        return row;
+    }
     getSnapshotAt(imsec) {
         let towerCounts = { 'combined': 0 };
         let ghostCounts = { 'combined': 0 };
@@ -27064,7 +27165,7 @@ class Score {
                     hasRateUpgrade: false
                 };
             }
-            else if (tevent.op === TowerOperation.Reclaimed) {
+            else if (tevent.op === TowerOperation.Reclaimed || tevent.op === TowerOperation.Destroyed) {
                 let towerData = towers[tevent.uid];
                 towerCounts[towerData.type]--;
                 towerCounts['combined']--;
@@ -27281,7 +27382,7 @@ class Score {
         this.nTowersBuilt++;
         this.addBlineEntry(t, ebl);
         this.maxTowerCount++;
-        this.maxebl = Math.max(ebl, this.maxebl);
+        if (Number.isFinite(ebl)) this.maxebl = Math.max(ebl, this.maxebl);
         if (!this.towerPopulation[tower.type]) {
             this.towerPopulation[tower.type] = [0, 0];
         }
@@ -27299,7 +27400,7 @@ class Score {
             op: TowerOperation.Reclaimed
         };
         this.addBlineEntry(t, ebl);
-        this.maxebl = Math.max(ebl, this.maxebl);
+        if (Number.isFinite(ebl)) this.maxebl = Math.max(ebl, this.maxebl);
         this.towerPopulation[tower.type][1] += 1;
     }
     countTowerDestroy(tower, t, ebl) {
@@ -27314,7 +27415,7 @@ class Score {
             op: TowerOperation.Destroyed
         };
         this.addBlineEntry(t, ebl);
-        this.maxebl = Math.max(ebl, this.maxebl);
+        if (Number.isFinite(ebl)) this.maxebl = Math.max(ebl, this.maxebl);
         this.towerPopulation[tower.type][1] += 1;
     }
     isGhostScorable(ghost) {
@@ -27341,6 +27442,7 @@ class Score {
         if (!this.active) {
             return;
         }
+        this.units[ghost.type][0]++;
         if (this.isGhostScorable(ghost)) {
             this.ghostHistory[2 * this.ghostIdx] = t;
             this.ghostHistory[2 * this.ghostIdx + 1] = this.encodeGhostEvent(ghost, 'entry');
@@ -27355,6 +27457,11 @@ class Score {
         if (!this.active) {
             return;
         }
+        this.units[ghost.type][0]--;
+        this.units[ghost.type][1]++;
+        this.recentKills = this.recentKills.filter(at => at > t - 1000);
+        this.recentKills.push(t);
+        this.maxkps = Math.max(this.maxkps, this.recentKills.length);
         if (this.isGhostScorable(ghost)) {
             let ntotal = pavilion_1.Pavilion.MAXGOLD;
             let safegold = ntotal - this.level.pavilion.numStolenGold;
@@ -27374,6 +27481,8 @@ class Score {
         if (!this.active) {
             return;
         }
+        this.units[ghost.type][0]--;
+        this.units[ghost.type][2]++;
         if (this.isGhostScorable(ghost)) {
             this.ghostHistory[2 * this.ghostIdx] = t;
             this.ghostHistory[2 * this.ghostIdx + 1] = this.encodeGhostEvent(ghost, 'escape');
@@ -28551,10 +28660,14 @@ function save() {
 function adoptProgress() {
   if (embedded) {
     window.addEventListener('message', e => {
+      if (e.source === parent && e.data?.type === 'fold-wars:records') restoreRecords(e.data.records);
       if (e.source === parent && e.data?.type === 'fold-wars:restore') syncProgress(e.data.cleared);
     });
     parent.postMessage({type:'fold-wars:ready'}, '*');
-  } else try {syncProgress(Number(localStorage.getItem(progressKey)))} catch {}
+  } else try {
+    syncProgress(Number(localStorage.getItem(progressKey)));
+    restoreRecords(JSON.parse(localStorage.getItem(recordKey)||'{}'));
+  } catch {}
 }
 const icons = {
   play:'<path d="M6 3L21 12 6 21Z" fill="currentColor" stroke="none"/>',
@@ -28589,6 +28702,7 @@ function switches() {
    ((document.fullscreenEnabled || document.webkitFullscreenEnabled)?'<button data-action="fullscreen" title="Full screen" aria-label="Toggle full screen">'+icon(isFullScreen()?'shrink':'full')+'</button>':'')+'</div>';
 }
 function show(mode,content) {
+  if (mode!=='result' && mode!=='charts') inspector = null;
   view = mode;
   menu.hidden = false;
   menu.className = mode;
@@ -28600,29 +28714,115 @@ function title() {
     button('play',cleared ? 'Continue':'Play','play','primary')+button('levels','Levels','levels')+'</div>'+
     button('help','How to play','info','link')+'</div><small class="credit">Original game by bluemath</small>');
 }
+const modes = {easy:'Easy',normal:'Normal',hard:'Hard',unlhard:'Unlimited'};
+const recordKey = 'fold-wars-v149-bests';
+const records = Object.create(null);
+const recordFields = ['bestScore','bestEbl','bestKps','bestGold'];
+const recordId = i => i+':'+difficulty;
+function restoreRecords(data) {
+  for (const key of Object.keys(data || {})) {
+    const row = data[key];
+    if (!/^(?:[0-9]|1[0-9]|2[0-3]):(?:easy|normal|hard|unlhard)$/.test(key) ||
+        !recordFields.every(f=>Number.isSafeInteger(row?.[f]))) continue;
+    records[key] = Object.fromEntries(recordFields.map(f=>[f,Math.max(records[key]?.[f] ?? -Infinity,row[f])]));
+  }
+  if(view==='levels') levels();
+}
+function saveResult(score) {
+  const id = recordId(selected);
+  const current = {bestScore:Math.round(score.value), bestEbl:score.maxebl, bestKps:score.maxkps, bestGold:score.nGoldSaved};
+  const improved = recordFields.filter(f => !records[id] || current[f] > records[id][f]);
+  if(improved.length) {
+    restoreRecords({[id]:current});
+    if(embedded) parent.postMessage({type:'fold-wars:record',records:{[id]:records[id]}},'*');
+    else try {localStorage.setItem(recordKey,JSON.stringify(records))} catch {}
+  }
+  return improved;
+}
+function modeButtons(){
+  return Object.keys(modes).map(d=>button('mode-'+d,modes[d],'',d===difficulty?'chosen':'')).join('');
+}
 function levels() {
   const cells = missions.map((id,i) => {
     if (Math.floor(i/12)!==page) return '';
     const locked = (i < 12 ? i : 12) > cleared;
-    return button('level-'+i, '<span>'+num(i)+'</span>'+nameOf(i)+(locked?icon('lock'):i<cleared?icon('check'):''),'',i===selected?'chosen':'',locked);
+    const best = records[recordId(i)];
+    const badge = best ? '<small>★ '+best.bestScore+'　◆ '+best.bestGold+'/9</small><small>EBL '+best.bestEbl+'　KPS '+best.bestKps+'</small>' : '';
+    return button('level-'+i, '<span>'+num(i)+'</span><strong>'+nameOf(i)+badge+'</strong>'+(locked?icon('lock'):i<cleared?icon('check'):''),'',i===selected?'chosen':'',locked);
   }).join('');
-  show('levels','<div class="box wide"><div class="row between"><h2>Levels</h2>'+button('home','Back','back','link')+'</div><div class="row tabs">'+button('first','Campaign','',!page?'chosen':'')+button('second','Zero Hour','',page?'chosen':'')+'</div><div class="grid">'+cells+'</div><p>Clear each level to open the next. Zero Hour opens after Karakorum.</p></div>');
+  show('levels','<div class="box wide"><div class="row between"><h2>Levels</h2>'+button('home','Back','back','link')+'</div><div class="row tabs">'+button('first','Campaign','',!page?'chosen':'')+button('second','Zero Hour','',page?'chosen':'')+'</div><div class="row tabs">'+modeButtons()+'</div><div class="grid">'+cells+'</div><p>★ Best score　◆ Gold saved　·　Clear Karakorum to open Zero Hour.</p></div>');
 }
-const modes = {easy:'Easy',normal:'Normal',hard:'Hard',unlhard:'Unlimited'};
+const towerNames = {gun:'Gun',canon:'Cannon',laser:'Laser',block:'Block'};
+const ghostNames = {walker:'Walker',bouncer:'Bouncer',sprinter:'Sprinter',flyer:'Flyer',virus:'Virus',aegis:'Aegis',hitman:'Hitman',wagon:'Wagon'};
+const specs = __webpack_require__(24).spec;
+const tips = [
+  ['Gun + Walker','Start with a 20-credit Gun. Cover a bend so it can hit Walkers on both legs of their trip.'],
+  ['Cannon + Bouncer','Use a Cannon to break the Bouncer’s heavy shield. Cover the two seconds between shots with Guns.'],
+  ['Laser + Sprinter','A Laser keeps up with Sprinters. Strip their shields first to deal five times as much damage.'],
+  ['Block','Spend 10 credits to bend a route. Look for a positive Path change while keeping every ship connected.'],
+  ['Upgrades','Select a built tower to extend its range or raise its fire rate. Each upgrade takes three seconds.'],
+  ['Flyer','Flyers cross walls. Cover the direct flight between the ship and the vault.'],
+  ['Gold recapture','Gold slides home at 300 px/s. Guard its return route against enemies that can grab it along the way.'],
+  ['Virus','A dying Virus disables nearby towers for 10 seconds. Space your defenses apart.'],
+  ['Aegis','Aegis absorbs hits aimed at nearby ghosts within 100 px. Concentrate fire to drain its shield.'],
+  ['Hitman','Hitmen break your towers. Overlap firing ranges so neighboring towers can protect each other.'],
+  ['Wagon','Wagons deploy passengers near the vault and ferry gold carriers back. Intercept them early.']
+];
+let dismissedIntro = -1;
 function setup(){
   const def = Levels.getLevelDef(paths[selected]);
   const count = def.ships.reduce((a,s)=>a+s.waves.length,0);
-  const tips = ['Click an open square to place a gun for 20 credits. Defend the gold on the right.', 'Cannons hit hard and fire slowly. Mix them with guns to cover the gaps.', 'Use the laser against fast enemies. Cannons break through shields.', 'Blocks cost 10 credits. Use them to lengthen the route to your vault.', 'Select a built tower to improve its range or firing speed.', 'Flyers cross walls. Protect your vault from more than one direction.'];
-  show('setup','<div class="box"><div class="eyebrow">Level '+num(selected)+' · '+ count+' waves</div><h2>'+nameOf(selected)+'</h2><p>'+(tips[selected]||'Hold the vault through every wave. Leave a winding route open from each ship.')+'</p><h3>Difficulty</h3><div class="row tabs">'+Object.keys(modes).map(d=>button('mode-'+d,modes[d],'',d===difficulty?'chosen':'')).join('')+'</div><p class="hint">'+({easy:'Fewer enemies and faster credit income.',normal:'Fewer enemies at the regular income rate.',hard:'Full waves with the standard credit supply.',unlhard:'Full waves with unlimited building credits.'})[difficulty]+'</p><div class="row">'+button('start','Start level','play','primary')+button('home','Back','back','link')+'</div></div>');
+  const intro = tips[selected];
+  const card = intro && dismissedIntro!==selected ?
+    '<div class="brief"><div class="row between"><h3>'+(['New units','New units','New units','New tool','New tool','New unit','New rule'][selected]||'New unit')+' · '+intro[0]+'</h3>'+button('dismiss','Dismiss','','link')+'</div><p>'+intro[1]+'</p></div>' : '';
+  const best = records[recordId(selected)];
+  const badge = best ? '<p class="run-best">Best　'+best.bestScore+' pts　'+best.bestGold+'/9 gold　'+best.bestEbl+' EBL　'+best.bestKps+' KPS</p>' : '';
+  const hint = {easy:'Fewer enemies and faster credit income.',normal:'Fewer enemies at the regular income rate.',hard:'Full waves with the standard credit supply.',unlhard:'Full waves with unlimited building credits.'};
+  show('setup','<div class="box"><div class="eyebrow">Level '+num(selected)+' · '+count+' waves</div><h2>'+nameOf(selected)+'</h2>'+card+'<h3>Difficulty</h3><div class="row tabs">'+modeButtons()+'</div><p class="hint">'+hint[difficulty]+'</p>'+badge+'<div class="row">'+button('start','Start level','play','primary')+button('setup-guide','Field guide','info','link')+button('levels','Levels','levels','link')+'</div></div>');
 }
-function help() {
-  show('help','<div class="box wide"><h2>How to play</h2><div class="guide">'+
-    '<div><h3>Protect the gold</h3><p>Enemies carry gold back to their ship. Stop them on the way in or out. Keep at least one piece through the last wave to win.</p></div>'+
-    '<div><h3>Build a route</h3><p>Pick a tower and click a marked square. Towers fire automatically. Slow the enemy with bends, but leave a path to the vault.</p></div>'+
-    '<div><h3>Spend credits</h3><p>The meter at the top right fills over time. Each bar is worth 20 credits. Click a built tower to reclaim it. Later levels also offer upgrades.</p></div>'+
-    '<div><h3>Read the battle</h3><p>Path measures the route to the vault. The charts show kills and kills per second. Use the bottom controls to change speed, view ranges or mute sound.</p></div></div>'+
-    '<p class="keys"><b>Q</b> Gun　<b>W</b> Cannon　<b>E</b> Laser　<b>A</b> Block　<b>F</b> Speed　<b>Space</b> Pause</p>'+
-    button('return','Back','back','primary')+'</div>');
+const guidePages = {
+  basics: [
+    ['Protect the gold','Stop raiders before they carry all nine pieces back to their ships. Keep one through the final wave to win.'],
+    ['Build a route','Select a tool and place it on an open cell. Every ship needs a path. Construction and upgrades take three seconds.'],
+    ['Spend credits','Each meter segment holds 20 credits. Reclaim returns 80% of the original price scaled by health. Upgrades are excluded.'],
+    ['Recover gold','Dropped gold slides back at 300 px/s. Some enemies can pick it up before it gets home. Lost gold folds the map.']
+  ],
+  field: Object.entries(towerNames).map(([key,name])=>{
+    const s=specs.towers[key];
+    return [name+' · '+s.construction.cost+' cr',({
+      gun:'One shot per second. Each hit deals 1 shield or health damage.',
+      canon:'3 damage every two seconds. Prioritizes gold carriers after Hitmen.',
+      laser:'10 ticks/s. Each deals 0.04 to shields or 0.2 to health. Hunts carriers after Hitmen.',
+      block:'A cheap wall with 2.5 HP. Redirect ground traffic into overlapping fire.'
+    })[key]];
+  }).concat(Object.entries(ghostNames).map(([key,name])=>{
+    const s=specs.ghosts[key];
+    return [name+' · '+s.maxhealth+' HP / '+s.maxshield+' shield',({
+      walker:'Basic ground raider. Carries one gold home.',
+      bouncer:'Slow, heavily shielded raider. Travels off the lane center.',
+      sprinter:'Runs twice as fast as a Walker. Cover long stretches.',
+      flyer:'Flies over walls on a direct route.',
+      virus:'Disables nearby towers for 10 seconds on death.',
+      aegis:'Intercepts fire within 100 px until it falls.',
+      hitman:'Destroys towers. All weapons target it first.',
+      wagon:'Delivers passengers and ferries gold carriers back to the ship.'
+    })[key]];
+  })),
+  widgets:[
+    ['Path · EBL','The shortest round trip in cells from any active ship to the vault. Hover to see the change. Red means the placement would seal a route.'],
+    ['Kills','Each pie follows one raider type. The slices show how many are alive, killed or escaped.'],
+    ['KPS','Kills in the last second of game time, including support units. Fast-forward speeds up the clock.'],
+    ['Charts','Pause to scrub your battle. Select 1–4 for individual charts or Space for Combined. The map follows your cursor.']
+  ]
+};
+let guideReturn;
+function help(tab='basics'){
+  if(view!=='help') guideReturn = view==='setup'?'setup':view==='playing'?'resume':player.level?'pause':'home';
+  const labels = {basics:'How to play',field:'Field guide',widgets:'Widgets'};
+  const tabs = Object.keys(labels).map(k=>button('guide-'+k,labels[k],'',tab===k?'chosen':'')).join('');
+  const cards = guidePages[tab].map(([label,body])=>'<div><h3>'+label+'</h3><p>'+body+'</p></div>').join('');
+  show('help','<div class="box wide"><div class="row tabs">'+tabs+button('return',guideReturn==='resume'?'Resume':'Back','back','link')+'</div><div class="guide '+tab+'">'+cards+'</div>'+
+    (tab==='basics'?'<p class="keys"><b>Q</b> Gun　<b>W</b> Cannon　<b>E</b> Laser　<b>A</b> Block　<b>F</b> Speed　<b>Space</b> Pause</p>':'')+'</div>');
 }
 function pauseMenu() {
   show('pause','<div class="box compact"><div class="eyebrow">'+nameOf(selected)+' · '+modes[difficulty]+'</div><h2>Paused</h2><div class="stack">'+button('resume','Resume','play','primary')+button('help','How to play','info')+button('restart','Restart level')+button('quit','Exit to menu')+'</div></div>');
@@ -28631,6 +28831,7 @@ function confirmExit(action) {
   show('confirm','<div class="box"><h2>'+(action==='quit'?'Exit to menu?':'Restart level?')+'</h2><p>Your current run will end. Completed levels stay unlocked.</p><div class="row">'+button('yes-'+action,action==='quit'?'Exit':'Restart','','primary')+button('pause','Cancel')+'</div></div>');
 }
 function resume() {
+  inspector = null;
   menu.hidden = true;
   view='playing';
   player.level.resume();
@@ -28654,10 +28855,10 @@ function upgrade(tower) {
   player.tower = tower;
   const spec = tower.spec;
   const can = key => level.economy.canAfford(spec.upgrade[key].cost);
-  const refund = Math.floor(spec.construction.cost * 0.8 * tower.health/spec.maxhealth);
+  const refund = Number(level.refundFor(tower).toFixed(4));
   show('tower','<div class="box compact"><div class="eyebrow">Tower</div><h2>'+({gun:'Gun',canon:'Cannon',laser:'Laser',block:'Block'})[tower.type]+'</h2><div class="stack">'+
-    (tower.type==='block'?'':button('rate','Faster fire · '+spec.upgrade.rate.cost,'','',!tower.isRateUpgradable()||!can('rate'))+button('range','More range · '+spec.upgrade.range.cost,'','',!tower.isRangeUpgradable()||!can('range')))+
-    button('sell','Reclaim · +'+refund)+button('cancel','Back','back','link')+'</div></div>');
+    (tower.type==='block'?'':button('rate','Faster fire · −'+spec.upgrade.rate.cost+' cr','','',!tower.isRateUpgradable()||!can('rate'))+button('range','More range · −'+spec.upgrade.range.cost+' cr','','',!tower.isRangeUpgradable()||!can('range')))+
+    button('sell','Reclaim · +'+refund+' cr')+button('cancel','Back','back','link')+'</div></div>');
 }
 function dismissTower(action) {
   const t=player.tower;
@@ -28667,6 +28868,7 @@ function dismissTower(action) {
   resume();
 }
 function launch() {
+  inspector=null;
   audio();
   Game.audio.muteAll();
   Game.computeViewportDimensions();
@@ -28675,6 +28877,7 @@ function launch() {
   document.body.appendChild(level.app.view);
   level.on('escape',pauseMenu);
   level.on('help',help);
+  level.on('charts',()=>openCharts(level.score));
   level.on('tower-upgrade',upgrade);
   menu.hidden=true;
   view='playing';
@@ -28682,14 +28885,165 @@ function launch() {
   level.towerMenu.setCurrentTower('gun');
   window.focus();
 }
+const towerColors = {gun:'#62efc0',canon:'#ffaf62',laser:'#ac91ff',block:'#78bfff'};
+const chartTitles = ['Combined','Basic','Towers','Ghosts','Gold'];
+const clock = ms => Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
+let inspector;
+function openCharts(score,success) {
+  const live = success === undefined;
+  const rows = score.battle.slice();
+  if (live) {
+    const now = score.battleFrame();
+    if(rows.at(-1).t===now.t) rows.pop();
+    rows.push(now);
+  }
+  const end = rows.at(-1);
+  const improved = live ? [] : saveResult(score);
+  inspector = {rows,board:score.board,index:rows.length-1,ghost:'all',live,tab:1};
+  const best = records[recordId(selected)];
+  const metrics = [
+    [live?'Score':'Final score',end.score,'bestScore'],
+    ['Max EBL',Math.max(score.maxebl,end.ebl),'bestEbl'],
+    ['Max KPS',score.maxkps,'bestKps'],
+    [live?'Towers':'Final towers',end.towers.total],
+    ['Gold saved',score.nGoldSaved+'/9','bestGold'],
+    ['Enemies down',end.ghosts.all[1]]
+  ].map(([label,value,key])=>{
+    const record = improved.includes(key) ? '<b>New best</b>' : key && best ? '<small>Best '+best[key]+'</small>' : '';
+    return '<div>'+label+'<div><strong>'+value+'</strong>'+record+'</div></div>';
+  }).join('');
+  const controls = live ? button('efficiency',player.level.tray.effOn?'Hide efficiency':'Show efficiency')+button('resume','Resume','play','primary') :
+    button('levels','Levels','levels')+button('start','Retry','',success?'':'primary')+
+    (success && selected<paths.length-1?button('next','Next level','play','primary'):'');
+  const status = live?'Battle paused':success?'Vault defended':'Vault lost';
+  const tabs = chartTitles.map((t,i)=>button('chart-'+i,'<kbd>'+(i||'Space')+'</kbd>'+t)).join('');
+  show(live?'charts':'result',`<div class="report">
+    <header class="row between"><div class="row"><h2>Strategy Inspector</h2><span>${num(selected)} · ${nameOf(selected)} / ${modes[difficulty]}</span></div>
+    <strong class="${!live&&!success?'lost':''}">${status}</strong></header>
+    <div class="metrics">${metrics}</div>
+    <div class="workspace"><div class="history">
+      <div class="row tabs">${tabs}</div>
+      <div id="plots"></div>
+      <div class="timeline"><output id="stamp"></output><input type="range" id="scrub" min="0" max="${rows.length-1}" value="${rows.length-1}" aria-label="Battle time"><span>${clock(end.t)}</span></div>
+    </div><aside>
+      <div class="row between"><h3>Tower layout</h3><output id="map-time"></output></div>
+      <canvas id="layout" width="760" height="440" aria-label="Tower positions at selected time" role="img"></canvas>
+      <div id="map-key"></div>
+    </aside></div>
+    <footer class="row between"><span>Drag across the chart to review your defense.</span><div class="row">${controls}</div></footer>
+  </div>`);
+  const plots=document.querySelector('#plots');
+  const scrub=ev=>{
+    const box=plots.getBoundingClientRect();
+    const t=Math.max(0,Math.min(1,(ev.clientX-box.left)/box.width))*end.t;
+    let lo=0,hi=rows.length-1;
+    while(lo<hi){
+      const mid=(lo+hi)>>1;
+      if((rows[mid].t+rows[mid+1].t)/2<t) lo=mid+1;
+      else hi=mid;
+    }
+    if(lo!==inspector.index) updateTime(lo);
+  };
+  plots.onpointerdown=e=>{
+    if(e.target.closest('select'))return;
+    plots.setPointerCapture(e.pointerId);
+    scrub(e);
+  };
+  plots.onpointermove=e=>{
+    if(!e.target.closest('select') && (e.pointerType==='mouse'||plots.hasPointerCapture(e.pointerId)))scrub(e);
+  };
+  document.querySelector('#scrub').oninput=e=>updateTime(e.target.valueAsNumber);
+  drawCharts(1);
+}
+function swatch(color,label,value) {
+  return '<span><i style="background:'+color+'"></i>'+label+' <strong>'+value+'</strong></span>';
+}
+function drawCharts(tab) {
+  inspector.tab=tab;
+  const {rows,ghost}=inspector;
+  for(const [i,btn] of screenPane.querySelectorAll('.tabs button').entries()){
+    btn.classList.toggle('chosen',tab===i);
+    btn.setAttribute('aria-pressed',String(tab===i));
+  }
+  const mint='#64f9b5',blue='#65baff',gold='#ffd277',coral='#ff7d82';
+  const series=(label,color,get)=>({label,color,get});
+  const score=series('Score',mint,r=>r.score),path=series('EBL',blue,r=>r.ebl),kps=series('KPS',gold,r=>r.kps);
+  const towers=series('Total','#e5f4ff',r=>r.towers.total);
+  const byType=Object.entries(towerNames).map(([key,name])=>series(name,towerColors[key],r=>r.towers[key]));
+  const units=['Alive','Killed','Escaped'].map((label,i)=>series(label,[blue,mint,coral][i],r=>r.ghosts[tab===3?ghost:'all'][i]));
+  const pieces=['Safe','Carried','Lost'].map((label,i)=>series(label,[gold,blue,coral][i],r=>r.gold[i]));
+  const groups=[
+    [[[score],'line'],[[path],'step'],[[towers,kps],'step'],[units,'stack'],[pieces,'stack']],
+    [[[score],'line'],[[path],'step']],
+    [[[towers,...byType],'step']],
+    [[units,'stack'],[[kps],'step']],
+    [[pieces,'stack']]
+  ][tab];
+  inspector.series=groups.map(([items])=>items);
+  const filter = '<select aria-label="Ghost type">'+Object.entries({all:'All ghosts',...ghostNames}).map(([id,name])=>
+    '<option value="'+id+'" '+(ghost===id?'selected':'')+'>'+name+'</option>').join('')+'</select>';
+  const plots=document.querySelector('#plots');
+  plots.innerHTML=groups.map(([items,kind],i)=>{
+    const stack=kind==='stack';
+    const data=items.map(item=>rows.map(item.get));
+    if(stack) for(let j=1;j<data.length;j++) data[j]=data[j].map((v,k)=>v+data[j-1][k]);
+    let low=0,high=0;
+    for(const values of data) for(const v of values){low=Math.min(low,v);high=Math.max(high,v)}
+    if(low===high) high=1;
+    const x=i=>(rows[i].t/Math.max(1,rows.at(-1).t)*1000).toFixed(2);
+    const y=v=>(98-96*(v-low)/(high-low)).toFixed(2);
+    const lines=data.map((values,j)=>{
+      const color=items[j].color;
+      const points=values.map((v,k)=>k===0?'M0 '+y(v):kind==='line'?'L'+x(k)+' '+y(v):'H'+x(k)+'V'+y(v)).join('');
+      if(stack)return '<path d="'+points+'V100H0Z" fill="'+color+'" fill-opacity="1"/>';
+      const fill=items.length===1?'<path d="'+points+'V100H0Z" fill="'+color+'" opacity=".11"/>':'';
+      return fill+'<path d="'+points+'" fill="none" stroke="'+color+'" stroke-width="2" vector-effect="non-scaling-stroke"/>';
+    }).reverse().join('');
+    return '<section><div class="plot-title"><div class="legend"></div>'+(tab===3&&i===0?filter:'')+'</div>'+
+      '<div class="plot"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">'+lines+
+      '</svg><small>'+high+'</small><small>'+low+'</small></div></section>';
+  }).join('');
+  const selector=plots.querySelector('select');
+  if(selector)selector.onchange=()=>{inspector.ghost=selector.value;drawCharts(3);screenPane.querySelector('[data-action="chart-3"]').focus()};
+  updateTime(inspector.index);
+}
+function updateTime(index) {
+  const {rows,series,board}=inspector;
+  const row=rows[index];
+  inspector.index=index;
+  const label=clock(row.t)+'.'+Math.floor(row.t%1000/100);
+  document.querySelector('#stamp').textContent=label;
+  document.querySelector('#map-time').textContent=label;
+  const slider=document.querySelector('#scrub');
+  slider.value=index;
+  slider.setAttribute('aria-valuetext',label);
+  const plots=document.querySelector('#plots');
+  plots.style.setProperty('--at',100*row.t/Math.max(1,rows.at(-1).t)+'%');
+  plots.querySelectorAll('.legend').forEach((el,i)=>{
+    el.innerHTML=series[i].map(s=>swatch(s.color,s.label,s.get(row))).join('');
+  });
+  const canvas=document.querySelector('#layout'),ctx=canvas.getContext('2d');
+  const size=Math.min(canvas.width/board.cols,canvas.height/board.rows);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.save();
+  ctx.translate((canvas.width-size*board.cols)/2,(canvas.height-size*board.rows)/2);
+  const tile=(r,c,color,scale=1)=>{
+    ctx.fillStyle=color;
+    ctx.fillRect(size*(c+(1-scale)/2)+1,size*(r+(1-scale)/2)+1,size*scale-2,size*scale-2);
+  };
+  board.floor.forEach((cells,r)=>cells.forEach((on,c)=>{if(on)tile(r,c,'#203b50')}));
+  tile(...board.vault,'#ffd277',2.5);
+  for(const [r,c] of row.ships)tile(r,c,'#ff7d82',1.25);
+  for(const [r,c,key] of row.layout)tile(r,c,towerColors[key],.93);
+  ctx.restore();
+  document.querySelector('#map-key').innerHTML=Object.entries(towerNames).map(([id,name])=>swatch(towerColors[id],name,row.towers[id])).join('')+
+    swatch('#ffd277','Vault',row.gold[0])+swatch('#ff7d82','Ships',row.ships.length);
+}
 function showResult(success,score) {
   player.level=undefined;
-  if (success) {cleared=Math.max(cleared,selected+1);save()}
+  if(success){cleared=Math.max(cleared,selected+1);save()}
   Game.audio.play('menu',Game.getVolume('MENU_VOLUME'));
-  const kills = Object.values(score.ghostPopulation).reduce((a,v)=>a+v[1],0);
-  show('result','<div class="box"><div class="eyebrow">'+nameOf(selected)+' · '+modes[difficulty]+'</div><h2>'+(success?'Vault defended':'Vault lost')+'</h2><div class="stats">'+
-    [['Score',Math.round(score.value)],['Gold saved',score.nGoldSaved+'/9'],['Enemies down',kills],['Towers',score.nTowersBuilt]].map(([k,v])=>'<div><h3>'+k+'</h3>'+v+'</div>').join('')+'</div><div class="row">'+
-    (success && selected<paths.length-1?button('next','Next level','play','primary'):'')+button('start','Retry','',''+(success?'':'primary'))+button('levels','Levels','levels')+'</div></div>');
+  openCharts(score,success);
 }
 const player = {
   unloadLevel:showResult,
@@ -28699,6 +29053,15 @@ const player = {
   handleBlur(){if(view==='playing' && !this.level.concluded){this.level.pause(); pauseMenu()}},
   handleKeyDown(ev){
     if (ev.altKey || ev.metaKey || ev.ctrlKey || ev.repeat) return;
+    if (inspector) {
+      if (ev.target.tagName==='SELECT' && ev.code==='Space') return;
+      if (ev.code==='Space' || /^Digit[1-4]$/.test(ev.code)) {
+        ev.preventDefault();
+        return drawCharts(ev.code==='Space'?0:Number(ev.code.slice(-1)));
+      }
+      if(ev.code==='Escape') return inspector.live ? resume() : act('levels');
+    }
+    if(view==='help' && ev.code==='Escape') return act('return');
     if (view==='playing') {
       if (ev.code==='Tab') return;
       if (['Space','Enter','Backspace'].includes(ev.code)) ev.preventDefault();
@@ -28729,10 +29092,22 @@ function act(id){
     Game.audio.play('menu',Game.getVolume('MENU_VOLUME'));
   }
   if (id.startsWith('level-')) {selected=Number(id.slice(6));return setup()}
-  if (id.startsWith('mode-')) {difficulty=id.slice(5);return setup()}
+  if (id.startsWith('mode-')) {difficulty=id.slice(5);return view==='levels'?levels():setup()}
+  if (id.startsWith('guide-')) return help(id.slice(6));
+  if (id.startsWith('chart-')) return drawCharts(Number(id.slice(6)));
   switch(id){
     case 'home': return title();
-    case 'return': return player.level?pauseMenu():title();
+    case 'return': return act(guideReturn);
+    case 'setup': return setup();
+    case 'setup-guide': return help('field');
+    case 'dismiss': dismissedIntro=selected;return setup();
+    case 'efficiency': {
+      const level=player.level;
+      level.tray.effOn = !level.tray.effOn;
+      if(level.tray.effOn) level.showTowerMetric();
+      else level.hideTowerMetric();
+      return resume();
+    }
     case 'next': selected++;return setup();
     case 'play': return setup();
     case 'first': page=0;return levels();
@@ -50302,7 +50677,7 @@ class Level {
         this.allTowerRangesOn = false;
         this.timers = [];
         this.delays = [];
-        this.lastKillCount = 0;
+        this.routePreview = null;
         this.nFoldedTiers = 0;
         this.wallPairs = [];
         this.wallPairKeys = [];
@@ -50461,7 +50836,7 @@ class Level {
         this.wgtBline.visible = false;
         this.wgtBline.on('pointertap', () => {
             this.pause();
-            this.trigger('help');
+            this.trigger('help', 'widgets');
         });
         if (scale) {
             this.wgtBline.scale.set(scale);
@@ -50475,7 +50850,7 @@ class Level {
         this.wgtKills.visible = false;
         this.wgtKills.on('pointertap', () => {
             this.pause();
-            this.trigger('help');
+            this.trigger('help', 'widgets');
         });
         if (scale) {
             this.wgtKills.scale.set(scale);
@@ -50489,7 +50864,7 @@ class Level {
         this.wgtKPS.visible = false;
         this.wgtKPS.on('pointertap', () => {
             this.pause();
-            this.trigger('help');
+            this.trigger('help', 'widgets');
         });
         if (scale) {
             this.wgtKPS.scale.set(scale);
@@ -50810,8 +51185,8 @@ class Level {
     createTowerAddCursor() {
         let gr = new pixi.Graphics();
         gr.lineStyle(0);
-        gr.beginFill(0xffffff, 0.1);
-        let S = this.terra.cellsize / 2;
+        gr.beginFill(0xffffff, 1);
+        let S = this.terra.cellsize * .9;
         gr.drawRect(-S / 2, -S / 2, S, S);
         gr.endFill();
         return gr;
@@ -50873,6 +51248,7 @@ class Level {
             return;
         }
         this.stopAllGhostTracks();
+        this.score.recordFrame();
         this.score.close(this.getGameTime());
         this.shipScheduler.conclude().then(() => {
             let gr = new pixi.Graphics();
@@ -50944,10 +51320,30 @@ class Level {
             return undefined;
         }
     }
-    showTowerCursorAt(cell, tint) {
+    showTowerCursorAt(cell) {
+        const same = this.routePreview && this.routePreview[0] === cell[0] && this.routePreview[1] === cell[1];
+        if (!same) {
+            this.routePreview = cell.slice();
+            const proposed = this.shipScheduler.previewRoute(cell);
+            const current = this.getEBL();
+            const delta = Number.isFinite(current) ? proposed - current : 0;
+            const blocked = proposed === null;
+            this.pathLabel.text = blocked ? 'Blocks route' : 'Path ' + (delta >= 0 ? '+' : '') + delta;
+            this.pathLabel.style.fill = blocked ? '#ff8383' : '#64f9b5';
+            this.towerAddCursor.tint = blocked ? 0xff3549 : 0xffffff;
+            this.towerAddCursor.alpha = blocked ? .75 : .13;
+            if (blocked) {
+                const preview = this.routePreview;
+                this.animateLin(520, u => {
+                    if (this.routePreview === preview) this.towerAddCursor.alpha = .55 + .35 * Math.cos(u * Math.PI * 4);
+                });
+            }
+        }
         let pt = this.terra.getCellCenter(cell[0], cell[1]);
         this.towerAddCursor.position.set(pt[0], pt[1]);
-        this.towerAddCursor.tint = tint;
+        this.pathLabel.visible = true;
+        this.pathLabel.position.set(Math.max(115,Math.min(this.terra.width-115,pt[0])),
+            pt[1] + (pt[1] < 98 ? 1 : -1) * (this.terra.cellsize/2 + 24));
         this.towerAddCursor.visible = true;
         // Hide all rangeGraphics
         for (let key in this.rangeGraphics) {
@@ -50962,6 +51358,8 @@ class Level {
         }
     }
     hideTowerCursor() {
+        this.routePreview = null;
+        this.pathLabel.visible = false;
         this.towerAddCursor.visible = false;
         for (let key in this.rangeGraphics) {
             this.rangeGraphics[key].visible = false;
@@ -51082,6 +51480,7 @@ class Level {
         return this.timeScale > 1;
     }
     updateBlineWidget() {
+        if (this.pathLabel) this.hideTowerCursor();
         if (this.wgtBline) {
             this.wgtBline.update(this.getEBL());
             this.wgtBline.visible = true;
@@ -51138,18 +51537,10 @@ class Level {
                 log_1.Log.assert(false);
                 return;
             }
+            if (!this.score.active) return;
             this.score.sample(this.getGameTime());
-            if (this.wgtKPS) {
-                let newKillCount = 0;
-                let gpop = this.score.ghostPopulation;
-                for (let key in gpop) {
-                    newKillCount += gpop[key][1];
-                }
-                let kps = newKillCount - this.lastKillCount;
-                this.wgtKPS.addDataPoint(kps);
-                this.score.recordKPS(this.getGameTime(), kps);
-                this.lastKillCount = newKillCount;
-            }
+            const row = this.score.recordFrame();
+            if (this.wgtKPS) this.wgtKPS.addDataPoint(row.kps);
         });
         this.timers.push(this.scoreTimer);
         if (constants_1.ISDEV && REPORT_ECONOMY) {
@@ -51166,8 +51557,20 @@ class Level {
             }));
         }
         this.score = new score_1.Score(this);
+        this.score.board = {
+            rows:this.terra.nrows, cols:this.terra.ncols, vault:this.pavilion.getCenterCell(),
+            floor: Array.from({length:this.terra.nrows},(_,r) =>
+                Array.from({length:this.terra.ncols},(_,c) => !this.terra.isWallAt(r,c)))
+        };
+        this.score.recordFrame();
+        this.scoreTimer.tlast = this.getGameTime();
         this.score.addBlineEntry(this.getGameTime(), this.getEBL());
         this.towerAddCursor = this.createTowerAddCursor();
+        this.pathLabel = new pixi.Text('', {fontFamily:'Arial',fontWeight:'bold',
+            fontSize:30,fill:'#64f9b5',stroke:'#08111f',strokeThickness:7});
+        this.pathLabel.anchor.set(.5);
+        this.pathLabel.visible = false;
+        this.layers.cursors.addChild(this.pathLabel);
         this.towerAddPlaceholder = this.createTowerAddPlaceholder();
         this.towerAddCursor.visible = false;
         this.towerAddPlaceholder.visible = false;
@@ -51224,6 +51627,7 @@ class Level {
     }
     updateCursor() {
         let towertype = this.towerMenu.getCurrentTower();
+        if (this.routePreview && !towertype) this.hideTowerCursor();
         if (this.app.stage) {
             if (this.mouseOverTower) {
                 this.app.stage.cursor = 'pointer';
@@ -51300,12 +51704,12 @@ class Level {
         this.refreshTerra();
         this.updateBlineWidget();
     }
+    refundFor(tower) {
+        return tower.spec.construction.cost * model_1.spec.reclaimFraction * tower.health / tower.spec.maxhealth;
+    }
     reclaimTower(tower) {
         this.removeTower(tower);
-        // Reclaim fraction of the tower construction cost
-        let relativeHealth = tower.health / tower.spec.maxhealth;
-        this.economy.reclaim(relativeHealth *
-            tower.spec.construction.cost * model_1.spec.reclaimFraction);
+        this.economy.reclaim(this.refundFor(tower));
         if (this.score) {
             this.score.countTowerReclaim(tower, this.getGameTime(), this.getEBL());
         }
@@ -51354,6 +51758,7 @@ class Level {
                 callback(cell);
             }
         };
+        this.app.view.addEventListener('pointerleave', () => this.hideTowerCursor());
         this.app.stage.on('mousemove', (iev) => {
             processInteractionEvent(iev, (cell) => {
                 let tower = this.getTowerAt(cell);
@@ -51372,14 +51777,15 @@ class Level {
                 }
                 else {
                     this.mouseOverTower = false;
-                    if (this.canAddTowerAt(cell[0], cell[1])) {
-                        this.showTowerCursorAt(cell, 0xffffff);
-                        this.hideTowerDeleteCursor();
-                    }
+                    this.hideTowerDeleteCursor();
+                    if (this.towerMenu.getCurrentTower() && this.canAddTowerAt(cell[0], cell[1])) {
+                        this.showTowerCursorAt(cell);
+                    } else this.hideTowerCursor();
                 }
             });
         });
         let tapHandler = (iev) => {
+            if (this.pauseScheduled || !this.app.ticker.started || !this.score?.active) return;
             processInteractionEvent(iev, (cell) => {
                 let tower = this.getTowerAt(cell);
                 if (tower) {
@@ -51881,7 +52287,7 @@ class Level {
         this.redrawWalls();
     }
     isBottleneck(cell) {
-        return this.shipScheduler.isBottleneckForAnyShip(cell);
+        return this.shipScheduler.previewRoute(cell) === null;
     }
     getEBL() {
         return this.shipScheduler.getEBL();
@@ -51964,6 +52370,13 @@ class Level {
         if (this.economy.canAfford(towerCost)) {
             if (this.towerAddCell) {
                 if (this.isBottleneck(this.towerAddCell)) {
+                    this.routePreview = null;
+                    this.showTowerCursorAt(this.towerAddCell);
+                    // Touch players have no hover. Keep the warning through the flash.
+                    const preview = this.routePreview;
+                    this.delay(1000).then(() => {
+                        if (this.routePreview === preview) this.hideTowerCursor();
+                    });
                     let path = this.shipScheduler.getPathViaCell(this.towerAddCell);
                     if (path) {
                         this.flashBottleneckPath(path, this.towerAddCell);
@@ -51999,7 +52412,7 @@ class Level {
             game_1.Game.audio.playOnce('out-of-ammo', game_1.Game.getVolume('OUT_OF_AMMO'));
             this.resourceMeter.flashOutOfResources();
         }
-        this.hideTowerCursor();
+        if (tower || !this.routePreview) this.hideTowerCursor();
         this.resetTowerAdd();
         this.hideTowerAddPlaceholder();
         return tower;
@@ -52178,6 +52591,7 @@ class Level {
         tower.laserSprite.position.set(tx, ty);
     }
     stopLaserBeam(tower) {
+        tower.laserEngaged = false;
         this.layers.shells.removeChild(tower.laserSprite);
     }
     effectLaserDamage(tower, ghost) {
@@ -52542,7 +52956,9 @@ class Tower extends actor_1.Actor {
     setFireTimer() {
         this.fireTimer = new helper_1.Timer(1000 / this.rate, () => {
             if (this.track) {
-                this.fire(this.track);
+                if (this.type !== 'gun') this.retarget();
+                if (this.track) this.fire(this.track);
+                else this.fireTimer.freezeTrigger();
             }
             else if (this.aim) {
                 this.fireTimer.freezeTrigger();
@@ -52631,35 +53047,34 @@ class Tower extends actor_1.Actor {
                 return 0;
         }
     }
-    /**
-     * Picking a target from ghosts currently in range of this tower
-     * can be done in smart/dumb way.
-     * A gun will pick the ghost last in the array (which might happen
-     * to be the latest one that entered the range, hence would likely
-     * remain longest in the range).
-     * A canon or laser will give priority to ghosts that carry gold
-     */
-    pickTarget() {
-        let candidate = null;
-        let hitmans = this.ghostsInRange.filter(g => g instanceof ghost_1.Hitman);
-        if (hitmans.length > 0) {
-            return hitmans[0];
+    priority(ghost) {
+        if (ghost instanceof ghost_1.Hitman) return 2;
+        if (this.type === 'canon' || this.type === 'laser') {
+            if (ghost instanceof ghost_1.GoldCarrierGhost && ghost.gold) return 1;
+            if (ghost instanceof ghost_1.Wagon && ghost.getNumGoldPassengers() > 0) return 1;
         }
-        for (let ghost of this.ghostsInRange) {
-            candidate = ghost;
-            if (this.type === 'canon' || this.type === 'laser') {
-                if (candidate instanceof ghost_1.GoldCarrierGhost &&
-                    candidate.gold) {
-                    break;
-                }
-                // Wagon returning to ship has gold
-                if (candidate instanceof ghost_1.Wagon &&
-                    candidate.state === ghost_1.GhostState.goingToShip) {
-                    break;
-                }
+        return 0;
+    }
+    pickTarget() {
+        let candidate = null, best = -1;
+        for (const ghost of this.ghostsInRange) {
+            if (ghost.isdead) continue;
+            const rank = this.priority(ghost);
+            if (rank === 2) return ghost;
+            // Keep the first carrier and the most recent ordinary entrant.
+            if (rank > best || rank === 0 && best === 0) {
+                candidate = ghost;
+                best = rank;
             }
         }
         return candidate;
+    }
+    retarget() {
+        const current = this.aim || this.track;
+        const next = this.pickTarget();
+        if (next && (!current || current.isdead || this.priority(next) > this.priority(current))) {
+            this.setFiringTarget(next);
+        }
     }
     toString() {
         let [row, col] = this.cell;
@@ -52746,34 +53161,14 @@ class Tower extends actor_1.Actor {
         if (!alreadyInRange) {
             this.ghostsInRange.push(other);
         }
-        let newTarget = this.pickTarget();
-        log_1.Log.assert(!!newTarget, 'At least latest ghost should be target');
-        if (newTarget instanceof ghost_1.Hitman) {
-            // Target hitmans with highest priority
-            this.setFiringTarget(newTarget);
-        }
-        let curTarget = this.aim || this.track;
-        if (curTarget) {
-            if (this.type === 'canon' || this.type === 'laser') {
-                // If current target doesn't have a gold, but newly entered one
-                // does, then pre-empt current firing and retarget the new ghost
-                // This behavior is limited to Canon/Laser and not Gun
-                let curHasGold = curTarget instanceof ghost_1.GoldCarrierGhost &&
-                    curTarget.gold !== undefined;
-                let newHasGold = newTarget instanceof ghost_1.GoldCarrierGhost &&
-                    newTarget.gold !== undefined;
-                if (!curHasGold && newHasGold) {
-                    this.setFiringTarget(newTarget);
-                }
-            }
-        }
-        else {
-            this.setFiringTarget(newTarget);
-        }
+        this.retarget();
     }
     setFiringTarget(ghost) {
+        if (this.laserEngaged) this.level.stopLaserBeam(this);
+        this.track = undefined;
         this.beginActivePeriod();
         this.aimAtGhost(ghost).then((ghost) => {
+            if (this.aim && this.aim !== ghost) return;
             if (ghost.isdead) {
                 let newTarget = this.pickTarget();
                 if (newTarget) {
@@ -52846,7 +53241,7 @@ class Tower extends actor_1.Actor {
                 this.endActivePeriod();
             }
         }
-        if (this.type === 'laser' && this.laserEngaged) {
+        if (renewTarget && this.laserEngaged) {
             this.level.stopLaserBeam(this);
         }
     }
@@ -53705,6 +54100,12 @@ class RectTerra {
         s += '\n---';
         return s;
     }
+    distancesFrom(cell) {
+        const pointers = new grid_1.Grid(this.nrows, this.ncols, { type: 'uint16' });
+        const distance = new grid_1.Grid(this.nrows, this.ncols, { type: 'uint16' });
+        this.doBFSAnalysis(cell, pointers, distance);
+        return distance;
+    }
     createRoute(from, to) {
         let route = {
             source: from,
@@ -54312,26 +54713,16 @@ class Tray extends pixi.Container {
         ix -= rangeIcon.width + spacing;
         // Efficiency Icon
         let effIcon = new pixi.Sprite(pixi.Texture.from('eff-tray-icon'));
-        effIcon.alpha = 0.5;
         effIcon.scale.set(0.7);
         effIcon.position.set(ix - effIcon.width, iy - effIcon.height);
         this.addChild(effIcon);
         effIcon.interactive = true;
         effIcon.buttonMode = true;
-        effIcon.on('pointertap', (ev) => {
-            if (this.effOn) {
-                this.effOn = false;
-                effIcon.alpha = 0.5;
-                this.level.hideTowerMetric();
-                game_1.Game.recordEvent('EFFOFF_ICON_CLICKED');
-            }
-            else {
-                this.effOn = true;
-                effIcon.alpha = 1.0;
-                this.level.showTowerMetric();
-                game_1.Game.recordEvent('EFFON_ICON_CLICKED');
-            }
+        effIcon.on('pointertap', ev => {
             ev.stopPropagation();
+            if (!this.level.score?.active) return;
+            this.level.pause();
+            this.level.trigger('charts');
         });
     }
     showTimeIcons() {
@@ -54660,19 +55051,21 @@ class ShipScheduler {
         }
         return answer;
     }
-    isBottleneckForAnyShip(cell) {
-        let alterra = this.level.terra.clone();
-        alterra.setWallAt(cell);
-        for (let ship of this.deployedShips) {
-            if (ship.isDeparted()) {
-                // departed ships should not contribute to bottleneck check
-                continue;
-            }
-            if (!alterra.pathExists(ship.route.source, ship.route.target)) {
-                return true;
-            }
+    previewRoute(cell) {
+        // One breadth-first search from the common vault covers every ship.
+        const terra = this.level.terra.clone();
+        terra.setWallAt(cell);
+        const goal = this.level.pavilion.entryCell;
+        const distance = terra.distancesFrom(goal);
+        let shortest = Infinity;
+        for (const ship of this.deployedShips) {
+            if (ship.isDeparted()) continue;
+            const [row, col] = ship.spawnCell;
+            const steps = distance.get(row, col);
+            if (!steps) return null;
+            shortest = Math.min(shortest, steps * 2);
         }
-        return false;
+        return Number.isFinite(shortest) ? shortest : 0;
     }
     updateAllShipPaths() {
         for (let ship of this.deployedShips) {
