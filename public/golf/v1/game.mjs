@@ -11,6 +11,7 @@ import { golfAudio } from './sound.mjs';
 import { readGolfer,loadGolfer } from './characters.mjs?v=swing-1';
 import { createBag } from './bag.mjs?v=kuroshio-4';
 import { clubPlay } from './club-play.mjs';
+import { createShotTrail } from './shot-trail.mjs';
 import { makeGrass } from './grass.mjs';
 import { firstTreeHit, intersectTree, treeVelocity } from './tree-physics.mjs';
 import { chooseGraphics, createQuality, pixelRatio } from './graphics-quality.mjs';
@@ -287,14 +288,8 @@ windStreaks.frustumCulled=false;
 scene.add(windStreaks);
 const screenWind=new THREE.Vector3();
 const cameraInverse=new THREE.Quaternion();
-const trailPositions=new Float32Array(180*3);
-const trailGeometry=new THREE.BufferGeometry();
-trailGeometry.setAttribute('position',new THREE.BufferAttribute(trailPositions,3).setUsage(THREE.DynamicDrawUsage));
-trailGeometry.setDrawRange(0,0);
-const trail=new THREE.Line(trailGeometry,new THREE.LineBasicMaterial({color:'#fff',transparent:true,opacity:.72}));
-trail.frustumCulled=false;
-scene.add(trail);
-let trailCount=0, trailSample=0;
+const trail=createShotTrail();
+scene.add(trail.line);
 function augustaLight(){
   const sun=new THREE.DirectionalLight('#ffebc6',2.38);
   sun.position.set(-13,21,1);
@@ -762,7 +757,7 @@ async function buildMap(view) {
   const target=new THREE.WebGLRenderTarget(view.pixelWidth,view.pixelHeight,{colorSpace:THREE.SRGBColorSpace});
   const pixels=new Uint8Array(view.pixelWidth*view.pixelHeight*4);
   const greenView=view.kind==='green';
-  const overlays=[golfer.root,windStreaks,ballMesh,teeMesh,shadow,trail,grass.group,...(greenView?[treeMeshes.trunks,...treeMeshes.bands]:[])].filter(Boolean);
+  const overlays=[golfer.root,windStreaks,ballMesh,teeMesh,shadow,trail.line,grass.group,...(greenView?[treeMeshes.trunks,...treeMeshes.bands]:[])].filter(Boolean);
   const visibility=overlays.map(object=>object.visible);
   const obscuringTrees=treeMeshes.hiddenTrunks.flatMap((trunk,i)=>{
     const crown=treeMeshes.hiddenCrowns[i];
@@ -1103,7 +1098,7 @@ function restartHole({restore=false}={}) {
   landedOnce=false;
   treeNotice='';
   canopiesHit.clear();
-  clearTrail();
+  trail.clear();
   if(!course){
     course=new THREE.Group();
     scene.add(course);
@@ -1135,7 +1130,7 @@ function restartHole({restore=false}={}) {
     strokes=saved.strokes;
     if(saved.completed===true)phase='holed';
   }
-  clearTrail();
+  trail.clear();
   clubIndex=suggestedClub(hole,state.x,state.z);
   resetHeading();
   updatePanel();
@@ -1204,29 +1199,6 @@ function shotDirection() {
   return angle;
 }
 
-function clearTrail() {
-  trailCount=0;
-  trailSample=0;
-  trailGeometry.setDrawRange(0,0);
-}
-
-function sampleTrail(point) {
-  // Keep one live endpoint on the ball between samples. Recycle the oldest
-  // point on long shots so the line never freezes before the ball stops.
-  if(shotAge>=trailSample){
-    trailSample=shotAge+.044;
-    if(trailCount===trailPositions.length/3-1){
-      trailPositions.copyWithin(0,3);
-      trailCount--;
-    }
-    point.toArray(trailPositions,trailCount*3);
-    trailCount++;
-  }
-  point.toArray(trailPositions,trailCount*3);
-  trailGeometry.attributes.position.needsUpdate=true;
-  trailGeometry.setDrawRange(0,trailCount+1);
-}
-
 function clearSwipe(){
   clearTimeout(guideTimer);
   clearTimeout(feedbackTimer);
@@ -1267,7 +1239,7 @@ async function shoot(direction,curve=0) {
   }
   delete canvas.parentElement.dataset.late;
   shotAudio.unlock();
-  clearTrail();
+  trail.clear();
   deflected=null;
   landedOnce=false;
   treeNotice='';
@@ -1372,7 +1344,7 @@ function finishShot(note) {
   cup.reset();
   phase='ready';
   saveScorecard();
-  clearTrail();
+  trail.clear();
   clubIndex=suggestedClub(hole,state.x,state.z);
   aimAt(...hole.cup);
   stopOrbit();
@@ -1390,7 +1362,7 @@ function finishShot(note) {
 function finishHole() {
   stopGroundPhysics();
   phase='holed';
-  clearTrail();
+  trail.clear();
   saveScorecard(true);
   shotAudio.play('cup');
   updatePanel();
@@ -2372,10 +2344,7 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   ballMesh.position.set(state.x,height+visibleBallRadius-ballRadius,state.z);
   if(landscape)landscape.waterTime.value=time;
   if(landscape)ballSurface.emissive.setScalar(phase==='flight' ? .95 : .25);
-  const traceRoll=swing?.club.group==='Irons'||swing?.club.label==='DR';
-  if(phase==='flight'||(phase==='rolling'&&traceRoll)){
-    sampleTrail(ballMesh.position);
-  }
+  trail.sample(ballMesh.position,shotAge,phase,swing?.club,landedOnce);
   const groundY=ground(hole,state.x,state.z);
   shadow.position.set(state.x,groundY+.0004,state.z);
   shadow.scale.setScalar(Math.max(.5,1-Math.max(0,height-groundY-ballRadius)*.5));
@@ -2387,6 +2356,7 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   benchmarkMotion?.(now);
   monitor?.begin('Camera updates');
   view(dt*playback);
+  trail.faceCamera(camera,drawingHeight);
   if(landscape){
     scene.fog.density=overheadView() ? .003 : cameraMode==='angled'&&landscape.golden.value ? .009 : .020;
     const radius=camera.isOrthographicCamera?4.2*(camera.top-camera.bottom)/Math.max(1,canvas.clientHeight):0;
