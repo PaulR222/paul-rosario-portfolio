@@ -115,3 +115,50 @@ test('dragging the target selects for the new yardage in both directions',async 
     assert.ok(Math.abs(gap(ball.x,ball.z,target)*yardsPerUnit-reach)<1e-8);
   }
 });
+
+test('dotted reach follows the pin-facing half of the selected club’s circle',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>new Response(await readFile(url)));
+  const {drawReach,clubReach}=await import('../public/golf/v1/bag.mjs');
+  const {clubs,yardsPerUnit}=await import('../public/golf/v1/course.mjs');
+  const scale=11,x=80,y=112;
+  for(const [label,strength,yards] of [['DR',1,285],['6I',1,172],['LW',.88,65*.88],['PT',1,100/3]]){
+    const reach=clubReach(clubs.find(c=>c.label===label),strength);
+    for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0],[3,-4],[-4,3]]){
+      let arc,dash;
+      const ctx={save(){},restore(){},beginPath(){},stroke(){},
+        arc(...args){arc=args;},setLineDash(pattern){dash=pattern;}};
+      drawReach(ctx,x,y,x+dx,y+dy,reach*scale);
+      const [cx,cy,r,start,end]=arc;
+      assert.equal(cx,x);
+      assert.equal(cy,y);
+      assert.ok(Math.abs(r/scale*yardsPerUnit-yards)<1e-8);
+      assert.ok(Math.abs(end-start-Math.PI)<1e-8);
+      for(let i=0;i<=20;i++){
+        const angle=start+(end-start)*i/20;
+        assert.ok(dx*Math.cos(angle)+dy*Math.sin(angle)>=-1e-8);
+      }
+      assert.ok(ctx.lineCap==='round'&&dash[0]===0&&dash[1]>0);
+    }
+  }
+});
+
+test('a short approach fits the forward arc, flag and a retained off-axis target',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>new Response(await readFile(url)));
+  const {planProjection}=await import('../public/golf/v1/bag.mjs');
+  const ball={x:2,z:5},reach=65/14,target=[4,6];
+  for(const [w,h] of [[142,208],[310,440],[215,143]]){
+    for(const angle of [0,.61,Math.PI/2,-Math.PI/2,Math.PI]){
+      const view={depth:7,upX:Math.cos(angle),upZ:Math.sin(angle)};
+      for(const [dx,dz] of [[0,1],[0,-1],[1,0],[-.6,.8]]){
+        const pin=[ball.x+dx,ball.z+dz],tip=[ball.x+reach*dx,ball.z+reach*dz];
+        const map=planProjection(view,ball,pin,w,h,reach,target);
+        for(const spot of [[ball.x,ball.z],pin,tip,target]){
+          const [x,y]=map.point(...spot);
+          assert.ok(x>6&&x<w-6&&y>6&&y<h-6);
+          const [a,b]=map.world(x,y);
+          assert.ok(Math.hypot(a-spot[0],b-spot[1])<1e-8);
+        }
+      }
+    }
+  }
+});

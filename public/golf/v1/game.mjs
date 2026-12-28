@@ -9,7 +9,7 @@ import { elevationColors } from './green-contours.mjs';
 import { loadRapier, makeGroundPhysics } from './ground-physics.mjs';
 import { golfAudio } from './sound.mjs';
 import { readGolfer,loadGolfer } from './characters.mjs?v=swing-1';
-import { createBag } from './bag.mjs?v=bag-2';
+import { createBag } from './bag.mjs?v=bag-3';
 import { clubPlay } from './club-play.mjs';
 import { createShotTrail } from './shot-trail.mjs';
 import { makeGrass } from './grass.mjs';
