@@ -21,6 +21,10 @@ test("server-renders the portfolio", async () => {
   assert.match(html, /Paul Rosario/);
   assert.match(html, /<source[^>]+type="image\/avif"[^>]+640w/i);
   assert.match(html, /<img[^>]+src="\/paul-headshot\.jpg"/i);
+  const caption = html.match(/<figure class="portfolio-portrait">.*?<figcaption[^>]*>(.*?)<\/figcaption>/s)?.[1];
+  assert.ok(caption);
+  assert.equal(caption.replace(/<[^>]+>/g, "").trim(), "This is me in Japan");
+  assert.match(caption, /<svg[^>]*aria-hidden="true"/);
 });
 
 test("server-renders the photography archive", async () => {

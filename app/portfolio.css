@@ -101,11 +101,12 @@
 
 .portfolio-portrait {
   grid-area: portrait;
+  position: relative;
+  container-type: inline-size;
   align-self: start;
   width: 100%;
   margin: 0;
   aspect-ratio: 1;
-  overflow: hidden;
   background: #e6e8e2;
 }
 
@@ -115,6 +116,60 @@
   height: 100%;
   object-fit: cover;
   object-position: center 35%;
+}
+
+.portrait-note {
+  position: absolute;
+  inset: 0;
+  color: #193b32;
+  pointer-events: none;
+}
+
+.portrait-caption {
+  position: absolute;
+  top: 9%;
+  right: max(-13%, 14px - 5vw);
+  transform: translateY(-50%) rotate(-7deg);
+  font-size: clamp(23px, 7.6cqw, 38px);
+  line-height: .93;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.portrait-caption span {
+  position: relative;
+}
+
+.portrait-caption span::after {
+  content: "";
+  position: absolute;
+  left: 2%;
+  right: -6%;
+  bottom: -.09em;
+  height: .18em;
+  border-top: .085em solid #c44532;
+  border-radius: 50%;
+  transform: rotate(-1deg);
+}
+
+.portrait-note svg {
+  position: absolute;
+  top: 18.6%;
+  right: -3.5%;
+  width: 36%;
+}
+
+@media (max-width: 800px) {
+  .portrait-caption { top: 0; right: 4%; }
+  .portrait-caption br { display: none; }
+  .portrait-note svg {
+    top: 16%;
+    right: 5%;
+    width: 30%;
+    /* Pivot around the tip so it still points at Paul. */
+    transform-origin: 7% 67%;
+    transform: rotate(-42deg);
+  }
 }
 
 .portfolio-intro-body {
@@ -211,7 +266,7 @@
 .portfolio-intro-body .social-links { margin: 20px 0 0; }
 .portfolio-intro-body .last-updated { min-height: 3lh; margin: 24px 0 0; color: #666; font-size: 13px; line-height: 1.6; }
 @media (max-width: 800px) {
-  .portfolio-intro { grid-template-columns: 1fr; grid-template-areas: "body" "portrait"; gap: 32px; }
+  .portfolio-intro { grid-template-columns: 1fr; grid-template-areas: "body" "portrait"; gap: 52px; }
 }
 .social-links svg { width: 22px; height: 22px; }
 

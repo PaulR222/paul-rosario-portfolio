@@ -1,6 +1,9 @@
+import { Caveat } from "next/font/google";
 import { serif } from "../app/serif";
 import { GitHubCalendar } from "./GitHubCalendar";
 import { LastUpdated } from "./LastUpdated";
+
+const handwriting = Caveat({ weight: "600", subsets: ["latin"] });
 
 export function HeroSection() {
   return (
@@ -38,6 +41,21 @@ export function HeroSection() {
               height="1169"
             />
           </picture>
+          <figcaption className={`portrait-note ${handwriting.className}`}>
+            <span className="portrait-caption">This is me <br />in <span>Japan</span></span>
+            <svg
+              viewBox="0 40 150 75"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M125 49C148 69 145 89 126 98C103 109 69 95 83 75C100 52 130 79 100 99C80 111 46 105 10 91" />
+              <path d="M29 84Q19 90 10 91Q15 96 21 106" />
+            </svg>
+          </figcaption>
         </figure>
       </section>
     </main>
