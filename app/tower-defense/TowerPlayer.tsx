@@ -52,6 +52,6 @@ export function TowerPlayer() {
     return () => window.removeEventListener("message", receive);
   }, []);
 
-  return <iframe ref={frame} src="/tower-defense/play" title="Fold Wars" sandbox="allow-scripts"
+  return <iframe ref={frame} src="/tower-defense/play" title="Tower Defense" sandbox="allow-scripts"
     referrerPolicy="no-referrer" allowFullScreen onLoad={restore} />;
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; base-uri 'none'; form-action 'none'">
-<title>Fold Wars · Tower Defense</title>
+<title>Tower Defense</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%2364f9b5' d='M20 1 39 12 20 39 1 12Z'/%3E%3Cpath fill='%23149584' d='M20 1 26 13 20 39 39 12Z'/%3E%3C/svg%3E">
 <style>*{box-sizing:border-box}
 :root{--mint:#64f9b5;--white:#eff9ff;--quiet:#a6bdce;color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
@@ -18,12 +18,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#08111f;color:var(--wh
 #menu:is(.pause,.confirm,.help,.tower) #scene{display:none}
 #menu:is(.pause,.confirm,.tower) #screen{background:#0209127a;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .hero{position:absolute;left:7.1%;top:50%;transform:translateY(-48%);display:flex;flex-direction:column;align-items:flex-start}
-.eyebrow,h3,.op{font:700 1.33cqw/1.35 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.17em;color:var(--mint);display:flex;align-items:center;gap:1.1cqw}
+.eyebrow,h3{font:700 1.33cqw/1.35 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.17em;color:var(--mint);display:flex;align-items:center;gap:1.1cqw}
 .eyebrow:before{content:"";display:block;width:2.5cqw;height:1.12cqw;transform:skewX(-27deg);background:linear-gradient(90deg,var(--mint) 23%,transparent 23% 38%,#42b793 38% 61%,transparent 61% 76%,#246660 76%);margin-left:.22cqw}
-h1{width:34.4cqw;margin:1.75cqw 0 3.75cqw -.45cqw;filter:drop-shadow(0 .65cqw .2cqw #020d1bc9)}
-h1 svg{display:block;width:100%}
-.op{margin-bottom:1.12cqw;font-size:1.44cqw;color:#e3eff7;letter-spacing:.08em;gap:1.04cqw}
-.op span{color:var(--mint);border-right:1px solid #3e596c;padding-right:1.04cqw}
+h1{margin:0 0 2cqw;font-size:5.2cqw;line-height:1.1;letter-spacing:-.04em}
 .row,.tools{display:flex;align-items:center;gap:1cqw}
 .between{justify-content:space-between}
 button{display:inline-flex;align-items:center;justify-content:center;gap:.83cqw;min-height:4.82cqw;line-height:1.25;font-family:inherit;font-weight:650;font-size:1.72cqw;letter-spacing:-.02em;background:#15273b;color:var(--white);border:1px solid #38556c;border-radius:.85cqw;padding:.8cqw 2cqw;cursor:pointer;transition:background .16s,color .16s,border-color .16s,transform .15s;touch-action:manipulation}
@@ -58,7 +55,6 @@ p{font-size:1.62cqw;line-height:1.42;color:#c0d6e5;margin:1cqw 0}
 .chosen:not(:disabled){border-color:var(--mint);background:#133f40;color:var(--mint)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.9cqw}
 .grid button{justify-content:flex-start;padding:1cqw 1.32cqw;gap:1.14cqw;font-size:1.67cqw;min-height:5.28cqw}
-.grid button span{color:#90aec7;font:1.34cqw ui-monospace,monospace}
 .grid button svg{margin-left:auto;width:1.66cqw}
 .levels .tabs{margin:1.9cqw 0}
 .guide,.stats{display:grid;grid-template-columns:1fr 1fr;gap:0 3cqw}
@@ -74,7 +70,7 @@ p{font-size:1.62cqw;line-height:1.42;color:#c0d6e5;margin:1cqw 0}
  .hero{left:5.4%;transform:translateY(-49%)}
  .hero .row button{min-height:6.3cqw;font-size:2.4cqw;min-width:15cqw}
  .hero .row .primary{min-width:18.5cqw}
- .hero .link,.op,.eyebrow{font-size:1.9cqw}
+ .hero .link,.eyebrow{font-size:1.9cqw}
  .credit{font-size:1.5cqw}
  .box{transform:scale(1.08)}
 }
@@ -171,7 +167,7 @@ p{font-size:1.62cqw;line-height:1.42;color:#c0d6e5;margin:1cqw 0}
 </style>
 </head>
 <body>
-<main id="menu" aria-label="Fold Wars">
+<main id="menu" aria-label="Tower Defense">
 <canvas id="scene" width="1900" height="1100" aria-hidden="true"></canvas>
 <section id="screen" aria-live="polite"></section>
 </main>
@@ -28667,8 +28663,7 @@ const pixi = __webpack_require__(9);
 const {requestFullScreen, exitFullScreen, isFullScreen} = __webpack_require__(6);
 const menu = document.querySelector('#menu'), screenPane = document.querySelector('#screen');
 const paths = Levels.getRosterFlatPaths(), missions = paths.map(path => Levels.getLevelId(path));
-const nameOf = i => missions[i][0].toUpperCase() + missions[i].slice(1);
-const num = i => String(i+1).padStart(2,'0');
+const levelLabel = i => 'Level '+(i+1);
 const progressKey = 'fold-wars-v149-progress';
 const winsKey = 'fold-wars-v149-wins';
 let wins = 0;
@@ -28747,17 +28742,6 @@ function icon(name) {return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="n
 function button(id, text, symbol='', cs='', disabled=false) {
   return '<button type="button" data-action="'+id+'" class="'+cs+'"'+(disabled?' disabled':'')+'>'+(symbol?icon(symbol):'')+text+'</button>';
 }
-const logo = `<h1><svg role="img" aria-label="Fold Wars" viewBox="0 0 530 244">
-<defs>
-<linearGradient id="silver" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#bbd3e7"/></linearGradient>
-<linearGradient id="mint" x2="0" y2="1"><stop stop-color="#9dffdb"/><stop offset="1" stop-color="#39dfac"/></linearGradient>
-</defs>
-<g transform="translate(48 6) skewX(-11)" fill-rule="evenodd">
-<path fill="url(#silver)" d="M0 0H112L102 26H34V44H91L82 69H34V110H0Z M138 0H226L239 15V91L221 110H132L118 96V20Z M153 28V82H204V28Z M252 0H287V82H361L349 110H252Z M372 0H460L487 26V85L461 110H372Z M407 28V82H443L453 72V38L443 28Z"/>
-<path fill="#7398b7" opacity=".52" d="M0 110V0L34 26Z M118 96V20L153 28Z M252 110L287 82H361L349 110Z M372 110V0L407 28Z M453 38L487 26V85L453 72Z"/>
-<path fill="url(#mint)" d="M0 124H33L39 185L65 124H90L99 185L123 124H157L109 234H77L70 177L45 234H14Z M126 234L184 124H225L249 234H215L211 216H170L161 234Z M183 191H207L201 156Z M258 124H355L370 139V182L349 197L374 234H334L313 201H292V234H258Z M292 151V175H336V151Z M398 124H496L484 151H418V165H473L487 179V215L469 234H371L386 207H453V191H398L384 176V139Z"/>
-<path fill="#0f988a" opacity=".54" d="M0 124L39 185L14 234Z M65 124L99 185L77 234Z M126 234L184 124L183 191Z M258 234V124L292 151Z M384 176L418 165L453 191H398Z M469 234L453 207L487 179V215Z"/>
-</g></svg></h1>`;
 function switches() {
   let muted = Game.isAudioMuted;
   return '<div class="tools"><button data-action="sound" title="'+(muted?'Enable sound':'Mute sound')+'" aria-label="'+(muted?'Enable sound':'Mute sound')+'">'+icon(muted?'mute':'sound')+'</button>'+
@@ -28771,8 +28755,7 @@ function show(mode,content) {
   screenPane.innerHTML=content;
 }
 function title() {
-  show('title', switches()+'<div class="hero"><div class="eyebrow">Tower Defense</div>'+logo+
-    '<div class="op"><span>'+num(selected)+'</span> '+nameOf(selected)+'</div><div class="row">'+
+  show('title', switches()+'<div class="hero"><h1>'+levelLabel(selected)+'</h1><div class="row">'+
     button('play',cleared ? 'Continue':'Play','play','primary')+button('levels','Levels','levels')+'</div>'+
     button('help','How to play','info','link')+'</div><small class="credit">Original game by bluemath</small>');
 }
@@ -28810,9 +28793,9 @@ function levels() {
     const locked = (i < 12 ? i : 12) > cleared;
     const best = records[recordId(i)];
     const badge = best ? '<small>★ '+best.bestScore+'　◆ '+best.bestGold+'/9</small><small>EBL '+best.bestEbl+'　KPS '+best.bestKps+'</small>' : '';
-    return button('level-'+i, '<span>'+num(i)+'</span><strong>'+nameOf(i)+badge+'</strong>'+(locked?icon('lock'):won(i)?icon('check'):''),'',i===selected?'chosen':'',locked);
+    return button('level-'+i, '<strong>'+(i+1)+badge+'</strong>'+(locked?icon('lock'):won(i)?icon('check'):''),'',i===selected?'chosen':'',locked);
   }).join('');
-  show('levels','<div class="box wide"><div class="row between"><h2>Levels</h2>'+button('home','Back','back','link')+'</div><div class="row tabs">'+button('first','Campaign','',!page?'chosen':'')+button('second','Zero Hour','',page?'chosen':'')+'</div><div class="row tabs">'+modeButtons()+'</div><div class="grid">'+cells+'</div><p>★ Best score　◆ Gold saved　·　Clear Karakorum to open Zero Hour.</p></div>');
+  show('levels','<div class="box wide"><div class="row between"><h2>Levels</h2>'+button('home','Back','back','link')+'</div><div class="row tabs">'+button('first','1–12','',!page?'chosen':'')+button('second','13–24','',page?'chosen':'')+'</div><div class="row tabs">'+modeButtons()+'</div><div class="grid">'+cells+'</div><p>★ Best score　◆ Gold saved　·　Clear level 12 to unlock levels 13–24.</p></div>');
 }
 const towerNames = {gun:'Gun',canon:'Cannon',laser:'Laser',block:'Block'};
 const ghostNames = {walker:'Walker',bouncer:'Bouncer',sprinter:'Sprinter',flyer:'Flyer',virus:'Virus',aegis:'Aegis',hitman:'Hitman',wagon:'Wagon'};
@@ -28841,7 +28824,7 @@ function setup(){
   const best = records[recordId(selected)];
   const badge = best ? '<p class="run-best">Best　'+best.bestScore+' pts　'+best.bestGold+'/9 gold　'+best.bestEbl+' EBL　'+best.bestKps+' KPS</p>' : '';
   const hint = {easy:'Half waves with 2× starting income.',normal:'Half waves with 1.5× starting income.',hard:'Full waves with the standard credit supply.',unlhard:'Full waves with unlimited building credits.'};
-  show('setup','<div class="box"><div class="eyebrow">Level '+num(selected)+' · '+count+' waves</div><h2>'+nameOf(selected)+'</h2>'+card+'<h3>Difficulty</h3><div class="row tabs">'+modeButtons()+'</div><p class="hint">'+hint[difficulty]+'</p>'+badge+'<div class="row">'+button('start','Start level','play','primary')+button('setup-guide','Field guide','info','link')+button('levels','Levels','levels','link')+'</div></div>');
+  show('setup','<div class="box"><div class="eyebrow">'+count+' waves</div><h2>'+levelLabel(selected)+'</h2>'+card+'<h3>Difficulty</h3><div class="row tabs">'+modeButtons()+'</div><p class="hint">'+hint[difficulty]+'</p>'+badge+'<div class="row">'+button('start','Start level','play','primary')+button('setup-guide','Field guide','info','link')+button('levels','Levels','levels','link')+'</div></div>');
 }
 const guidePages = {
   basics: [
@@ -28888,7 +28871,7 @@ function help(tab='basics'){
     (tab==='basics'?'<p class="keys"><b>Q</b> Gun　<b>W</b> Cannon　<b>E</b> Laser　<b>A</b> Block　<b>F</b> Speed　<b>Space</b> Pause</p>':'')+'</div>');
 }
 function pauseMenu() {
-  show('pause','<div class="box compact"><div class="eyebrow">'+nameOf(selected)+' · '+modes[difficulty]+'</div><h2>Paused</h2><div class="stack">'+button('resume','Resume','play','primary')+button('help','How to play','info')+button('restart','Restart level')+button('quit','Exit to menu')+'</div></div>');
+  show('pause','<div class="box compact"><div class="eyebrow">'+levelLabel(selected)+' · '+modes[difficulty]+'</div><h2>Paused</h2><div class="stack">'+button('resume','Resume','play','primary')+button('help','How to play','info')+button('restart','Restart level')+button('quit','Exit to menu')+'</div></div>');
 }
 function confirmExit(action) {
   show('confirm','<div class="box"><h2>'+(action==='quit'?'Exit to menu?':'Restart level?')+'</h2><p>Your current run will end. Completed levels stay unlocked.</p><div class="row">'+button('yes-'+action,action==='quit'?'Exit':'Restart','','primary')+button('pause','Cancel')+'</div></div>');
@@ -28940,7 +28923,7 @@ function upgrade(tower) {
       'choice'+(done?' done':''),!ready);
   }
   const notice = !armed ? 'Blocks redirect enemies and cannot be upgraded.' :
-    !level.towerUpgradeSupport ? 'Upgrades unlock on level 5 · Mithila.' :
+    !level.towerUpgradeSupport ? 'Upgrades unlock on level 5.' :
     'Each upgrade takes 3 seconds and costs 20 score points. You can install both.';
   const disabled = tower.isImpaired() ? ' · Virus disabled' : '';
   show('tower','<div class="box"><header class="row between"><div class="eyebrow">Paused'+disabled+
@@ -29012,7 +28995,7 @@ function openCharts(score,success) {
   const status = live?'Battle paused':success?'Vault defended':'Vault lost';
   const tabs = chartTitles.map((t,i)=>button('chart-'+i,'<kbd>'+(i||'Space')+'</kbd>'+t)).join('');
   show(live?'charts':'result',`<div class="report">
-    <header class="row between"><div class="row"><h2>Strategy Inspector</h2><span>${num(selected)} · ${nameOf(selected)} / ${modes[difficulty]}</span></div>
+    <header class="row between"><div class="row"><h2>Strategy Inspector</h2><span>${levelLabel(selected)} / ${modes[difficulty]}</span></div>
     <strong class="${!live&&!success?'lost':''}">${status}</strong></header>
     <div class="metrics">${metrics}</div>
     <div class="workspace"><div class="history">
