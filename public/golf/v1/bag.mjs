@@ -1,8 +1,8 @@
 import {clubPlay} from './club-play.mjs';
-import {clubs,hole,surface,onTee,isFringe,yardsToGreen,gap,yardsPerUnit,basePuttFeet} from './course.mjs';
+import {clubs,hole,surface,onTee,isFringe,yardsToGreen,gap,yardsPerUnit,basePuttFeet,clubForDistance} from './course.mjs';
 
 const $=id=>document.getElementById(id);
-const range=club=>club.flight?club.carry+' yd':basePuttFeet(1)+' ft';
+const range=(club,strength=1)=>club.flight?Math.round(club.carry*strength)+' yd':basePuttFeet(1)+' ft';
 const groups=new Set(clubs.map(club=>club.group));
 
 // Use the same rotated axes as the game's hole and green maps. Fit the part
@@ -23,14 +23,24 @@ export function planProjection(view,ball,pin,width,height){
   };
 }
 
-const clubReach=club=>(club.flight?club.carry:basePuttFeet(1)/3)/yardsPerUnit;
+const clubReach=(club,strength=1)=>(club.flight?club.carry*strength:basePuttFeet(1)/3)/yardsPerUnit;
 
-// Keep the chosen bearing when a drag or a shorter club puts the target out of reach.
-export function limitTarget(ball,target,club){
-  const distance=gap(ball.x,ball.z,target),reach=clubReach(club);
+// Keep the chosen bearing when dragging beyond the longest recommended club.
+export function limitTarget(ball,target,club,strength=1){
+  const distance=gap(ball.x,ball.z,target),reach=clubReach(club,strength);
   if(distance<=reach)return target;
   const scale=reach/distance;
   return [ball.x+(target[0]-ball.x)*scale,ball.z+(target[1]-ball.z)*scale];
+}
+
+// Use the raw pointer distance, independent of the previous club. Only
+// constrain the target once the best available club has been chosen.
+export function planTarget(ball,point,plays,putting=false){
+  const distance=gap(ball.x,ball.z,point);
+  if(distance<.001)return null;
+  const yards=distance*yardsPerUnit;
+  const index=clubForDistance(putting?yards:Math.round(yards),plays,putting);
+  return {index,target:limitTarget(ball,point,clubs[index],plays[index].strength)};
 }
 
 // Both distances use the same units. A putter on the fringe still reads in feet.
@@ -85,7 +95,7 @@ export function autoOpenBag(lie,distanceToGreen){
   return lie!=='green'&&!isFringe(lie,distanceToGreen);
 }
 
-export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,updateTee,lightweight,rattle}){
+export function createBag({state,choose,aim,focusCourse,lieLabel,lightweight,rattle}){
   const dialog=$('bag'),map=$('bag-map'),scene=$('bag-scene');
   const buttons=[];
   const inspect=$('bag-inspect'),resetAngle=$('bag-angle-reset'),panel=$('bag-view');
@@ -110,7 +120,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let plays;
   let selected,preview,target,keyboardSpot,model,cartModule,projection,background,view,heading;
-  let initialClub,initialTee,lastPick,disposed=false;
+  let putting,lastPick,disposed=false;
   function updateMotion(){
     dialog.classList.toggle('still',reduced.matches);
     model?.setMotion(!reduced.matches);
@@ -133,9 +143,9 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
 
   function describe(index){
     const club=clubs[index];
-    const {blocked}=plays[index];
+    const {blocked,strength}=plays[index];
     $('bag-name').textContent=club.name;
-    $('bag-range').textContent=blocked||(range(club)+(club.flight?' carry':' max roll'));
+    $('bag-range').textContent=blocked||(range(club,strength)+(club.flight?' carry':' max roll'));
   }
   function hover(index){
     if(preview===index)return;
@@ -147,8 +157,6 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
   }
   function select(index){
     selected=index;
-    if(target)target=limitTarget(state,target,clubs[selected]);
-    updateTee(index);
     buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selected)));
     hover(undefined);
     describe(index);
@@ -188,7 +196,6 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
       const button=document.createElement('button');
       button.type='button';
       const yards=document.createElement('small');
-      yards.textContent=range(club);
       button.append(club.label,yards);
       button.onclick=event=>pick(i,event);
       button.onpointerenter=e=>{if(e.pointerType==='mouse')hover(i);};
@@ -232,7 +239,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
     ctx.drawImage(background,mx-view.width*scale/2,my-view.depth*scale/2,view.width*scale,view.depth*scale);
     ctx.restore();
     const club=clubs[selected];
-    const reach=clubReach(club);
+    const reach=clubReach(club,plays[selected].strength);
     function line(from,to,color,dash){
       ctx.beginPath();ctx.moveTo(...from);ctx.lineTo(...to);
       ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
@@ -265,7 +272,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
       drawTag(ctx,a,b,out,false,w,h,obstacles);
       drawTag(ctx,(a+px)/2,(b+py)/2,remaining,true,w,h,obstacles);
       const lie=lieLabel(surface(hole,...spot),...spot);
-      measure.textContent=out+' to '+(lie??'target')+', '+remaining+' to pin';
+      measure.textContent=club.name+', '+out+' to '+(lie??'target')+', '+remaining+' to pin';
     }else{
       // A full club can reach beyond the map on short approaches.
       drawTag(ctx,px,py,remaining,true,w,h,obstacles);
@@ -274,18 +281,31 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
   }
   function mark(x,y){
     if(!projection||x<0||x>map.clientWidth||y<0||y>map.clientHeight)return;
-    const next=limitTarget(state,projection.world(x,y),clubs[selected]);
-    if(surface(hole,...next)==='out'||gap(state.x,state.z,next)<.001)return;
-    target=next;
-    draw();
+    const plan=planTarget(state,projection.world(x,y),plays,putting);
+    if(!plan||surface(hole,...plan.target)==='out')return;
+    target=plan.target;
+    lastPick=undefined;
+    if(plan.index===selected)draw();
+    else{
+      select(plan.index);
+      centerSelection();
+    }
+  }
+  // The map can still be scaling in when the player first touches it.
+  // Convert viewport coordinates to the CSS pixels used by planProjection.
+  function markPointer(event){
+    const rect=map.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    mark((event.clientX-rect.left)*map.clientWidth/rect.width,
+      (event.clientY-rect.top)*map.clientHeight/rect.height);
   }
   map.onpointerdown=event=>{
-    if(event.button!==0)return;
-    map.setPointerCapture(event.pointerId);
-    mark(event.offsetX,event.offsetY);
+    if(event.button!==0||!event.isPrimary)return;
+    markPointer(event);
+    try{map.setPointerCapture(event.pointerId);}catch{/* The tap already ended. */}
   };
-  map.onpointermove=event=>{
-    if(map.hasPointerCapture(event.pointerId))mark(event.offsetX,event.offsetY);
+  map.onpointermove=map.onpointerup=event=>{
+    if(event.isPrimary&&map.hasPointerCapture(event.pointerId))markPointer(event);
   };
   map.onkeydown=event=>{
     if(!projection)return;
@@ -305,11 +325,6 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
     if(dialog.open){draw();centerSelection();model?.resize();}
   });
   resize.observe(map);resize.observe(scene);
-  function cancelChanges(){
-    initialTee.checked=true;
-    updateTee(initialClub);
-    target=undefined;
-  }
   function close(apply){
     if(!dialog.open)return;
     hover(undefined);
@@ -317,7 +332,7 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
       choose(selected);
       if(target)aim(...target);
       if(!lastPick||performance.now()-lastPick.time>350)rattle();
-    }else cancelChanges();
+    }
     dialog.close();
     model?.pause();
     inspectClub(false);
@@ -383,17 +398,15 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
 
   return {
     preload,
-    get selection(){return selected;},
     get open(){return dialog.open;},
-    // Temporarily hide the cart without applying or discarding an aim point,
-    // club or tee height. Return the same draft when the camera comes back.
+    // Keep the draft club and target while the camera flies over the hole.
     preview(){
       if(!dialog.open)return;
       hover(undefined);
       dialog.close();
       model?.pause();
       return resume=>{
-        if(!resume){cancelChanges();return;}
+        if(!resume){target=undefined;return;}
         dialog.showModal();
         draw();
         centerSelection();
@@ -413,24 +426,21 @@ export function createBag({state,teeControl,choose,aim,focusCourse,lieLabel,upda
       if(dialog.open)return;
       const lie=surface(hole,state.x,state.z);
       const atTee=onTee(hole,state.x,state.z);
+      putting=!autoOpenBag(lie,yardsToGreen(hole,state.x,state.z));
       plays=clubs.map(club=>clubPlay(lie,club,atTee));
       buttons.forEach((button,i)=>{
-        const {blocked,risky}=plays[i];
+        const {blocked,risky,strength}=plays[i];
         const club=clubs[i];
         button.setAttribute('aria-disabled',String(Boolean(blocked)));
         button.classList.toggle('risky',Boolean(risky));
-        button.title=club.name+' · '+(blocked||(range(club)+(risky?' · Increased spread':'')));
+        button.querySelector('small').textContent=range(club,strength);
+        button.title=club.name+' · '+(blocked||(range(club,strength)+(risky?' · Increased spread':'')));
         button.setAttribute('aria-label',button.title);
       });
-      initialClub=index;
-      initialTee=teeControl.querySelector('input:checked');
       lastPick=undefined;
       heading=angle;
       $('bag-hole').textContent='Hole '+hole.number+'  ·  Par '+hole.par+'  ·  Shot '+stroke;
       $('bag-title').textContent=hole.name;
-      // Keep the hit targets in place across two taps, even when switching
-      // to the putter removes the tee controls.
-      $('bag-tee').classList.toggle('at-tee',atTee);
       dialog.showModal();
       dialog.querySelector('.bag-body').scrollTop=0;
       select(index);

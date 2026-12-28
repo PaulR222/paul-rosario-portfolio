@@ -96,17 +96,6 @@ canvas[data-aiming],canvas[data-orbiting]{cursor:grabbing}
 #map-control{width:100%;display:grid;gap:0;padding:0;overflow:hidden;border:1px solid #7a9a80;border-radius:7px;background:#173b2e;color:#fff4d6;text-align:center;cursor:default}
 #map{display:block;width:100%;height:auto;aspect-ratio:260/360}
 #map-yardage{display:block;border-top:1px solid #72917a;padding:5px 2px;font-size:.72rem;font-weight:700;font-variant-numeric:tabular-nums}
-#tee-control{margin:0;padding:0;border:0;min-width:0}
-#tee-control legend{width:100%;padding:0;margin-bottom:5px}
-.tee-options{display:flex;gap:3px;padding:3px;border:1px solid var(--line);background:#162e24;border-radius:8px}
-.tee-options label{position:relative;flex:1;cursor:pointer}
-.tee-options input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
-.tee-options span{display:flex;gap:6px;align-items:center;justify-content:center;min-height:34px;font-size:.78rem;font-weight:600;border-radius:5px}
-.tee-options input:checked+span{background:var(--lime);color:#152924}
-.tee-options input:focus-visible+span{outline:2px solid #fff;outline-offset:1px}
-.tee-options input:disabled+span{opacity:.65}
-.tee-options span::before{content:"";width:9px;height:16px;background:radial-gradient(circle at 50% 4px,currentColor 3.5px,transparent 4px) center bottom / 100% var(--height) no-repeat,linear-gradient(currentColor,currentColor) center bottom / 2px var(--height) no-repeat}
-@media(pointer:coarse){.tee-options span{min-height:40px}}
 .attribution{padding:16px 8px 18px;color:var(--muted);font-size:.68rem}
 .attribution a{color:inherit}
 select{min-width:0;width:100%;appearance:none;background:#162e24 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' fill='none' stroke='%23d9efac' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;color:#f4edda;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:.86rem;padding:8px 36px 8px 10px}
@@ -141,7 +130,7 @@ dialog button{width:100%}
 #scorecard-body .score-row>*,#match-scorecard tr>:nth-child(3){background:#c9e1aa;color:#152e24;font-weight:750;font-variant-numeric:tabular-nums}
 #scorecard-body .score-row>.current-hole{background:#ffdb87;box-shadow:inset 0 0 0 1px #fff0c1}
 </style>
-<link rel="stylesheet" href="/golf/v1/bag.css?v=course-1">
+<link rel="stylesheet" href="/golf/v1/bag.css?v=bag-2">
 <link rel="stylesheet" href="/golf/v1/courses.css?v=course-1">
 <link rel="stylesheet" href="/golf/v1/ranked.css?v=course-1">
 </head>
@@ -363,10 +352,9 @@ dialog button{width:100%}
 </main>
 <dialog id="bag" aria-labelledby="bag-title">
   <div class="bag-header">
-    <svg width="32" height="40" viewBox="0 0 32 40" aria-hidden="true"><ellipse cx="15" cy="33" rx="13" ry="4" fill="none" stroke="#d9efac" stroke-width="1.5"/><path d="M14 33V3" stroke="#fff4cf" stroke-width="2"/><path fill="#ff8c60" d="M15 3 31 9 15 16Z"/></svg>
     <div><div class="label" id="bag-hole"></div><h2 id="bag-title"></h2></div>
     <button id="bag-preview" type="button" title="Fly over the hole and return to your bag (F)" aria-keyshortcuts="F" hidden>Flyover</button>
-    <button id="bag-close" type="button" title="Cancel changes (Esc)" aria-label="Cancel club and tee changes">×</button>
+    <button id="bag-close" type="button" title="Cancel changes (Esc)" aria-label="Cancel club and aim changes">×</button>
   </div>
   <div class="bag-body">
     <div id="bag-view">
@@ -392,20 +380,10 @@ dialog button{width:100%}
         <button type="button" id="bag-expand" aria-controls="bag-clubs" aria-expanded="false">All clubs</button>
       </div>
       <div id="bag-clubs"></div>
-      <div id="bag-tee">
-        <fieldset id="tee-control" hidden>
-          <legend><span class="label">Tee height</span></legend>
-          <div class="tee-options">
-            <label><input type="radio" name="tee-height" value="-1"><span style="--height:9px">Low</span></label>
-            <label><input type="radio" name="tee-height" value="0" checked><span style="--height:12px">Medium</span></label>
-            <label><input type="radio" name="tee-height" value="1"><span style="--height:16px">High</span></label>
-          </div>
-        </fieldset>
-      </div>
     </section>
     <section id="bag-plan" aria-label="Shot planner">
       <div class="bag-map-frame">
-        <canvas id="bag-map" width="520" height="720" tabindex="0" aria-label="Target map. Tap to aim or use arrow keys to move the target. Delete clears it."></canvas>
+        <canvas id="bag-map" width="520" height="720" tabindex="0" aria-label="Target map. Tap, drag or use arrow keys to aim and select a club by distance. Choose another club to override. Delete clears it."></canvas>
         <button id="bag-clear" type="button" hidden>Clear ×</button>
       </div>
       <div id="bag-measure" aria-live="polite"></div>
@@ -446,6 +424,6 @@ dialog button{width:100%}
   <a id="continue-match" class="round-link" hidden></a>
   <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
 </dialog>
-<script type="module" src="/golf/v1/bootstrap.mjs?v=course-1"></script>
+<script type="module" src="/golf/v1/bootstrap.mjs?v=bag-2"></script>
 </body>
 </html>

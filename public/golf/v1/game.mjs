@@ -9,7 +9,7 @@ import { elevationColors } from './green-contours.mjs';
 import { loadRapier, makeGroundPhysics } from './ground-physics.mjs';
 import { golfAudio } from './sound.mjs';
 import { readGolfer,loadGolfer } from './characters.mjs?v=swing-1';
-import { createBag } from './bag.mjs?v=kuroshio-4';
+import { createBag } from './bag.mjs?v=bag-2';
 import { clubPlay } from './club-play.mjs';
 import { createShotTrail } from './shot-trail.mjs';
 import { makeGrass } from './grass.mjs';
@@ -106,8 +106,6 @@ const state={x:0,z:0,vx:0,vz:0};
 let renderer, course, terrainMesh, cupLiner, cupFloor, ballMesh, shadow, flag, groundMaterial, grass;
 let strokes=0, clubIndex=0;
 let teeMesh, teeHeight=0;
-const teeControl=$('tee-control');
-const teeLevel=()=>Number(teeControl.querySelector('input:checked').value);
 const {key:scorecardKey,bestKey,previousKey}=courseScores(options);
 let scorecard=ranked?.round.card??{};
 if(!ranked)try {
@@ -1000,7 +998,7 @@ const plannerBase=document.createElement('canvas');
 plannerBase.width=minimap.width;
 plannerBase.height=minimap.height;
 const planner=createBag({
-  state,teeControl,lieLabel,updateTee,
+  state,lieLabel,
   lightweight:()=>!qualitySettings.effects||navigator.deviceMemory<=4,
   rattle(){shotAudio.unlock();shotAudio.play('clubs');},
   choose(index){clubIndex=index;orbitYaw=0;updateShotControls();},
@@ -1035,14 +1033,12 @@ function lockShotControls(locked) {
   $('flyover').hidden=locked||!landscape?.flyover;
   touchAim.hidden=locked;
   $('open-bag').disabled=locked;
-  teeControl.disabled=locked;
 }
 
-function updateTee(index=clubIndex) {
+function updateTee() {
   const addressing=phase==='ready'||phase==='swing';
-  const tee=addressing?teeSetup(hole,clubs[index],state,teeLevel()):null;
+  const tee=addressing?teeSetup(hole,clubs[clubIndex],state):null;
   teeHeight=tee?.height??0;
-  teeControl.hidden=!tee;
   teeMesh.visible=Boolean(tee);
   if(tee)teeMesh.scale.y=teeHeight;
 }
@@ -1108,7 +1104,6 @@ function restartHole({restore=false}={}) {
   [state.x,state.z]=practicePutting?[hole.cup[0]-.22,hole.cup[1]-.22]:hole.tee;
   state.vx=state.vz=0;
   strokes=0;
-  teeControl.querySelector('input[value="0"]').checked=true;
   accumulated=0;
   phase='ready';
   if(saved&&Number.isSafeInteger(saved.strokes)&&saved.strokes>0&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)&&Math.abs(saved.x)<=hole.width/2&&Math.abs(saved.z)<=hole.length/2){
@@ -1245,7 +1240,7 @@ async function shoot(direction,curve=0) {
     $('view-scorecard').disabled=true;
     $('message').textContent='Saving shot…';
     try{
-      playbackShot=await ranked.strike({hole:hole.number,label:club.label,direction,power,curve,tee:teeLevel()});
+      playbackShot=await ranked.strike({hole:hole.number,label:club.label,direction,power,curve,tee:0});
     }catch(error){
       pauseRound(error.message);
       return;
@@ -1256,7 +1251,7 @@ async function shoot(direction,curve=0) {
   }
   swing={club,direction,teeHeight,age:0,contact:putt?.16:.25,end:putt?.44:.84,power};
   const heading=ranked?playbackShot.heading:benchmarkMode?direction:launchHeading(direction,lie,club);
-  shot=makeShot(hole,club,state,heading,power,curve,teeLevel());
+  shot=makeShot(hole,club,state,heading,power,curve);
   shotYardage=club.flight?estimatedYards(hole,shot):0;
   phase='swing';
   $('message').textContent=putt?'Putting…':'Swinging…';
@@ -2514,7 +2509,6 @@ try{
     $('match-status').textContent='Hole '+hole.number+' of 9 · '+matchSummary(matchScores);
     $('match-status').hidden=false;
   }
-  teeControl.addEventListener('change',()=>updateTee(planner.open?planner.selection:clubIndex));
   $('restart').addEventListener('click',()=>restartHole());
   if(!matchScores)$('play-again').addEventListener('click',()=>restartHole());
   $('view-scorecard').addEventListener('click',showScorecard);

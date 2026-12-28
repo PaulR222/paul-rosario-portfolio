@@ -287,11 +287,16 @@ export function suggestedClub(hole,x,z) {
   if(distanceToGreen<19) return clubs.findIndex(club=>club.label==='LW');
   const range=gap(x,z,hole.cup)*yardsPerUnit;
   const tee=onTee(hole,x,z);
+  return clubForDistance(range,clubs.map(club=>clubPlay(lie,club,tee)));
+}
+
+export function clubForDistance(range,plays,putting=false) {
+  if(putting&&range<=maxPuttFeet/3)return clubs.findIndex(club=>!club.flight);
   // Prefer the shortest safe club that can reach. When out of range, take
   // the longest safe option and leave riskier recovery shots to the player.
   let best,reach=0;
   for(const [index,club] of clubs.entries()){
-    const play=clubPlay(lie,club,tee);
+    const play=plays[index];
     if(!club.flight||play.blocked||play.risky)continue;
     const carry=club.carry*play.strength;
     if(reach<range?carry>reach:carry>=range&&carry<reach){

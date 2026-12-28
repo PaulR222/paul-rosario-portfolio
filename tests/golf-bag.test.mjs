@@ -87,3 +87,31 @@ test('bag limits off-axis targets to each club while preserving direction and sh
     assert.deepEqual(limitTarget(ball,spot,driver),spot);
   }
 });
+
+test('dragging the target selects for the new yardage in both directions',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>new Response(await readFile(url)));
+  const {planTarget}=await import('../public/golf/v1/bag.mjs');
+  const {clubs,gap,yardsPerUnit}=await import('../public/golf/v1/course.mjs');
+  const {clubPlay}=await import('../public/golf/v1/club-play.mjs');
+  const ball={x:2,z:11};
+  const plays=lie=>clubs.map(club=>clubPlay(lie,club,lie==='tee'));
+  const tee=plays('tee');
+  assert.equal(planTarget(ball,[ball.x,ball.z],tee),null);
+  for(const [yards,label] of [[40,'LW'],[160,'7I'],[165,'6I'],[172,'6I'],[173,'5I'],
+    [205,'4H'],[275,'DR'],[165,'6I'],[80,'SW'],[165,'6I']]){
+    const point=[ball.x+.6*yards/yardsPerUnit,ball.z-.8*yards/yardsPerUnit];
+    const {index,target}=planTarget(ball,point,tee);
+    assert.equal(clubs[index].label,label);
+    assert.ok(gap(...point,target)<1e-9);
+  }
+  for(const [lie,yards,label,reach] of [
+    ['tee',350,'DR',285],['fairway',280,'3W',255],['rough',165,'4I',165],
+    ['tallRough',200,'6I',172*.82],['sand',150,'6I',172*.70],
+    ['green',12,'PT',12],['fairway',12,'LW',12],
+  ]){
+    const point=[ball.x,ball.z-yards/yardsPerUnit];
+    const {index,target}=planTarget(ball,point,plays(lie),lie==='green');
+    assert.equal(clubs[index].label,label,lie);
+    assert.ok(Math.abs(gap(ball.x,ball.z,target)*yardsPerUnit-reach)<1e-8);
+  }
+});
