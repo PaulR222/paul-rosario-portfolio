@@ -43,6 +43,13 @@ test("server-renders the photography archive", async () => {
   assert.equal(entries.length, orderedPhotos.length);
   for (const [index, photo] of orderedPhotos.entries()) {
     const entry = entries[index][0];
+    assert.ok(entry.includes(`photo-frame--${photo.frame.style} `));
+    if (photo.videoSrc) {
+      assert.ok(entry.includes(`<source src="${photo.videoSrc}"`));
+      assert.match(entry, /<video[^>]*loop[^>]*muted[^>]*playsInline[^>]*preload="none"/);
+    } else {
+      assert.doesNotMatch(entry, /<video\b/i);
+    }
     if (photo.frame.moulding) assert.ok(entry.includes(`data-moulding="/frames/${photo.frame.moulding}.webp"`));
     const landscape = !photo.videoSrc && (photo.rotateClockwise ? photo.height > photo.width : photo.width > photo.height);
     assert.match(entry, new RegExp(`photo-frame--mat-${landscape ? "none" : photo.frame.mat}\\b`));
@@ -56,11 +63,9 @@ test("server-renders the photography archive", async () => {
   assert.match(html, /photo-frame--graphite/);
   assert.match(html, /photo-frame--mat-ivory/);
   assert.equal(new Set(photos.map((photo) => [photo.frame.style, photo.frame.mat, photo.frame.width, photo.frame.matWidth, photo.frame.trim, photo.frame.corner].join("|"))).size, photos.length);
-  assert.equal(new Set(photos.map((photo) => photo.frame.style)).size, 16);
   assert.match(html, /Sunlit hand wearing a silver watch on a steering wheel/i);
   assert.match(html, /photo-image/);
-  assert.match(html, /2026-11-15-chicago-skyline-001\.mp4/);
-  assert.match(html, /<video[^>]*loop[^>]*muted[^>]*playsInline[^>]*preload="none"/);
+  assert.equal([...html.matchAll(/<video\b/gi)].length, photos.filter((photo) => photo.videoSrc).length);
   assert.doesNotMatch(html, /<video[^>]*autoplay/i);
   assert.match(html, /aria-label="Previous photo"/);
   assert.match(html, /aria-label="Next photo"/);
