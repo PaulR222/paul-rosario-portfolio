@@ -4,16 +4,15 @@ import { useEffect, useRef } from "react";
 
 const destinations = [
   { path: "/", label: "Home" },
-  { path: "/portfolio", label: "Portfolio", comingSoon: true },
   { path: "/photography", label: "Photography" },
-  { path: "/blog", label: "Blog", comingSoon: true },
   { path: "/golf", label: "Golf" },
   { path: "/desk", label: "Desk" },
-  { path: "/tower-defense", label: "Tower Defense" },
 ] as const;
 
+type UnlistedPath = "/portfolio" | "/blog" | "/tower-defense";
+
 export function SiteNav({ current, theme = "paper" }: {
-  current: (typeof destinations)[number]["path"];
+  current: (typeof destinations)[number]["path"] | UnlistedPath;
   theme?: "paper" | "photo";
 }) {
   const navRef = useRef<HTMLElement>(null);
@@ -62,16 +61,9 @@ export function SiteNav({ current, theme = "paper" }: {
       <ul className="site-nav-links">
         {destinations.map((item) => (
           <li key={item.path}>
-            {"comingSoon" in item ? (
-              <span data-nosnippet="" className="site-nav-soon" role="link" aria-label={item.label} aria-disabled="true" aria-describedby={`${item.label.toLowerCase()}-soon`} tabIndex={0}>
-                {item.label}
-                <span id={`${item.label.toLowerCase()}-soon`} className="site-nav-tip" role="tooltip">Coming soon</span>
-              </span>
-            ) : (
-              <a href={item.path} aria-current={current === item.path ? "page" : undefined}>
-                {item.label}
-              </a>
-            )}
+            <a href={item.path} aria-current={current === item.path ? "page" : undefined}>
+              {item.label}
+            </a>
           </li>
         ))}
       </ul>

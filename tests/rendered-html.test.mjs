@@ -121,13 +121,25 @@ test("the studio ships the room, second collection and on-demand inspection mesh
   }
 });
 
-test("Golf, Desk and Tower Defense are consecutive in both navigation templates", async () => {
-  const golf = readFileSync(new URL("../public/golf/index.html", import.meta.url), "utf8");
-  for (const html of [await (await render("/")).text(), await (await render("/desk")).text(), golf]) {
+test("both navigation templates show only Home, Photography, Golf and Desk", async () => {
+  const links = [
+    ["/", "Home"],
+    ["/photography", "Photography"],
+    ["/golf", "Golf"],
+    ["/desk", "Desk"],
+  ];
+  for (const path of ["/", "/photography", "/golf", "/desk", "/portfolio", "/blog", "/tower-defense"]) {
+    const html = path === "/golf"
+      ? readFileSync(new URL("../public/golf/index.html", import.meta.url), "utf8")
+      : await (await render(path)).text();
     const nav = html.match(/<nav\b[^>]*>.*?<\/nav>/s)?.[0];
-    assert.match(nav, /href="\/golf"[^>]*>Golf<\/a>\s*<\/li>\s*<li>\s*<a href="\/desk"[^>]*>Desk<\/a>/s);
-    assert.match(nav, /href="\/desk"[^>]*>Desk<\/a>\s*<\/li>\s*<li>\s*<a href="\/tower-defense"[^>]*>Tower Defense<\/a>/s);
-    assert.doesNotMatch(nav, /<details|<summary|Archive/);
+    assert.ok(nav, path);
+    const anchors = [...nav.matchAll(/<a href="([^"]+)"([^>]*)>([^<]+)<\/a>/g)];
+    assert.deepEqual(anchors.map(([, href, , label]) => [href, label]), links, path);
+    for (const [, href, attrs] of anchors) {
+      assert.equal(attrs.includes('aria-current="page"'), href === path, path);
+    }
+    assert.doesNotMatch(nav, /<details|<summary|Archive|Portfolio|Blog|Tower Defense|Coming soon/i);
     assert.doesNotMatch(html, /src="\/site-nav.js"/);
   }
 });
@@ -136,7 +148,7 @@ test("Tower Defense protects the game even on direct requests", async () => {
   const page = await render("/tower-defense");
   assert.equal(page.status, 200);
   const html = await page.text();
-  assert.match(html, /href="\/tower-defense" aria-current="page"/);
+  assert.match(html, /<h1>Tower Defense<\/h1>/);
   assert.match(html, /id="tower-password"/);
   assert.doesNotMatch(html, /<iframe|loadGameResources/);
   const game = await render("/tower-defense/play");
