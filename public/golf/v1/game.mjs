@@ -71,7 +71,6 @@ const scene=new THREE.Scene();
 const holeResources=new Set();
 scene.background=new THREE.Color('#b5c9d2');
 scene.fog=new THREE.Fog('#c4d6d5',10,78);
-const angledCamera=new THREE.OrthographicCamera(-1,1,1,-1,.1,160);
 const followCamera=new THREE.PerspectiveCamera(48,1,.025,160);
 let camera=followCamera;
 let cameraMode='follow',tour,impactView;
@@ -991,7 +990,10 @@ $('new-round').onclick=()=>{
   location.assign(roundUrl(options,{number:1}));
 };
 $('card-next').addEventListener('click',advanceRound);
-$('next').addEventListener('click',advanceRound);
+$('scorecard-dialog').addEventListener('close',event=>{
+  // WebKit can keep keyboard events on the closed dialog after a pointer click.
+  if(event.currentTarget.contains(document.activeElement))canvas.focus({preventScroll:true});
+});
 
 let showBagNextFrame=false;
 const plannerBase=document.createElement('canvas');
@@ -1001,7 +1003,7 @@ const planner=createBag({
   state,teeControl,lieLabel,updateTee,
   lightweight:()=>!qualitySettings.effects||navigator.deviceMemory<=4,
   rattle(){shotAudio.unlock();shotAudio.play('clubs');},
-  choose(index){clubIndex=index;orbitYaw=0;updatePanel();},
+  choose(index){clubIndex=index;orbitYaw=0;updateShotControls();},
   aim:aimAt,
   focusCourse(animate){
     if(animate)canvas.animate([{transform:'scale(1.045)'},{transform:'scale(1)'}],
@@ -1033,7 +1035,6 @@ function lockShotControls(locked) {
   $('flyover').hidden=locked||!landscape?.flyover;
   touchAim.hidden=locked;
   $('open-bag').disabled=locked;
-  $('club').disabled=locked;
   teeControl.disabled=locked;
 }
 
@@ -1046,15 +1047,9 @@ function updateTee(index=clubIndex) {
   if(tee)teeMesh.scale.y=teeHeight;
 }
 
-function updatePanel() {
-  $('next').hidden=phase!=='holed'||practicePutting||(ranked?Boolean(ranked.round.total):landscape?!nextOpenHole():finalHole);
+function updateShotControls() {
   speedHint.hidden=phase!=='flight'&&phase!=='rolling';
   if(speedHint.hidden)resetSpeed();
-  $('hole-label').textContent=courseName+' · Hole '+hole.number;
-  $('hole-details').textContent='Par '+hole.par+' · '+hole.yards+' yd';
-  $('hole-name').textContent=hole.name;
-  const lie=surface(hole,state.x,state.z);
-  $('lie').textContent=lieLabel(lie)??'–';
   const windMph=Math.round(Math.hypot(...hole.wind)*4);
   const arrow=$('course-wind-direction');
   $('course-wind-value').textContent=windMph+' mph';
@@ -1062,19 +1057,11 @@ function updatePanel() {
   // One pass per second at 4 mph. Cap the animation rate in strong winds.
   if(windMph)arrow.style.setProperty('--wind-duration',Math.max(.3,4/windMph)+'s');
   if(phase==='ready'){
-    const atTee=onTee(hole,state.x,state.z);
-    for(const [i,club] of clubs.entries()){
-      const option=$('club').options[i];
-      const {blocked,risky}=clubPlay(lie,club,atTee);
-      option.disabled=Boolean(blocked);
-      const distance=club.flight?club.carry+' yd carry':basePuttFeet(1)+' ft roll';
-      option.textContent=club.name+' · '+(blocked||distance+(risky?' · Risky':''));
+    const lie=surface(hole,state.x,state.z);
+    if(clubPlay(lie,clubs[clubIndex],onTee(hole,state.x,state.z)).blocked){
+      clubIndex=suggestedClub(hole,state.x,state.z);
     }
-    if($('club').options[clubIndex].disabled)clubIndex=suggestedClub(hole,state.x,state.z);
   }
-  $('club-spread').hidden=phase!=='ready'||!clubPlay(lie,clubs[clubIndex],onTee(hole,state.x,state.z)).risky;
-  $('lie-strength').textContent=lieAdjustment(lie,clubs[clubIndex])||'0%';
-  $('club').value=String(clubIndex);
   lockShotControls(phase!=='ready'||Boolean(drag)||charging);
   updateTee();
   if(phase==='ready'&&rapier)prepareGroundPhysics();
@@ -1133,7 +1120,7 @@ function restartHole({restore=false}={}) {
   trail.clear();
   clubIndex=suggestedClub(hole,state.x,state.z);
   resetHeading();
-  updatePanel();
+  updateShotControls();
   snapCamera=cameraDirty=true;
   showBagNextFrame=phase==='ready';
   monitor?.mark(restore?'Initial hole setup':'Hole restart',start);
@@ -1234,7 +1221,7 @@ async function shoot(direction,curve=0) {
   const lie=surface(hole,state.x,state.z);
   if(phase!=='ready'||power<=0||clubPlay(lie,clubs[clubIndex],onTee(hole,state.x,state.z)).blocked){
     setPower(0);
-    updatePanel();
+    updateShotControls();
     return;
   }
   delete canvas.parentElement.dataset.late;
@@ -1273,7 +1260,7 @@ async function shoot(direction,curve=0) {
   shotYardage=club.flight?estimatedYards(hole,shot):0;
   phase='swing';
   $('message').textContent=putt?'Putting…':'Swinging…';
-  updatePanel();
+  updateShotControls();
 }
 
 function swingAmount(club,strength) {
@@ -1302,7 +1289,7 @@ function advanceSwing(dt) {
   accumulated=0;
   strokes++;
   $('message').textContent=shot.duration>0?'Ball in flight…':'Ball rolling…';
-  updatePanel();
+  updateShotControls();
   return Math.max(0,dt-(swing.contact-previous));
 }
 
@@ -1352,7 +1339,7 @@ function finishShot(note) {
   cameraDirty=true;
   if(cameraMode==='follow')snapCamera=true;
   setPower(0);
-  updatePanel();
+  updateShotControls();
   showBagNextFrame=true;
   $('message').textContent=treeNotice?treeNotice+' '+note:note;
   treeNotice='';
@@ -1365,7 +1352,7 @@ function finishHole() {
   trail.clear();
   saveScorecard(true);
   shotAudio.play('cup');
-  updatePanel();
+  updateShotControls();
   if(practicePutting){
     $('message').textContent='Putt made. Restart to try again.';
     return;
@@ -1454,15 +1441,6 @@ for(const target of [canvas,touchAim]){
   target.addEventListener('contextmenu',event=>event.preventDefault());
   target.addEventListener('selectstart',event=>event.preventDefault());
 }
-
-$('expand-course').addEventListener('click',event=>{
-  const hidden=canvas.closest('.game').classList.toggle('expanded');
-  const button=event.currentTarget;
-  button.setAttribute('aria-expanded',String(!hidden));
-  button.title=hidden?'Show shot panel':'Hide shot panel';
-  button.setAttribute('aria-label',button.title);
-  canvas.focus({preventScroll:true});
-});
 
 function expireSwipe(){
   cancelAim();
@@ -1678,8 +1656,7 @@ function setFlyoverDisplay(active){
 function stopFlyover(resumeBag=true){
   if(!tour)return;
   const returnToBag=tour.returnToBag;
-  cameraMode=tour.previous;
-  camera=cameraMode==='follow'?followCamera:angledCamera;
+  cameraMode='follow';
   tour=null;
   setFlyoverDisplay(false);
   returnToBag?.(resumeBag&&!contextLost&&!document.querySelector('dialog[open]'));
@@ -1691,16 +1668,13 @@ function toggleFlyover(){
   stopOrbit();
   turnHold=null;
   clearSwipe();
-  tour={...landscape.flyover(hole),previous:cameraMode,returnToBag:planner.preview(),started:performance.now()};
+  tour={...landscape.flyover(hole),returnToBag:planner.preview(),started:performance.now()};
   cameraMode='flyover';
-  camera=followCamera;
   setFlyoverDisplay(true);
   canvas.focus({preventScroll:true});
 }
 
 function setupLandscapeControls(){
-  $('round').classList.add('alpine');
-  $('alpine-camera').hidden=false;
   if(landscape.flyover){
     landscape.reduced.addEventListener('change',event=>{
       if(event.matches)stopFlyover();
@@ -1746,15 +1720,6 @@ function setupLandscapeControls(){
     event.preventDefault();
     light.click();
   });
-  $('alpine-camera').onchange=event=>{
-    cameraMode=event.target.value;
-    camera=cameraMode==='follow'?followCamera:angledCamera;
-    cameraZoom=1;
-    orbitYaw=0;
-    cameraDirty=snapCamera=true;
-    canvas.focus({preventScroll:true});
-    scheduleFrame();
-  };
 }
 
 function applyQuality(settings) {
@@ -1934,33 +1899,18 @@ function view(dt) {
     cameraDirty=snapCamera=false;
     return;
   }
-  const overhead=overheadView();
-  if(landscape){if(overhead)camera.layers.enable(3);else camera.layers.disable(3);}
+  // Only performance benchmarks use overhead views.
+  if(landscape)camera.layers.enable(3);
   const greenOverhead=cameraMode==='green-overhead';
-  let halfHeight;
-  if(overhead){
-    if(!cameraDirty)return;
-    const x=greenOverhead?(greenTerrain.left+greenTerrain.right)/2:0;
-    const z=greenOverhead?(greenTerrain.north+greenTerrain.south)/2:0;
-    camera.up.set(0,0,-1);
-    camera.position.set(x,39,z);
-    camera.lookAt(x,0,z);
-    halfHeight=greenOverhead
-      ? Math.max((greenTerrain.south-greenTerrain.north)/2+.38,((greenTerrain.right-greenTerrain.left)/2+.28)/aspect)
-      : Math.max(hole.length/2+1,hole.width/(2*aspect)+.3);
-  } else {
-    const destination=new THREE.Vector3(state.x,0,state.z-2.55);
-    if(snapCamera) cameraTarget.copy(destination);
-    // Do not drift under the pointer while setting a putt or a full swing.
-    else if(!drag&&!charging) cameraTarget.lerp(destination,1-Math.exp(-7*dt));
-    const yaw=Math.atan2(4.9,11)+orbitYaw;
-    const radius=Math.hypot(4.9,11);
-    cameraPosition.set(Math.sin(yaw)*radius,9.4,Math.cos(yaw)*radius);
-    camera.position.copy(cameraTarget).add(cameraPosition);
-    camera.up.set(0,1,0);
-    camera.lookAt(cameraTarget);
-    halfHeight=Math.max(6.45,4.7/aspect)*cameraZoom;
-  }
+  if(!cameraDirty)return;
+  const x=greenOverhead?(greenTerrain.left+greenTerrain.right)/2:0;
+  const z=greenOverhead?(greenTerrain.north+greenTerrain.south)/2:0;
+  camera.up.set(0,0,-1);
+  camera.position.set(x,39,z);
+  camera.lookAt(x,0,z);
+  const halfHeight=greenOverhead
+    ? Math.max((greenTerrain.south-greenTerrain.north)/2+.38,((greenTerrain.right-greenTerrain.left)/2+.28)/aspect)
+    : Math.max(hole.length/2+1,hole.width/(2*aspect)+.3);
   camera.left=-halfHeight*aspect;
   camera.right=-camera.left;
   camera.top=halfHeight;
@@ -2265,21 +2215,22 @@ function diagnosticState(){
 
 async function setupBenchmark(){
   const {setupGameBenchmark}=await import('./diagnostics/game-benchmark.mjs');
+  const overheadCamera=new THREE.OrthographicCamera(-1,1,1,-1,.1,160);
   const api=setupGameBenchmark({
     monitor,options,labMode,hole,clubs,ground,surface,metresPerUnit,yardsPerUnit,state,
     trees:()=>treeMeshes.collisionTrees,
     pauseCourseView(paused){benchmarkCourseViewPaused=paused;},
     restart:()=>restartHole(),
-    setView(mode){cameraMode=mode; camera=mode==='follow'?followCamera:angledCamera; resize(); snapCamera=cameraDirty=true;},
+    setView(mode){cameraMode=mode; camera=mode==='follow'?followCamera:overheadCamera; resize(); snapCamera=cameraDirty=true;},
     setMotion(fn){benchmarkMotion=fn;},
     moveCamera(yaw,zoom){orbitYaw=yaw;cameraZoom=zoom;cameraDirty=true;},
-    setContours(enabled){if(contourOverlay.value!==enabled)$('green-contours').click();},
+    setContours(enabled){contourOverlay.value=enabled;},
     place(x,z,club,target,powerValue){
       state.x=x;state.z=z;state.vx=state.vz=0;
       clubIndex=club;
       aimAt(...target);
       setPower(powerValue);
-      updatePanel();
+      updateShotControls();
       snapCamera=cameraDirty=true;
     },
     strike(){shoot(angle);},
@@ -2358,7 +2309,7 @@ function frame(now, renderFrame=true, scheduleNext=true) {
   view(dt*playback);
   trail.faceCamera(camera,drawingHeight);
   if(landscape){
-    scene.fog.density=overheadView() ? .003 : cameraMode==='angled'&&landscape.golden.value ? .009 : .020;
+    scene.fog.density=overheadView() ? .003 : .020;
     const radius=camera.isOrthographicCamera?4.2*(camera.top-camera.bottom)/Math.max(1,canvas.clientHeight):0;
     ballMesh.scale.setScalar(Math.max(phase==='flight'?2.15:1,radius/visibleBallRadius));
   }
@@ -2563,22 +2514,7 @@ try{
     $('match-status').textContent='Hole '+hole.number+' of 9 · '+matchSummary(matchScores);
     $('match-status').hidden=false;
   }
-  const clubOptions=new Map();
-  for(const [i,club] of clubs.entries()){
-    if(!clubOptions.has(club.group)){
-      const group=document.createElement('optgroup');
-      group.label=club.group;
-      clubOptions.set(club.group,group);
-      $('club').append(group);
-    }
-    clubOptions.get(club.group).append(new Option(club.name,i));
-  }
   teeControl.addEventListener('change',()=>updateTee(planner.open?planner.selection:clubIndex));
-  $('club').addEventListener('change',()=>{
-    const choice=$('club').selectedOptions[0];
-    if(choice&&!choice.disabled)clubIndex=Number(choice.value);
-    updatePanel();
-  });
   $('restart').addEventListener('click',()=>restartHole());
   if(!matchScores)$('play-again').addEventListener('click',()=>restartHole());
   $('view-scorecard').addEventListener('click',showScorecard);
@@ -2588,15 +2524,10 @@ try{
   };
   $('sound').addEventListener('click',()=>{shotAudio.toggle();updateSound();});
   updateSound();
-  $('green-contours').addEventListener('click',()=>{
-    const next=!contourOverlay.value;
-    contourOverlay.value=next;
-    $('green-contours').setAttribute('aria-pressed',String(next));
-  });
   document.addEventListener('keydown',event=>{
     if(planner.open||event.key.toLowerCase()!=='v'||event.repeat||event.altKey||event.ctrlKey||event.metaKey||(event.target instanceof Element&&event.target.closest('input,select,textarea,[contenteditable="true"],dialog[open]')))return;
     event.preventDefault();
-    $('green-contours').click();
+    contourOverlay.value=!contourOverlay.value;
   });
   resizeObserver=new ResizeObserver(()=>resize());
   resizeObserver.observe(canvas);
@@ -2614,5 +2545,5 @@ try{
   monitor?.failure('errors',error);
   console.error(error);
   $('graphics-error').hidden=false;
-  for(const id of ['restart','view-scorecard','club','green-contours','sound']) $(id).disabled=true;
+  for(const id of ['restart','view-scorecard','sound']) $(id).disabled=true;
 }

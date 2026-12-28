@@ -64,7 +64,7 @@ function setupMobileView(){
   const toggle=document.getElementById('mobile-view');
   const label=toggle.querySelector('span');
   // Some mobile browsers still rubber-band the page during a pullback.
-  // Limit the fallback to the stage so the bag, scorecard and sidebar can scroll.
+  // Limit the fallback to the stage so the bag and scorecard can scroll.
   round.querySelector('.stage').addEventListener('touchmove',event=>{
     if(event.cancelable&&event.touches.length===1)event.preventDefault();
   },{passive:false});
@@ -103,7 +103,7 @@ async function startRound(){
   const slow=setTimeout(()=>{
     if(!loading.hidden)document.getElementById('load-status').textContent='Still preparing the course…';
   },12000);
-  const game='./game.mjs?v=swing-1';
+  const game='./game.mjs?v=course-1';
   const modules=[game,golferFile(readGolfer(options)),'./vendor/three.module.min.js','./vendor/three.core.min.js'];
   if(!ranked&&options.get('physics')!=='classic')modules.push('./vendor/rapier-0.19.3.mjs');
   for(const file of modules){

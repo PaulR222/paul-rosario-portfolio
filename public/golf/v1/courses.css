@@ -61,15 +61,12 @@
 }
 #alpine-light{display:inline-flex;align-items:center;gap:7px;justify-content:center;min-width:124px}
 #alpine-light[aria-pressed=true]{background:#393c2a;color:#ffe2a3;border-color:#82704c}
-#round.alpine #shot-speed{top:55px}
-#alpine-camera{width:auto;min-width:97px;padding-right:26px}
 @media(max-width:720px){.course-list ul{grid-template-columns:1fr}.alpine-card::before{background-position:center 62%}}
 
 #course-return{gap:6px}
 @media(max-width:1150px){
   #course-return span{display:none}
   #course-return{padding:9px}
-  .round-picker{flex-basis:325px}
 }
 @media(min-width:721px) and (max-width:1050px){
   .course-actions{width:100%;flex-wrap:wrap;gap:8px}
@@ -78,19 +75,7 @@
   .course-location{letter-spacing:.12em}
   .course-stats{font-size:.82rem;word-spacing:normal}
 }
-@media(max-width:850px){
-  .round-picker{gap:8px;flex-basis:260px;grid-template-columns:minmax(0,1fr) 125px}
-  .round-picker label{flex-direction:column;align-items:stretch;gap:3px}
-  .round-picker select{padding-inline:7px 22px;background-position:right 5px center;font-size:.79rem}
-  #course-return,#alpine-light{align-self:flex-end;margin-bottom:1px}
-}
 @media(max-width:720px){
-  #round.alpine .round-controls,#round.alpine header{gap:5px}
-  #round.alpine header button{padding-inline:7px}
-  .round-picker{max-width:none;flex-basis:240px}
-  .round-picker select{min-height:40px}
-  #course-return{padding:11px;margin-bottom:0}
-  #alpine-light{min-height:40px;margin-bottom:0}
   .course-list li{border-radius:14px}
   .playable:not(.alpine-card,.kuroshio-card)::before{background-position:69% center}
   .kuroshio-card::before{background-position:center 14%}
@@ -126,30 +111,48 @@
   .playable:hover .course-action svg{transform:translateX(4px)}
 }
 
-#round.alpine .round-picker{max-width:470px}
+/* Keep the course controls on a single line until the phone layout. */
 #card-courses{align-self:stretch}
-@media(max-width:1010px){
-  #round.alpine .round-picker{flex-basis:260px;grid-template-columns:minmax(0,1fr) 116px}
-  #round.alpine .round-picker label{flex-direction:column;align-items:stretch;gap:3px}
-  #round.alpine .round-controls{align-items:flex-end}
+@container picker (max-width:490px){
+  .round-picker select{padding-inline:7px 22px;background-position:right 5px center;font-size:.79rem}
+  .round-picker .label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(max-width:1050px){
+  .round-actions{gap:5px}
+  .round-actions button{padding-inline:7px}
+  .round-picker{gap:8px}
+}
+@media(max-width:960px){
+  #alpine-light{min-width:36px;padding-inline:9px}
+  #alpine-light span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(min-width:721px) and (max-width:900px){
+  .round-controls{gap:5px}
+}
+@media(min-width:721px) and (max-width:820px){
+  :is(#ranked-hud,#match-status):not([hidden])~.round-actions button{padding-inline:4px;font-size:.73rem}
+  #ranked-hud:not([hidden])~.round-actions #open-bag svg{display:none}
 }
 @media(max-width:720px){
-  #round.alpine .round-picker{max-width:none;flex-basis:calc(100% - 55px)}
-  #round.alpine #alpine-light{min-width:0;padding-inline:8px}
-  #round.alpine header button{padding-inline:5px}
+  .round-controls{gap:6px}
+  .round-picker{max-width:none}
+  .round-controls button,.round-picker select,#course-return{min-height:40px}
+  #course-return,#alpine-light{padding:11px}
+  .round-actions{width:100%}
+  .round-actions button{flex:auto;justify-content:center}
+}
+@media(max-width:420px){
+  .round-actions{gap:4px}
+  .round-actions button{font-size:.75rem;padding-inline:5px}
+}
+@media(max-width:360px){
+  .round-picker{grid-template-columns:minmax(0,1fr) 106px}
+  .round-picker select,.round-actions button{font-size:.71rem}
+  .round-actions button{padding-inline:3px}
+  #open-bag svg{display:none}
 }
 @media(max-width:390px){
-  #round.alpine header button,#alpine-light{font-size:.72rem}
-  #round.alpine #alpine-light{gap:4px;padding-inline:5px}
   #card-courses{font-size:.75rem;padding:6px}
-}
-@media(min-width:851px) and (max-width:1010px){
-  #round.alpine .round-picker select{font-size:.79rem;padding-inline:7px 22px;background-position:right 5px center}
-}
-@media(max-width:355px){
-  #round.alpine #alpine-light svg,#round.alpine #open-bag svg{display:none}
-  #round.alpine .round-picker{grid-template-columns:minmax(0,1fr) 106px}
-  #round.alpine .round-picker select{font-size:.73rem}
 }
 
 /* Fill the visible browser viewport on phones, including iOS Safari. */
@@ -158,30 +161,28 @@
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   padding:0 11px;min-height:44px;font-size:.78rem;border-color:#8caa91;
 }
-#mobile-view[aria-expanded=true] .shrink,#mobile-view[aria-expanded=false] .grow,
-#round.mobile-layout #expand-course{display:none}
+#mobile-view[aria-expanded=true] .shrink,#mobile-view[aria-expanded=false] .grow{display:none}
 #round.mobile-layout #shot-speed{top:61px}
 #round.mobile-layout .stage-controls{z-index:5}
 #round.course-only .stage:has(#graphics-error:not([hidden])) .stage-controls{z-index:9}
 @media(max-width:360px){#mobile-view[aria-expanded=true]{padding-inline:6px;font-size:.7rem;gap:3px}}
-#round.mobile-layout #alpine-camera{min-height:44px}
 html:has(#round.course-only){overflow:hidden;overscroll-behavior:none}
 body:has(#round.course-only){position:fixed;inset:0;min-height:0;overflow:hidden;overscroll-behavior:none}
 body:has(#round.course-only) .golf-menu,
-#round.course-only :is(.round-controls,.sidebar,.attribution,#ranked-hud,#alpine-camera){display:none}
-#round.course-only{position:fixed;inset:0;width:100%;height:100dvh;padding:0}
-#round.course-only :is(.play-area,.game,.stage,canvas#course){
-  display:block;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:0;
-}
+#round.course-only :is(.round-controls,.attribution){display:none}
+#round.course-only{position:fixed;inset:0}
+#round.course-only .play-area{grid-template-rows:minmax(0,1fr)}
 .course-only .course-wind,.course-only .stage-controls{top:calc(env(safe-area-inset-top) + 10px)}
 .course-only .course-wind,.course-only #touch-aim{left:calc(env(safe-area-inset-left) + 10px)}
 .course-only .stage-controls,.course-only #map-panel{right:calc(env(safe-area-inset-right) + 10px)}
 .course-only #map-panel,.course-only #touch-aim{bottom:calc(env(safe-area-inset-bottom) + 10px)}
 #round.course-only #shot-speed{top:calc(env(safe-area-inset-top) + 61px);right:calc(env(safe-area-inset-right) + 10px)}
-.course-only .stage[data-late]::after{
-  content:attr(data-late);position:absolute;top:21%;left:50%;transform:translateX(-50%);
+.stage[data-late]::after{
+  content:attr(data-late);position:absolute;top:10px;left:50%;transform:translateX(-50%);
   background:#183129ed;padding:7px 12px;border-radius:6px;font-size:.82rem;white-space:nowrap;pointer-events:none;
 }
+
+#round.mobile-layout .stage[data-late]::after{top:21%}
 
 /* Golfer portraits use the actual models. The menu itself never starts WebGL. */
 .roster-heading,.jerseys,.golfer-card label,.jerseys button{display:flex;align-items:center}
@@ -275,8 +276,8 @@ body:has(#round.course-only) .golf-menu,
 #flyover-guide{display:block;max-width:49ch;font-size:clamp(.82rem,1.45vw,.98rem);line-height:1.47}
 #flyover-info>div{height:3px;margin-top:15px;width:min(100%,400px);background:#ffffff35}
 #flyover-progress{display:block;width:100%;height:100%;background:#aff7e9;transform-origin:left}
-.stage.touring :is(.course-wind,#touch-aim,#map-panel,#alpine-camera,#mobile-view,#pin-indicator,#shot-feedback){visibility:hidden;pointer-events:none}
-.stage.touring #alpine-camera,.stage.touring #mobile-view{display:none}
+.stage.touring :is(.course-wind,#touch-aim,#map-panel,#pin-indicator,#shot-feedback){visibility:hidden;pointer-events:none}
+.stage.touring #mobile-view{display:none}
 .stage.touring #course{cursor:pointer}
 #round.mobile-layout #flyover{min-height:44px}
 #round.mobile-layout:not(.course-only) #flyover[aria-pressed=false]{padding-inline:10px}

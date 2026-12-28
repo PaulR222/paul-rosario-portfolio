@@ -39,18 +39,19 @@
 :root{font-family:system-ui,sans-serif;color:#f4edda;background:#152924;color-scheme:dark;--lime:#d9efac;--muted:#b6c8b8;--line:#446356}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 22% 0%,#365647,transparent 72%)}
-main{margin:auto;padding-bottom:18px}
-header,.info-top,.power-label{display:flex;align-items:center;justify-content:space-between;gap:12px}
 h1,h2{font-family:Georgia,serif;font-weight:500;letter-spacing:-.045em;margin:0}
 h1{font-size:clamp(2rem,5vw,3.7rem);line-height:1}
-header{margin:0 0 0 auto;justify-content:flex-end;flex-wrap:wrap}
 button{font:inherit;cursor:pointer;touch-action:manipulation;border:1px solid var(--line);background:#213d32;color:#f4edda;border-radius:7px;padding:8px 12px;font-size:.82rem;font-weight:650}
 button:hover{border-color:var(--lime)}
 button:focus-visible,canvas:focus-visible{outline:2px solid var(--lime);outline-offset:-4px}
 button:disabled{opacity:.55;cursor:default}
 button.primary{background:var(--lime);color:#1d392b;border-color:var(--lime)}
-.round-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.round-picker{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;flex:1 1 355px;max-width:520px;min-width:0}
+.play-area{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.round-controls,.round-actions{display:flex;align-items:center;gap:8px}
+.round-controls{padding:8px;flex-wrap:wrap}
+.round-actions{margin-left:auto;gap:12px}
+.round-controls button,.round-controls .round-link{min-height:36px;white-space:nowrap}
+.round-picker{container:picker / inline-size;display:grid;grid-template-columns:minmax(0,1fr) clamp(116px,42%,216px);gap:12px;flex:1;max-width:520px;min-width:0}
 .round-picker label{display:flex;align-items:center;gap:7px;min-width:0}
 .round-picker select{flex:1;min-height:36px}
 .round-link{display:inline-flex;align-items:center;justify-content:center;color:#f4edda;background:#213d32;border:1px solid var(--line);border-radius:7px;padding:8px 12px;font-size:.82rem;font-weight:650;text-decoration:none}
@@ -59,8 +60,7 @@ button.primary{background:var(--lime);color:#1d392b;border-color:var(--lime)}
 #match-scorecard{width:100%;margin:12px 0;border-collapse:collapse;text-align:center;font-size:.8rem;font-variant-numeric:tabular-nums}
 #match-scorecard :is(td,th){padding:5px 4px;border-bottom:1px solid var(--line)}
 #continue-match{width:100%;margin-bottom:8px;background:var(--lime);color:#1d392b}
-.game{display:grid;grid-template-columns:minmax(0,1fr) 278px;gap:14px}
-.stage{position:relative;overflow:hidden;border:1px solid #507769;border-radius:12px;background:#284c44}
+.stage{position:relative;overflow:hidden;background:#284c44}
 /* Keep swipes on the course and its overlays out of the page scroll. */
 .stage,#map-control{touch-action:none;overscroll-behavior:none}
 /* Prevent long presses on the game from opening selection or image menus. */
@@ -68,14 +68,13 @@ button.primary{background:var(--lime);color:#1d392b;border-color:var(--lime)}
 .stage canvas,#touch-aim button{-webkit-tap-highlight-color:transparent}
 #course[data-touch]:focus{outline:none}
 #shot-speed:not([hidden])~#map-panel{pointer-events:none}
-#touch-aim,.touch-tip{display:none}
+#touch-aim{display:none}
 @media(any-pointer:coarse){
  #touch-aim{position:absolute;left:9px;bottom:9px;display:flex;gap:6px}
  #touch-aim button{display:grid;place-items:center;width:46px;height:46px;padding:0;background:#183129ed;border:1px solid #8caa91;touch-action:none}
  #touch-aim button:active{color:#172d28;background:var(--lime)}
- .touch-tip{display:block;margin-top:5px}
 }
-canvas#course{display:block;width:100%;height:clamp(410px,70dvh,680px);touch-action:none;cursor:grab}
+canvas#course{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas[data-aiming],canvas[data-orbiting]{cursor:grabbing}
 #shot-speed{position:absolute;z-index:6;box-shadow:0 3px 12px #10231a55}
 #shot-speed{right:10px;top:10px;background:#183129ed;border:1px solid #8caa91;border-radius:7px;padding:8px 12px;font-size:.82rem;font-weight:650;pointer-events:none}
@@ -89,7 +88,6 @@ canvas[data-aiming],canvas[data-orbiting]{cursor:grabbing}
 #pin-indicator[data-side="up"]::after{top:auto;bottom:100%;transform:translateX(-50%) rotate(180deg)}
 #pin-indicator[data-side="left"]::after{top:50%;left:auto;right:100%;transform:translateY(-50%) rotate(90deg)}
 #pin-indicator[data-side="right"]::after{top:50%;left:100%;transform:translateY(-50%) rotate(-90deg)}
-.contour-controls{position:absolute;bottom:9px;left:9px;display:grid;gap:4px;justify-items:start}
 #map-panel{position:absolute;bottom:9px;right:9px;width:117px;display:grid;gap:4px}
 #map-panel[data-state="expanded"]{width:min(48%,234px,calc((max(410px,70dvh) - 124px)*.72))}
 #map-panel[data-state="hidden"]{width:auto}
@@ -98,7 +96,6 @@ canvas[data-aiming],canvas[data-orbiting]{cursor:grabbing}
 #map-control{width:100%;display:grid;gap:0;padding:0;overflow:hidden;border:1px solid #7a9a80;border-radius:7px;background:#173b2e;color:#fff4d6;text-align:center;cursor:default}
 #map{display:block;width:100%;height:auto;aspect-ratio:260/360}
 #map-yardage{display:block;border-top:1px solid #72917a;padding:5px 2px;font-size:.72rem;font-weight:700;font-variant-numeric:tabular-nums}
-.club-control{display:grid;gap:5px;margin:10px 0}
 #tee-control{margin:0;padding:0;border:0;min-width:0}
 #tee-control legend{width:100%;padding:0;margin-bottom:5px}
 .tee-options{display:flex;gap:3px;padding:3px;border:1px solid var(--line);background:#162e24;border-radius:8px}
@@ -110,19 +107,12 @@ canvas[data-aiming],canvas[data-orbiting]{cursor:grabbing}
 .tee-options input:disabled+span{opacity:.65}
 .tee-options span::before{content:"";width:9px;height:16px;background:radial-gradient(circle at 50% 4px,currentColor 3.5px,transparent 4px) center bottom / 100% var(--height) no-repeat,linear-gradient(currentColor,currentColor) center bottom / 2px var(--height) no-repeat}
 @media(pointer:coarse){.tee-options span{min-height:40px}}
-.lie-penalty{color:#d9efac;font-variant-numeric:tabular-nums}
-.attribution{margin-top:16px;color:var(--muted);font-size:.68rem}
+.attribution{padding:16px 8px 18px;color:var(--muted);font-size:.68rem}
 .attribution a{color:inherit}
 select{min-width:0;width:100%;appearance:none;background:#162e24 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' fill='none' stroke='%23d9efac' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;color:#f4edda;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:.86rem;padding:8px 36px 8px 10px}
-.sidebar{min-width:0;align-self:start}.panel-contours{margin:9px 3px 0}.panel-contours button{width:fit-content;min-height:28px;padding:2px 0;border:0;background:transparent;color:var(--muted);font-size:.75rem;text-align:left}.panel-contours button:hover{background:transparent;color:var(--muted)}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0 0;text-align:center}
-.stats div{min-width:0}
-dt{font-size:.69rem;color:var(--muted)}
-dd{margin:3px 0 0;font-size:.79rem;font-weight:700}
-
-@media(max-width:720px){#map-panel{width:87px;bottom:6px;right:6px}#map-panel[data-state="expanded"]{width:min(51%,196px,calc((max(270px,100dvh - 273px) - 111px)*.72))}.map-actions button{padding:4px;font-size:.64rem}#map-yardage{font-size:.62rem}.stats{margin-top:5px}.club-control{margin:6px 0}}
+@media(max-width:720px){#map-panel{width:87px;bottom:6px;right:6px}#map-panel[data-state="expanded"]{width:min(51%,196px,calc((max(270px,100dvh - 273px) - 111px)*.72))}.map-actions button{padding:4px;font-size:.64rem}#map-yardage{font-size:.62rem}}
 .stage-controls{position:absolute;top:10px;right:10px;display:flex;align-items:stretch;gap:5px}
-.stage-controls button,.stage-controls select{background:#183129ed;white-space:nowrap}.stage-controls select{width:auto;font-size:.8rem}
+.stage-controls button{background:#183129ed;white-space:nowrap}
 .course-wind{position:absolute;top:10px;left:10px;pointer-events:none;background:#183129ed;border:1px solid #557769;border-radius:6px;padding:5px 8px;display:flex;gap:7px;align-items:center;color:#e9f6e9;font-size:.72rem;line-height:1.24}
 .course-wind strong{display:block;font-weight:700}
 .course-wind-label{display:block;font-size:.55rem;letter-spacing:.10em;text-transform:uppercase;color:#c1d6c7}
@@ -130,33 +120,15 @@ dd{margin:3px 0 0;font-size:.79rem;font-weight:700}
 .wind-arrow::before{content:"";position:absolute;right:1px;top:5px;width:6px;height:6px;border-right:2px solid #b1ead9;border-top:2px solid #b1ead9;transform:rotate(45deg)}
 .wind-arrow::after{content:"";position:absolute;left:1px;right:2px;top:8px;height:2px;background:repeating-linear-gradient(90deg,#b1ead9 0 4px,transparent 4px 7px);animation:wind-flow var(--wind-duration,1s) linear infinite}
 @keyframes wind-flow{to{background-position:14px 0}}
-@media(max-width:480px){.stage-controls{gap:4px;right:6px}.stage-controls button,.stage-controls select{padding:6px;min-height:33px;font-size:.66rem}.course-wind{left:6px;padding:4px 5px;gap:3px;font-size:.64rem}.wind-arrow{width:17px}.contour-controls{bottom:6px;left:6px}}
+@media(max-width:480px){.stage-controls{gap:4px;right:6px}.stage-controls button{padding:6px;min-height:33px;font-size:.66rem}.course-wind{left:6px;padding:4px 5px;gap:3px;font-size:.64rem}.wind-arrow{width:17px}}
 @media(prefers-reduced-motion:reduce){.wind-arrow::after{animation:none}}
 #graphics-error{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:25px;text-align:center;background:#243e36;z-index:8}
-.panel{background:#203a30;border:1px solid var(--line);padding:15px;border-radius:12px;align-self:start}
-.swing-instructions{margin:12px 0 0;padding:12px;border:1px solid var(--line);border-radius:7px;background:#193128;color:#e2ebdc;font-size:.78rem;line-height:1.5}.swing-instructions strong{display:block;margin-bottom:4px;color:var(--lime);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase}
-.score-buttons{display:flex;gap:6px;margin-top:4px}
-.score-buttons button{flex:1 0 auto;padding:9px 4px;font-size:.76rem}
 #aim-max{display:inline-block;margin-left:6px;padding:2px 4px;border-radius:3px;background:var(--lime);color:#172d28;font-size:.64rem;letter-spacing:.04em;vertical-align:1px}
 #aim-distance[data-adjustment]::after{content:attr(data-adjustment);color:#fbd397;margin-left:7px;padding-left:7px;border-left:1px solid #ffffff55}
-.info-top{align-items:flex-start}
-.hole-details{display:block;margin-top:4px;color:var(--muted);font-size:.76rem;font-weight:600;line-height:1.4;text-align:left}
 .label{font-size:.68rem;font-weight:750;color:var(--lime);letter-spacing:.12em;text-transform:uppercase}
 h2{font-size:1.8rem;line-height:1.03;margin-top:4px}
-#strokes{font-size:.83rem;white-space:nowrap;color:var(--muted)}
-.power-label{margin-bottom:5px}
-#strength{font-size:.74rem;color:var(--muted);font-variant-numeric:tabular-nums}
-.track{height:8px;border-radius:4px;background:#112920;overflow:hidden}
-#fill{height:100%;width:0;background:linear-gradient(90deg,#95bf83,#e7eda1)}
-#message{margin:10px 0;color:#e2ebdc;font-size:.82rem;min-height:2.5em;line-height:1.45}
-#next{width:100%;min-height:44px;margin-bottom:4px}
-body:has(#scorecard-dialog[open]) #next{visibility:hidden}
-details{margin-top:11px;padding-top:8px;border-top:1px solid var(--line);font-size:.76rem;color:var(--muted)}
-details p{line-height:1.5;margin:6px 0 0}
-summary{cursor:pointer;color:#dce9cb}
-#terrain-key{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px;list-style:none;padding:0;margin:8px 0 0}
-#terrain-key li{display:flex;align-items:center;gap:6px}
-#terrain-key span{display:inline-block;width:12px;height:12px;border:1px solid #abc4a0;border-radius:3px;flex:none}
+/* Announce shot progress without covering the course. */
+#message{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 dialog{width:min(380px,calc(100% - 30px));max-height:85dvh;background:#203a30;border:1px solid #769785;border-radius:12px;padding:20px;color:#f4edda}
 dialog::backdrop{background:#10231ada}
 dialog p{color:var(--muted)}
@@ -165,52 +137,13 @@ dialog button{width:100%}
 #scorecard-dialog{width:min(760px,calc(100% - 24px));padding:20px}
 .scorecard-scroll{overflow-x:auto;margin:16px 0;-webkit-overflow-scrolling:touch}.scorecard-table{width:100%;min-width:620px;border-collapse:collapse;text-align:center;font-size:.78rem;font-variant-numeric:tabular-nums}.scorecard-table th,.scorecard-table td{border:1px solid #6d8a78;padding:9px 5px;white-space:nowrap}.scorecard-table th{background:#183129;color:#d9efac}.scorecard-table .current-hole{background:#355a47}.scorecard-table .in-progress{color:#f2d589}.scorecard-note{font-size:.75rem;line-height:1.45}
 [hidden]{display:none!important}
-#expand-course{display:none}
-@media(min-width:721px){
- main{padding-inline:8px}
- .play-area{display:grid;grid-template-rows:auto minmax(320px,1fr);height:100dvh;padding-block:8px}
- .round-controls{margin-bottom:8px}
- .game{grid-template-columns:minmax(0,1fr) clamp(236px,20vw,268px);grid-template-rows:minmax(0,1fr);gap:8px}
- .stage{min-height:0}
- canvas#course{height:100%}
- .sidebar{max-height:100%;overflow:auto}
- .panel{padding:12px}
- #expand-course{display:grid;place-items:center;padding:8px}
- #expand-course[aria-expanded="false"] svg{transform:scaleX(-1)}
- #round:not(.mobile-layout) .game.expanded{grid-template-columns:1fr}
- #round:not(.mobile-layout) .game.expanded .sidebar{display:none}
- #round:not(.mobile-layout) .game.expanded .stage[data-late]::after{content:attr(data-late);position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#183129ed;padding:7px 12px;border-radius:6px;font-size:.82rem;pointer-events:none}
-}
-@media(min-width:721px) and (max-width:900px){
- header{gap:5px}
- header button{padding-inline:7px}
- #map-panel{width:95px}
-}
-@media(min-width:721px) and (max-height:600px){
- .swing-instructions{padding:7px;line-height:1.3}
- .panel{padding:9px}
- .club-control,.stats,#message{margin-block:6px}
-}
-@media(pointer:coarse){
- .panel-contours button{min-height:36px;line-height:36px}
-}
-@media(max-width:720px){
- main{width:calc(100% - 18px);padding-top:12px}
- header{margin-left:auto}
- h1{font-size:clamp(1.7rem,8vw,2.6rem)}
- .game{grid-template-columns:1fr;gap:8px}
- canvas#course{height:clamp(270px,calc(100dvh - 273px),580px)}
- .panel{padding:9px 12px}
- .info-top h2{font-size:1.44rem}
- #message{min-height:0;margin:6px 0}
- details{margin-top:6px;padding-top:5px}
-}
+@media(min-width:721px) and (max-width:900px){#map-panel{width:95px}}
 #scorecard-body .score-row>*,#match-scorecard tr>:nth-child(3){background:#c9e1aa;color:#152e24;font-weight:750;font-variant-numeric:tabular-nums}
 #scorecard-body .score-row>.current-hole{background:#ffdb87;box-shadow:inset 0 0 0 1px #fff0c1}
 </style>
-<link rel="stylesheet" href="/golf/v1/bag.css?v=clubs-2">
-<link rel="stylesheet" href="/golf/v1/courses.css?v=kuroshio-4">
-<link rel="stylesheet" href="/golf/v1/ranked.css?v=nine-1">
+<link rel="stylesheet" href="/golf/v1/bag.css?v=course-1">
+<link rel="stylesheet" href="/golf/v1/courses.css?v=course-1">
+<link rel="stylesheet" href="/golf/v1/ranked.css?v=course-1">
 </head>
 <body>
 <div class="golf-menu">
@@ -338,7 +271,7 @@ dialog button{width:100%}
 </dialog>
 <main id="round" hidden>
 <div class="play-area">
-  <div id="round-controls" class="round-controls">
+  <header id="round-controls" class="round-controls">
     <a id="course-return" class="round-link" href="/golf" aria-label="Back to courses" title="Back to courses">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
       <span>Courses</span>
@@ -357,89 +290,73 @@ dialog button{width:100%}
       <span>Golden hour</span>
     </button>
     <p id="match-status" hidden></p>
-    <header><button type="button" id="open-bag" aria-haspopup="dialog" aria-keyshortcuts="B" title="Open golf bag (B)" disabled>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 10h12l-1 12H7zM9 10 7 3H3v2h4m5 5V2h4v2h-4m3 6 3-5h3v2h-4M7 15h10"/></svg>Bag</button><button id="sound" type="button" aria-pressed="true">Sound on</button><button id="restart" type="button">Restart hole</button>
-      <button id="expand-course" type="button" aria-controls="shot-panel" aria-expanded="true" title="Hide shot panel" aria-label="Hide shot panel">
-        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="2.5" width="17" height="15" rx="2"/><path d="M13 3v14M6 7l3 3-3 3"/></svg>
+    <div id="ranked-hud" hidden><span id="ranked-player"></span><span role="status" id="sync-status"></span></div>
+    <div class="round-actions">
+      <button type="button" id="open-bag" aria-haspopup="dialog" aria-keyshortcuts="B" title="Open golf bag (B)" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 10h12l-1 12H7zM9 10 7 3H3v2h4m5 5V2h4v2h-4m3 6 3-5h3v2h-4M7 15h10"/></svg>Bag
       </button>
-    </header>
-  </div>
-  <div id="ranked-hud" hidden><span id="ranked-player"></span><span role="status" id="sync-status"></span></div>
-  <div class="game">
-    <div class="stage">
-      <div id="course-loading" role="status">
-        <small>THE LANDING SPOT</small><strong id="load-hole"></strong>
-        <progress id="load-progress" value="0" max="4" aria-label="Course preparation"></progress>
-        <span id="load-status">Loading terrain…</span>
-      </div>
-      <canvas id="course" tabindex="0" aria-label="3D golf course. Pull down anywhere on the course, then swipe up and release quickly. Press and hold the course or hold Space during a shot for 3× speed. Right-drag to orbit. Scroll to zoom. Tap the left or right arrow to aim, or hold to turn faster."></canvas>
-      <span id="shot-speed" hidden>Hold for 3× speed</span>
-      <span id="pin-indicator" hidden aria-hidden="true"></span>
-      <span id="aim-distance" hidden aria-hidden="true"><span id="aim-value"></span><span id="aim-max" hidden>MAX</span></span>
-      <span id="shot-feedback" hidden role="status"></span>
-      <span id="pull-guide" hidden aria-hidden="true"></span>
-      <span id="swipe-guide" hidden aria-hidden="true"></span>
-      <div class="course-wind" aria-label="Course wind">
-        <span class="wind-arrow" id="course-wind-direction" aria-hidden="true"></span>
-        <span><span class="course-wind-label">Wind</span><strong id="course-wind-value"></strong></span>
-      </div>
-      <div id="flyover-info" hidden role="status">
-        <span class="label" id="flyover-hole"></span>
-        <strong id="flyover-title"></strong>
-        <span id="flyover-guide"></span>
-        <div aria-hidden="true"><i id="flyover-progress"></i></div>
-      </div>
-      <div class="stage-controls">
-        <button id="flyover" type="button" aria-label="Flyover" title="Fly over this hole (F)" hidden aria-keyshortcuts="F" aria-pressed="false">
-          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 3 3 10l7 3 3 7 8-17ZM10 13 21 3"/>
-          </svg>
-          <span>Flyover</span>
-        </button>
-        <select id="alpine-camera" hidden aria-label="Camera"><option value="follow">Follow</option><option value="angled">Elevated</option><option value="overhead">Full hole</option><option value="green-overhead">Green</option></select>
-        <button id="mobile-view" type="button" aria-controls="round-controls shot-panel" hidden>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path class="shrink" d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/>
-            <path class="grow" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
-          </svg>
-          <span></span>
-        </button>
-      </div>
-      <div id="touch-aim" role="group" aria-label="Aim. Tap to adjust or hold to turn faster." hidden>
-        <button type="button" aria-label="Aim left" data-turn="-1">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
-        </button>
-        <button type="button" aria-label="Aim right" data-turn="1">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-        </button>
-      </div>
-      <div id="map-panel" data-state="compact" role="group" aria-label="Minimap">
-        <div id="map-control" role="img" aria-label="Hole map">
-          <canvas id="map" width="260" height="360" aria-hidden="true"></canvas><span id="map-yardage">450 yd to pin</span>
-        </div>
-      </div>
-      <div id="graphics-error" hidden role="status">
-        <span id="graphics-message">This browser couldn’t start the 3D course.</span>
-        <button type="button" id="graphics-retry">Retry course</button>
-        <button type="button" id="graphics-reduced">Restart with Performance graphics</button>
+      <button id="view-scorecard" type="button" aria-haspopup="dialog" aria-controls="scorecard-dialog">View scorecard</button>
+      <button id="sound" type="button" aria-pressed="true">Sound on</button>
+      <button id="restart" type="button">Restart hole</button>
+    </div>
+  </header>
+  <div class="stage">
+    <div id="course-loading" role="status">
+      <small>THE LANDING SPOT</small><strong id="load-hole"></strong>
+      <progress id="load-progress" value="0" max="4" aria-label="Course preparation"></progress>
+      <span id="load-status">Loading terrain…</span>
+    </div>
+    <canvas id="course" tabindex="0" aria-label="3D golf course. Pull down anywhere on the course, then swipe up and release quickly. Press and hold the course or hold Space during a shot for 3× speed. Right-drag to orbit. Scroll to zoom. Tap the left or right arrow to aim, or hold to turn faster."></canvas>
+    <span id="message" role="status"></span>
+    <span id="shot-speed" hidden>Hold for 3× speed</span>
+    <span id="pin-indicator" hidden aria-hidden="true"></span>
+    <span id="aim-distance" hidden aria-hidden="true"><span id="aim-value"></span><span id="aim-max" hidden>MAX</span></span>
+    <span id="shot-feedback" hidden role="status"></span>
+    <span id="pull-guide" hidden aria-hidden="true"></span>
+    <span id="swipe-guide" hidden aria-hidden="true"></span>
+    <div class="course-wind" aria-label="Course wind">
+      <span class="wind-arrow" id="course-wind-direction" aria-hidden="true"></span>
+      <span><span class="course-wind-label">Wind</span><strong id="course-wind-value"></strong></span>
+    </div>
+    <div id="flyover-info" hidden role="status">
+      <span class="label" id="flyover-hole"></span>
+      <strong id="flyover-title"></strong>
+      <span id="flyover-guide"></span>
+      <div aria-hidden="true"><i id="flyover-progress"></i></div>
+    </div>
+    <div class="stage-controls">
+      <button id="flyover" type="button" aria-label="Flyover" title="Fly over this hole (F)" hidden aria-keyshortcuts="F" aria-pressed="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 3 3 10l7 3 3 7 8-17ZM10 13 21 3"/>
+        </svg>
+        <span>Flyover</span>
+      </button>
+      <button id="mobile-view" type="button" aria-controls="round-controls" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path class="shrink" d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/>
+          <path class="grow" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
+        </svg>
+        <span></span>
+      </button>
+    </div>
+    <div id="touch-aim" role="group" aria-label="Aim. Tap to adjust or hold to turn faster." hidden>
+      <button type="button" aria-label="Aim left" data-turn="-1">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <button type="button" aria-label="Aim right" data-turn="1">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+    </div>
+    <div id="map-panel" data-state="compact" role="group" aria-label="Minimap">
+      <div id="map-control" role="img" aria-label="Hole map">
+        <canvas id="map" width="260" height="360" aria-hidden="true"></canvas><span id="map-yardage">450 yd to pin</span>
       </div>
     </div>
-    <div class="sidebar" id="shot-panel"><section class="panel" aria-label="Hole and score">
-      <div class="info-top"><div><span class="label" id="hole-label"></span><span class="hole-details" id="hole-details"></span><h2 id="hole-name"></h2></div></div>
-      <dl class="stats">
-        <div><dt>Lie</dt><dd id="lie"></dd></div>
-        <div><dt>Lie penalty</dt><dd id="lie-strength" class="lie-penalty" title="Percentage taken off the selected club’s shot because of the lie."></dd></div>
-      </dl>
-      <label class="club-control"><span class="label">Club</span><select id="club"></select></label>
-      <div id="club-spread" class="spread-note" role="status" hidden>Increased spread due to current lie.</div>
-      <p id="message" role="status">Pull down on the course, then swipe up and release to hit.</p>
-      <button id="next" type="button" class="primary" hidden>Next hole →</button>
-      <div class="score-buttons">
-        <button id="view-scorecard" type="button">View scorecard</button>
-        <button class="reset-score" type="button">Reset score</button>
-      </div>
-      <p class="swing-instructions"><strong>How to hit</strong>Pull down for distance. Swipe straight up for a straight shot, up-left for a draw or up-right for a slice. Release quickly.<span class="touch-tip">Tap the arrows to aim. Hold to turn faster.</span></p>
-    </section><div class="panel-contours"><button id="green-contours" type="button" aria-pressed="false">Press V for green contours</button></div></div>
+    <div id="graphics-error" hidden role="status">
+      <span id="graphics-message">This browser couldn’t start the 3D course.</span>
+      <button type="button" id="graphics-retry">Retry course</button>
+      <button type="button" id="graphics-reduced">Restart with Performance graphics</button>
+    </div>
   </div>
 </div>
 <footer class="attribution"><span id="survey-credit">Aerial imagery and elevation by <a href="https://www.usgs.gov/the-national-map-data-delivery/gis-data-download">USDA/USGS</a>. Course outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</span> Golf recordings by <a href="https://freesound.org/people/laurent/sounds/59297/">laurent</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, trimmed), <a href="https://freesound.org/people/Mikes-MultiMedia/sounds/402994/">Mikes-MultiMedia</a> <a href="https://freesound.org/people/lmbubec/sounds/119451/">lmbubec</a> and <a href="https://freesound.org/people/inbeeld/sounds/21878/">inbeeld</a> (CC0), and <a href="https://freesound.org/people/Bluesy1905/sounds/349322/">Bluesy1905, HSN golf chip.wav</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, trimmed, filtered, and normalized).</footer>
@@ -529,6 +446,6 @@ dialog button{width:100%}
   <a id="continue-match" class="round-link" hidden></a>
   <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
 </dialog>
-<script type="module" src="/golf/v1/bootstrap.mjs?v=swing-1"></script>
+<script type="module" src="/golf/v1/bootstrap.mjs?v=course-1"></script>
 </body>
 </html>

@@ -1,8 +1,4 @@
 #open-bag{display:flex;align-items:center;gap:5px;color:var(--lime)}
-@media(max-width:420px){
-  header{gap:4px}
-  header button{font-size:.75rem;padding-inline:7px;min-height:36px}
-}
 body:has(#bag[open]){overflow:hidden}
 #bag{
   width:min(1140px,96vw);max-width:none;max-height:95dvh;padding:0;

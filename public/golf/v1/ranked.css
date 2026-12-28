@@ -1,4 +1,4 @@
-.clubhouse-header,.board-controls,.board-row,#ranked-hud{
+.clubhouse-header,.board-controls,.board-row{
   display:flex;align-items:center;gap:12px
 }
 #clubhouse button,#clubhouse select,#sync-error button{min-height:42px;padding:10px 16px}
@@ -30,13 +30,18 @@
 .nine th,.nine td{padding:7px 0;border-block-end:1px solid var(--line)}
 .nine tr:last-child{background:#d9efac;color:#162f27;font-weight:bold}
 .nine tr>:first-child{width:16%}
-#ranked-hud{margin:0 0 8px;color:#cadcc1;font-size:.78rem;flex-wrap:wrap;gap:4px 10px}
-#sync-status{margin-left:auto}
+#ranked-hud{display:grid;max-width:155px;color:#cadcc1;font-size:.78rem}
+#ranked-player{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sync-error a{margin-top:10px;display:block;text-align:center}
 @media(max-width:720px){
+  #ranked-hud,#match-status{order:1;width:100%;max-width:none}
+  #ranked-hud{display:flex;justify-content:space-between;gap:6px}
+  #sync-status{flex:none}
   #clubhouse{padding:16px}
   #clubhouse .nine{font-size:.72rem}
   #clubhouse .board-row{grid-template-columns:32px 1fr 40px 49px;font-size:.78rem}
   #clubhouse h2{font-size:1.55rem}
 }
-@media(min-width:721px){.play-area:has(#ranked-hud:not([hidden])){grid-template-rows:auto auto minmax(320px,1fr)}}
+@media(min-width:721px) and (max-width:900px){
+  #ranked-hud,#match-status{max-width:104px;font-size:.72rem}
+}
