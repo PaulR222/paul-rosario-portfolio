@@ -83,15 +83,63 @@ p{font-size:1.62cqw;line-height:1.42;color:#c0d6e5;margin:1cqw 0}
 .grid small{display:block;color:#bccfdd;font:1.1cqw/1.35 ui-monospace,monospace;letter-spacing:0}
 .grid small:first-child{color:#ffda87;margin-top:.25cqw}
 .setup .box{width:62cqw;padding:2.6cqw}
-.brief{border-left:3px solid var(--mint);padding:.5cqw 1.3cqw 1.2cqw;background:#193847;border-radius:.4cqw}
-.brief h3,.brief p{margin:0}
-.brief button{padding:.3cqw .5cqw;min-height:3cqw}
+.review{width:100%;justify-content:space-between;padding:.8cqw 1.3cqw;background:#123042}
+.review img{width:3.5cqw}
+.review span:last-child{color:var(--mint);font-size:1.45cqw}
+.review svg,.briefing .primary svg,.field button svg{transform:rotate(180deg)}
+.briefing .box{width:77cqw;max-height:57cqw;overflow:auto;padding:2.4cqw 3cqw;transform:none}
+.briefing header{border-bottom:1px solid #315065;padding-bottom:1.6cqw}
+.briefing header span{font:600 1.38cqw ui-monospace,monospace;color:var(--quiet)}
+.brief-body{display:grid;grid-template-columns:24cqw 1fr;align-items:center;gap:3cqw;margin:2.2cqw 0}
+.portrait{position:relative;display:grid;place-items:center;aspect-ratio:1;isolation:isolate;border-radius:1.2cqw;overflow:hidden;
+ background:radial-gradient(circle,var(--glow),transparent 70%),linear-gradient(#8cccff0e 1px,transparent 1px) center/12.5% 12.5%,linear-gradient(90deg,#8cccff0e 1px,transparent 1px) center/12.5% 12.5%,#071422}
+.portrait svg{position:absolute;width:100%;color:var(--accent);opacity:.55}
+.portrait img{width:77%;filter:drop-shadow(0 .7cqw .7cqw #010a17b0)}
+.specs{display:flex;text-align:center;margin-top:1.4cqw}
+.specs div{flex:1;color:#a6c2d3;font-size:1.42cqw}
+.specs div+div{border-left:1px solid #395467}
+.specs b{display:block;font-size:2cqw;line-height:1.16;color:var(--white)}
+.briefing h3,.briefing .kind{margin:0;font:700 1.42cqw/1.35 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.095em}
+.briefing .kind{color:var(--accent)}
+.briefing h2{font-size:4.8cqw;margin:.55cqw 0 1cqw}
+.briefing p{color:#d4e5ef;font-size:1.84cqw;line-height:1.36;margin:0;text-wrap:pretty}
+.tactic{padding:1.4cqw 1.6cqw;margin-top:1.8cqw;border-radius:.85cqw;background:#17354a}
+.tactic h3{margin-bottom:.5cqw}
+.tactic p{font-size:1.7cqw}
+.briefing footer{border-top:1px solid #315065;padding-top:1.6cqw;justify-content:flex-end}
+.briefing footer .link{margin-right:auto;padding-left:.5cqw}
+.briefing footer .primary{flex-direction:row-reverse}
+@media(prefers-reduced-motion:no-preference){
+ .portrait img{animation:arrive .28s ease-out}
+ @keyframes arrive{from{opacity:0;transform:scale(.86)}}
+}
+@container (max-width:800px){
+ .briefing .box{width:93cqw;padding:2cqw 2.7cqw}
+ .brief-body{grid-template-columns:28cqw 1fr;margin:1.7cqw 0}
+ .briefing header span,.briefing .eyebrow,.briefing .kind,.briefing h3,.specs div{font-size:1.85cqw}
+ .briefing p,.specs b{font-size:2.38cqw}
+ .briefing button{min-height:6.5cqw;font-size:2.3cqw;padding-inline:2.7cqw}
+ .briefing button svg{width:2.5cqw;height:2.5cqw}
+}
 .run-best{font:1.3cqw ui-monospace,monospace;color:#ffd277}
 .guide.field{grid-template-columns:repeat(3,1fr);gap:.7cqw;margin-top:1.2cqw}
-.field>div{padding:.9cqw;background:#132c40;border-radius:.65cqw}
-.field h3{font-size:1.06cqw;margin:0 0 .43cqw;letter-spacing:.05em}
-.field p{font-size:1.29cqw;line-height:1.25}
-.field>div:nth-child(n+5) h3{color:#ffce85}
+.field button{justify-content:flex-start;text-align:left;gap:.8cqw;padding:1cqw .75cqw;background:#132c40;border-color:transparent;border-radius:.65cqw}
+.field img{width:4.6cqw}
+.field strong{font-size:1.65cqw;color:var(--mint)}
+.field .enemy strong{color:#ffce85}
+.field small{display:block;font-size:1.28cqw;line-height:1.35;font-weight:400;color:#c0d6e5;letter-spacing:0}
+.field button svg{width:1.55cqw;color:var(--quiet);margin-left:auto}
+@container (max-width:800px){
+ .field button{min-height:9.5cqw}
+ .field img{width:6.5cqw}
+ .field strong{font-size:2.1cqw}
+ .field small{font-size:1.65cqw}
+ .field .summary{display:none}
+ .setup .box{width:78cqw}
+ .setup button,.setup .review span:last-child,.setup .hint,.setup h3{font-size:2cqw}
+ .setup button{min-height:6cqw}
+ .setup .review img{width:4.6cqw}
+}
 #menu.charts #scene{display:none}
 .report{width:96cqw;border:1px solid #364c61;border-radius:1.6cqw;padding:1.65cqw 2cqw;background:linear-gradient(130deg,#11283b,#091827 70%);box-shadow:0 1.4cqw 4cqw #0008}
 .report h2{font-size:2.6cqw;margin:0}
@@ -28666,7 +28714,9 @@ const paths = Levels.getRosterFlatPaths(), missions = paths.map(path => Levels.g
 const levelLabel = i => 'Level '+(i+1);
 const progressKey = 'fold-wars-v149-progress';
 const winsKey = 'fold-wars-v149-wins';
+const briefingsKey = 'fold-wars-briefings-v1';
 let wins = 0;
+let briefed = 0;
 const won = i => !!(wins & (1 << i));
 const embedded = window.parent !== window;
 let cleared = 0, selected = 0, difficulty = 'normal', view = '', page = 0;
@@ -28713,15 +28763,31 @@ function save() {
     localStorage.setItem(winsKey, String(wins | Number(localStorage.getItem(winsKey))));
   } catch {}
 }
+function restoreBriefings(mask) {
+  if (Number.isInteger(mask) && mask > 0 && mask < 1 << paths.length) briefed |= mask;
+}
+function rememberBriefing() {
+  if (briefed & (1 << selected)) return;
+  briefed |= 1 << selected;
+  if (embedded) parent.postMessage({type:'fold-wars:briefed',briefed}, '*');
+  else try {
+    restoreBriefings(Number(localStorage.getItem(briefingsKey)));
+    localStorage.setItem(briefingsKey,String(briefed));
+  } catch {} // The in-memory mask still covers restarts and retries.
+}
 function adoptProgress() {
   if (embedded) {
     window.addEventListener('message', e => {
       if (e.source !== parent) return;
       if (e.data?.type === 'fold-wars:records') restoreRecords(e.data.records);
-      if (e.data?.type === 'fold-wars:restore') syncProgress(e.data.cleared,e.data.wins);
+      if (e.data?.type === 'fold-wars:restore') {
+        restoreBriefings(e.data.briefed);
+        syncProgress(e.data.cleared,e.data.wins);
+      }
     });
     parent.postMessage({type:'fold-wars:ready'}, '*');
   } else try {
+    restoreBriefings(Number(localStorage.getItem(briefingsKey)));
     restoreRecords(JSON.parse(localStorage.getItem(recordKey)||'{}'));
     syncProgress(Number(localStorage.getItem(progressKey)),Number(localStorage.getItem(winsKey)));
   } catch {}
@@ -28800,27 +28866,220 @@ function levels() {
 const towerNames = {gun:'Gun',canon:'Cannon',laser:'Laser',block:'Block'};
 const ghostNames = {walker:'Walker',bouncer:'Bouncer',sprinter:'Sprinter',flyer:'Flyer',virus:'Virus',aegis:'Aegis',hitman:'Hitman',wagon:'Wagon'};
 const specs = __webpack_require__(24).spec;
-const tips = [
-  ['Gun + Walker','Start with a 20-credit Gun. Cover a bend so it can hit Walkers on both legs of their trip.'],
-  ['Cannon + Bouncer','Use a Cannon to break the Bouncer’s heavy shield. Cover the two seconds between shots with Guns.'],
-  ['Laser + Sprinter','A Laser keeps up with Sprinters. Strip their shields first to deal five times as much damage.'],
-  ['Block','Spend 10 credits to bend a route. Look for a positive Path change while keeping every ship connected.'],
-  ['Upgrades','Double a tower’s range or firing rate in 3 seconds. Each costs 20 score points plus credits. You can install both.'],
-  ['Flyer','Flyers cross walls. Cover the direct flight between the ship and the vault.'],
-  null, // Corinth introduces no new mechanic.
-  ['Gold recapture','Gold slides home at 300 px/s. Guard its return route against enemies that can grab it along the way.'],
-  ['Virus','A dying Virus disables nearby towers for 10 seconds. Space your defenses apart.'],
-  ['Aegis','Aegis absorbs hits aimed at nearby ghosts within 100 px. Concentrate fire to drain its shield.'],
-  ['Hitman','Hitmen break your towers. Overlap firing ranges so neighboring towers can protect each other.'],
-  ['Wagon','Wagons deploy passengers near the vault and ferry gold carriers back. Intercept them early.']
-];
-let dismissedIntro = -1;
+const towerKeys = {gun:'Q',canon:'W',laser:'E',block:'A'};
+const ruleNames = {upgrade:'Upgrades',recap:'Gold recapture'};
+const unitName = id => ghostNames[id] || towerNames[id] || ruleNames[id];
+
+// Read the actual campaign roster. The first mission defaults to the Gun,
+// and a passenger can make its debut before it ever gets its own wave.
+function planBriefings() {
+  const known = new Set();
+  return paths.map((path,level)=>{
+    const def = Levels.getLevelDef(path);
+    const cards = [];
+    function introduce(id,wave) {
+      if (known.has(id)) return;
+      known.add(id);
+      cards.push({id,level,wave});
+    }
+    for (const ship of def.ships) {
+      ship.waves.forEach((wave,i)=>{
+        introduce(wave.typ,i+1);
+        for (const passenger of wave.pass || []) introduce(passenger,i+1);
+        if (wave.recap) introduce('recap',i+1);
+      });
+    }
+    for (const type of def.towerTypes || ['gun']) introduce(type);
+    if (def.towerUpgradeSupport) introduce('upgrade');
+    return cards;
+  });
+}
+const briefings = planBriefings();
+const lessons = {
+  walker:{
+    summary:'Takes one gold to its ship',
+    description:'Walkers follow the open path to your vault. Each tries to carry one of your nine gold pieces back to its ship.',
+    tip:'Five Gun hits break the shield. Five more stop the Walker. If it was carrying gold, the gold slides home.'
+  },
+  gun:{
+    summary:'1 damage per shot · 1 shot/s',
+    description:'The Gun fires automatically once a second. Each shot removes 1 point of shield or health.',
+    tip:'The Gun starts selected. At 20 credits, tap an open tile beside a bend to hit Walkers on both trips.'
+  },
+  bouncer:{
+    summary:'Slow, heavily shielded thief',
+    description:'This slow gold thief has twice a Walker’s shield and health. It moves along the edges of the path.',
+    tip:'Put a Cannon near the ship to crack its shield early. Cover the same stretch with Guns to finish it off.'
+  },
+  canon:{
+    summary:'3 damage every 2 seconds',
+    description:'The Cannon hits for 3 damage, then takes two seconds to reload. It favors enemies carrying gold.',
+    tip:'Cover a long stretch so the Cannon can fire several times at a Bouncer. Add a Gun to cover the gaps between shots.'
+  },
+  sprinter:{
+    summary:'Twice as fast as a Walker',
+    description:'A Sprinter has a Walker’s shield and health but runs twice as fast. It can slip past a lone Cannon while it reloads.',
+    tip:'Cover the approach with Guns to strip shields. Place a Laser farther along the path to catch survivors.'
+  },
+  laser:{
+    summary:'0.2 HP or 0.04 shield · 10 hits/s',
+    description:'The Laser tracks fast enemies and hits 10 times a second. It deals five times as much damage once a shield breaks.',
+    tip:'Pair it with a Gun or Cannon to break shields first. Cover the way out so the Laser can chase down gold carriers.'
+  },
+  block:{
+    summary:'2.5 HP · Redirects ground units',
+    description:'This cheap wall forces ground enemies to take a detour. It has no weapon and cannot be upgraded.',
+    tip:'Bend the path back past your towers. “Path +2” means two extra tiles on the round trip. Keep a route open for every ship.'
+  },
+  upgrade:{
+    description:'Select a finished weapon tower to double its firing rate or range. You can buy both upgrades on the same tower.',
+    tip:'Boost fire rate at a busy bend. Buy range when it lets the same tower cover a second stretch of path.'
+  },
+  flyer:{
+    summary:'Flies over walls',
+    description:'Flyers cross walls and fly straight between the ship and the vault. Blocks won’t slow them down.',
+    tip:'Line up Guns and Lasers along the flight path. Cover the vault entrance so they also hit Flyers leaving with gold.'
+  },
+  recap:{
+    description:'Some raiders can now grab dropped gold as it slides home. They turn straight back to the ship with it.',
+    tip:'Cover the gold’s return path with a Cannon or Laser. Both switch targets to chase carriers.'
+  },
+  virus:{
+    summary:'Disables towers for 10 seconds',
+    description:'A Virus can detonate in a cluster of towers. Even if you shoot it down, the blast disables adjacent towers for 10 seconds.',
+    tip:'Keep a Cannon or Laser two tiles off the path. It can keep firing when the towers beside the blast shut down.'
+  },
+  aegis:{
+    summary:'Absorbs hits within 100 px',
+    description:'This escort takes hits for enemies inside its shield dome. It can follow a gold carrier all the way back to the ship.',
+    tip:'Build several Cannons within range of the same bend. Their heavy shots drain the dome faster than Laser fire.'
+  },
+  hitman:{
+    summary:'Hunts and destroys towers',
+    description:'Hitmen attack your towers at close range. Each hit weakens a tower’s shots until the tower falls.',
+    tip:'Overlap the ranges of neighboring towers. Every weapon targets Hitmen first, even when gold carriers are nearby.'
+  },
+  wagon:{
+    summary:'Transports troops and carriers',
+    description:'A Wagon drops passengers near the vault and ferries gold carriers back. Destroying it releases everyone on board.',
+    tip:'Put Cannons early on the route to break the Wagon far from the vault. Leave Guns farther down to catch its passengers.'
+  }
+};
+// Repaint the same vector layers as the board at portrait resolution. Never
+// stretch a small in-game texture or add a portrait to the PIXI texture cache.
+const portraitLayers = Object.create(null);
+const portraits = new Map();
+const enemyColors = __webpack_require__(7).GHOST_COLORS;
+function portrait(id) {
+  if (portraits.has(id)) return portraits.get(id);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 432;
+  const c = canvas.getContext('2d');
+  function paint(key,size,angle=0) {
+    const {w,h,draw} = portraitLayers[key];
+    const scale = size / Math.max(w,h);
+    c.save();
+    c.translate(216,216);
+    c.rotate(angle);
+    c.scale(scale,scale);
+    c.translate(-w/2,-h/2);
+    draw(c,w,h);
+    c.restore();
+  }
+  if (specs.ghosts[id]) {
+    const shield = id+'-shield';
+    const body = id+'-body';
+    const {w,h} = portraitLayers[body];
+    paint(body,Math.max(w,h) * 402 / portraitLayers[shield].w);
+    // Match the engine's RGB tint on the grayscale body, leaving the shield clear.
+    const pixels = c.getImageData(0,0,432,432);
+    const tint = enemyColors[id];
+    for (let i=0; i<pixels.data.length; i+=4) {
+      pixels.data[i] *= (tint >> 16) / 255;
+      pixels.data[i+1] *= ((tint >> 8) & 255) / 255;
+      pixels.data[i+2] *= (tint & 255) / 255;
+    }
+    c.putImageData(pixels,0,0);
+    paint(shield,402);
+  } else if (id==='recap') {
+    paint('gold',380);
+  } else {
+    const tower = id==='upgrade' ? 'gun' : id;
+    const barrel = tower==='gun' || tower==='canon';
+    paint(tower+'-tower',barrel?456:388,barrel?Math.PI/4:0);
+    if (id==='upgrade') {
+      paint('range-badge',372);
+      paint('rate-badge',372);
+    }
+  }
+  const img = '<img alt="" draggable="false" src="'+canvas.toDataURL()+'">';
+  portraits.set(id,img);
+  return img;
+}
+
+let briefing;
+function enterLevel(index) {
+  selected = index;
+  if (!briefings[index].length || (briefed & (1 << index))) return setup();
+  showBriefing();
+}
+function showBriefing(index=0,fromGuide=null) {
+  const cards = briefings[fromGuide?.level ?? selected];
+  const {id,level,wave} = fromGuide || cards[index];
+  briefing = {index,fromGuide};
+  const next = !fromGuide && cards[index+1];
+  const {description,tip} = lessons[id];
+  const enemy = specs.ghosts[id], tower = specs.towers[id];
+  const kind = enemy ? 'Enemy' : tower ? 'Tower' : 'Rule';
+  const detail = wave ? 'Wave '+wave : tower ? 'Key '+towerKeys[id] : 'Tower menu';
+  const accent = enemy ? '#ffce85' : 'var(--mint)';
+  const glow = enemy ? '#'+enemyColors[id].toString(16).padStart(6,'0') : id==='recap' ? '#ffd277' : '#64f9b5';
+  const stat = (value,label)=>'<div><b>'+value+'</b>'+label+'</div>';
+  const stats = enemy ? stat(enemy.maxshield,'Shield')+stat(enemy.maxhealth,'Health') :
+    tower ? stat(tower.construction.cost,'Credits')+stat(tower.construction.delay/1000+' s','Build time') :
+    id==='upgrade' ? stat('3 s','Install time')+stat('−20','Score') :
+    stat(specs.goldReturnSpeedPixPerSec+' px/s','Gold return speed');
+  const advice = enemy ? 'How to stop it' : tower ? 'Where to build' : 'Tactics';
+  const action = fromGuide ? 'Back to guide' : next ? 'Next · '+unitName(next.id) : 'Level setup';
+  const back = index ? button('brief-back','Back','back','link') : next ? button('brief-end','Skip intro','','link') : '';
+  show('briefing',`<article class="box" aria-labelledby="unit-name" style="--accent:${accent};--glow:${glow}4d">
+    <header class="row between"><div class="eyebrow">${fromGuide?'Introduced in ':''}${levelLabel(level)}</div>
+      <span>${fromGuide ? 'Field guide' : cards.length>1 ? (index+1)+' / '+cards.length : 'Briefing'}</span></header>
+    <div class="brief-body"><div>
+      <div class="portrait">${portrait(id)}
+        <svg viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M8 25V8H25M175 8H192V25M192 175V192H175M25 192H8V175" stroke-width="2"/>
+          <circle cx="100" cy="100" r="84" opacity=".45" stroke-dasharray="1 4"/>
+          <path d="M100 10v12M100 178v12M10 100h12M178 100h12"/>
+        </svg>
+      </div><div class="specs">${stats}</div>
+    </div><div>
+      <div class="kind">${fromGuide ? '' : 'New '}${kind} · ${detail}</div>
+      <h2 id="unit-name">${unitName(id)}</h2><p>${description}</p>
+      <div class="tactic"><h3>${advice}</h3><p>${tip}</p></div>
+    </div></div>
+    <footer class="row">${back}${button(next?'brief-next':'brief-end',action,'back','primary')}</footer>
+  </article>`);
+  screenPane.querySelector('.primary').focus({preventScroll:true});
+}
+function endBriefing() {
+  const {fromGuide} = briefing;
+  briefing = null;
+  if (fromGuide) {
+    help('field');
+    screenPane.querySelector('[data-action="unit-'+fromGuide.id+'"]').focus({preventScroll:true});
+  } else {
+    rememberBriefing();
+    setup();
+  }
+}
 function setup(){
   const def = Levels.getLevelDef(paths[selected]);
   const count = def.ships.reduce((a,s)=>a+s.waves.length,0);
-  const intro = tips[selected];
-  const card = intro && dismissedIntro!==selected ?
-    '<div class="brief"><div class="row between"><h3>'+(['New units','New units','New units','New tool','New tool','New unit',null,'New rule'][selected]||'New unit')+' · '+intro[0]+'</h3>'+button('dismiss','Dismiss','','link')+'</div><p>'+intro[1]+'</p></div>' : '';
+  const entries = briefings[selected];
+  const card = entries.length ? button('brief-review','<span class="row">'+
+    entries.map(({id})=>portrait(id)+unitName(id)).join('')+
+    '</span><span class="row">Review intro'+icon('back')+'</span>','','review') : '';
   const best = records[recordId(selected)];
   const badge = best ? '<p class="run-best">Best　'+best.bestScore+' pts　'+best.bestGold+'/9 gold　'+best.bestEbl+' EBL　'+best.bestKps+' KPS</p>' : '';
   const hint = {easy:'Half waves with 2× starting income.',normal:'Half waves with 1.5× starting income.',hard:'Full waves with the standard credit supply.',unlhard:'Full waves with unlimited building credits.'};
@@ -28833,27 +29092,7 @@ const guidePages = {
     ['Manage towers','Select a tower to inspect it. From level 5, double rate and range separately. Reclaim refunds 80% of build cost scaled by health, excluding upgrades.'],
     ['Recover gold','Dropped gold slides back at 300 px/s. Some enemies can pick it up before it gets home. Lost gold folds the map.']
   ],
-  field: Object.entries(towerNames).map(([key,name])=>{
-    const s=specs.towers[key];
-    return [name+' · '+s.construction.cost+' cr',({
-      gun:'One shot per second. Each hit deals 1 shield or health damage.',
-      canon:'3 damage every two seconds. Prioritizes gold carriers after Hitmen.',
-      laser:'10 ticks/s. Each deals 0.04 to shields or 0.2 to health. Hunts carriers after Hitmen.',
-      block:'A cheap wall with 2.5 HP. Redirect ground traffic into overlapping fire.'
-    })[key]];
-  }).concat(Object.entries(ghostNames).map(([key,name])=>{
-    const s=specs.ghosts[key];
-    return [name+' · '+s.maxhealth+' HP / '+s.maxshield+' shield',({
-      walker:'Basic ground raider. Carries one gold home.',
-      bouncer:'Slow, heavily shielded raider. Travels off the lane center.',
-      sprinter:'Runs twice as fast as a Walker. Cover long stretches.',
-      flyer:'Flies over walls on a direct route.',
-      virus:'Disables nearby towers for 10 seconds on death.',
-      aegis:'Intercepts fire within 100 px until it falls.',
-      hitman:'Destroys towers. All weapons target it first.',
-      wagon:'Delivers passengers and ferries gold carriers back to the ship.'
-    })[key]];
-  })),
+  field: Object.keys({...towerNames,...ghostNames}).map(id=>[id,lessons[id].summary]),
   widgets:[
     ['Path · EBL','The shortest round trip in cells from any active ship to the vault. Hover to see the change. Red means the placement would seal a route.'],
     ['Kills','Totals include all eight enemies. On larger panels the pies show alive, killed and escaped for each gold raider.'],
@@ -28863,10 +29102,16 @@ const guidePages = {
 };
 let guideReturn;
 function help(tab='basics'){
-  if(view!=='help') guideReturn = view==='setup'?'setup':view==='playing'?'resume':player.level?'pause':'home';
+  if(view!=='help' && view!=='briefing') guideReturn = view==='setup'?'setup':view==='playing'?'resume':player.level?'pause':'home';
   const labels = {basics:'How to play',field:'Field guide',widgets:'Widgets'};
   const tabs = Object.keys(labels).map(k=>button('guide-'+k,labels[k],'',tab===k?'chosen':'')).join('');
-  const cards = guidePages[tab].map(([label,body])=>'<div><h3>'+label+'</h3><p>'+body+'</p></div>').join('');
+  const cards = guidePages[tab].map(([id,body])=>{
+    if (tab!=='field') return '<div><h3>'+id+'</h3><p>'+body+'</p></div>';
+    const enemy=specs.ghosts[id];
+    const stats=enemy ? enemy.maxhealth+' HP · '+enemy.maxshield+' shield' : specs.towers[id].construction.cost+' credits · '+towerKeys[id];
+    return button('unit-'+id,portrait(id)+'<span><strong>'+unitName(id)+'</strong><small>'+stats+
+      '</small><small class="summary">'+body+'</small></span>'+icon('back'),'',enemy?'enemy':'');
+  }).join('');
   show('help','<div class="box wide"><div class="row tabs">'+tabs+button('return',guideReturn==='resume'?'Resume':'Back','back','link')+'</div><div class="guide '+tab+'">'+cards+'</div>'+
     (tab==='basics'?'<p class="keys"><b>Q</b> Gun　<b>W</b> Cannon　<b>E</b> Laser　<b>A</b> Block　<b>F</b> Speed　<b>Space</b> Pause</p>':'')+'</div>');
 }
@@ -29151,7 +29396,17 @@ const player = {
   unmuteAudio(){if(this.level)this.level.resumeAudio();else if(hasAudio)Game.audio.play('menu',Game.getVolume('MENU_VOLUME'))},
   handleBlur(){if(view==='playing' && !this.level.concluded){this.level.pause(); pauseMenu()}},
   handleKeyDown(ev){
+    if (view==='briefing' && ev.repeat) {ev.preventDefault();return}
     if (ev.altKey || ev.metaKey || ev.ctrlKey || ev.repeat) return;
+    if (view==='briefing') {
+      if (ev.code==='Escape') return endBriefing();
+      if (ev.code==='ArrowLeft' && briefing.index) return act('brief-back');
+      if (ev.code==='ArrowRight' || (ev.target.tagName!=='BUTTON' && ['Enter','Space'].includes(ev.code))) {
+        ev.preventDefault();
+        screenPane.querySelector('.primary').click();
+      }
+      return;
+    }
     if (inspector) {
       if (ev.target.tagName==='SELECT' && ev.code==='Space') return;
       if (ev.code==='Space' || /^Digit[1-4]$/.test(ev.code)) {
@@ -29190,7 +29445,8 @@ function act(id){
     audio();
     Game.audio.play('menu',Game.getVolume('MENU_VOLUME'));
   }
-  if (id.startsWith('level-')) {selected=Number(id.slice(6));return setup()}
+  if (id.startsWith('level-')) return enterLevel(Number(id.slice(6)));
+  if (id.startsWith('unit-')) return showBriefing(0,briefings.flat().find(card=>card.id===id.slice(5)));
   if (id.startsWith('mode-')) {difficulty=id.slice(5);return view==='levels'?levels():setup()}
   if (id.startsWith('guide-')) return help(id.slice(6));
   if (id.startsWith('chart-')) return drawCharts(Number(id.slice(6)));
@@ -29199,7 +29455,10 @@ function act(id){
     case 'return': return act(guideReturn);
     case 'setup': return setup();
     case 'setup-guide': return help('field');
-    case 'dismiss': dismissedIntro=selected;return setup();
+    case 'brief-review': return showBriefing();
+    case 'brief-next': return showBriefing(briefing.index+1);
+    case 'brief-back': return showBriefing(briefing.index-1);
+    case 'brief-end': return endBriefing();
     case 'efficiency': {
       const level=player.level;
       level.tray.effOn = !level.tray.effOn;
@@ -29207,8 +29466,8 @@ function act(id){
       else level.hideTowerMetric();
       return resume();
     }
-    case 'next': selected++;return setup();
-    case 'play': return setup();
+    case 'next': return enterLevel(selected+1);
+    case 'play': return enterLevel(selected);
     case 'first': page=0;return levels();
     case 'second': page=1;return levels();
     case 'levels': page=selected>=12?1:0;return levels();
@@ -29236,7 +29495,10 @@ document.addEventListener('fullscreenchange',()=>{
   if(tray) isFullScreen()?tray.showWindowScreenIcon():tray.showFullScreenIcon();
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden) player.handleBlur()});
-drawField(texture);
+drawField((id,w,h,draw)=>{
+  if (/-tower$|-body$|-shield$|-badge$|^gold$/.test(id)) portraitLayers[id]={w,h,draw};
+  texture(id,w,h,draw);
+});
 drawUI(texture,sprites);
 if (typeof drawScene==='function') drawScene(document.querySelector('#scene'));
 Game.animator=new Animator();

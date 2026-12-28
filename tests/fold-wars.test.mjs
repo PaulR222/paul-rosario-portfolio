@@ -259,21 +259,13 @@ test("old progress preserves campaign access and only proven Zero Hour wins", ()
     [4095 | 1 << 23 | 1 << 17 | 1 << 14, 12]);
 });
 
-test("all maps expose Kills, introductions match debuts, and zero overrides wave income", () => {
-  const Levels = runInNewContext(section("var ShipApproach;", "/***/ }),") + "Levels",
-    { exports: {}, helper_1: { deepcopy: structuredClone } });
+const Levels = runInNewContext(section("var ShipApproach;", "/***/ }),") + "Levels",
+  { exports: {}, helper_1: { deepcopy: structuredClone } });
+
+test("all maps expose Kills and zero overrides wave income", () => {
   const maps = Levels.getRosterFlatPaths().map(path => Levels.getLevelDef(path));
   assert.equal(maps.length, 24);
   assert.ok(maps.every(m => m.killsWidgetPos || m.killsTotalPos));
-  const tips = runInNewContext(section("const tips = [", "let dismissedIntro") + "tips");
-  for (const [name, predicate] of [
-    ["Upgrades", map => map.towerUpgradeSupport],
-    ["Gold recapture", map => map.ships.some(s => s.waves.some(w => w.recap))],
-    ...["Flyer", "Virus", "Aegis", "Hitman", "Wagon"].map(name =>
-      [name, map => map.ships.some(s => s.waves.some(w => w.typ === name.toLowerCase()))]),
-  ]) {
-    assert.equal(tips[maps.findIndex(predicate)][0], name);
-  }
   const Level = runInNewContext("(class {" + section("    announceWave(wave) {", "    finish() {") + "})");
   const level = new Level();
   let production = 2;
@@ -282,4 +274,85 @@ test("all maps expose Kills, introductions match debuts, and zero overrides wave
   assert.equal(production, 2);
   level.announceWave({ res: 0 });
   assert.equal(production, 0);
+});
+
+test("every tower, enemy and new rule has one introduction at its campaign debut", () => {
+  const { briefings, lessons } = runInNewContext(
+    section("function planBriefings()", "const portraitLayers =") + "({briefings,lessons})",
+    { Levels, paths: Levels.getRosterFlatPaths() });
+  const spec = runInNewContext(section("exports.spec = {", "/***/ }),") + "exports.spec", { exports: {} });
+  const expected = [...Object.keys(spec.towers), ...Object.keys(spec.ghosts), "upgrade", "recap"];
+  assert.deepEqual(Array.from(briefings.flat(), card => card.id).sort(), expected.sort());
+  // Paired cards teach the threat first. The ship's wave number starts at one.
+  assert.deepEqual(Array.from(briefings, cards => Array.from(cards, c => c.wave ? c.id + "@" + c.wave : c.id)), [
+    ["walker@1", "gun"], ["bouncer@1", "canon"], ["sprinter@1", "laser"], ["block"],
+    ["upgrade"], ["flyer@1"], [], ["recap@5"], ["virus@2"], ["aegis@2"], ["hitman@3"], ["wagon@2"],
+    ...Array.from({ length: 12 }, () => []),
+  ]);
+  briefings.forEach((cards, i) => {
+    for (const { id, level } of cards) {
+      assert.equal(level, i);
+      assert.ok(lessons[id].description && lessons[id].tip, id);
+      if (spec.towers[id] || spec.ghosts[id]) assert.ok(lessons[id].summary, id);
+    }
+  });
+});
+
+test("a new level opens its briefing, while replays and maps without new units go to setup", () => {
+  const menu = runInNewContext(`
+    let selected=0, briefed=0, briefing=null, view='';
+    const setup=()=>view='setup', showBriefing=()=>view='briefing', help=tab=>view=tab;
+    const screenPane={querySelector:()=>({focus(){}})}, embedded=false;
+    ${section("function planBriefings()", "const lessons =")}
+    ${section("function restoreBriefings(mask)", "function adoptProgress()")}
+    ${section("function enterLevel(index)", "function showBriefing(")}
+    ${section("function endBriefing()", "function setup(){")}
+    ({
+      enter(i){ enterLevel(i); return view; },
+      close(fromGuide){ briefing={fromGuide}; endBriefing(); return view; },
+      state(){ return { selected, briefed }; }
+    })`, { Levels, paths: Levels.getRosterFlatPaths() });
+  assert.equal(menu.enter(0), "briefing");
+  assert.equal(menu.close(), "setup");
+  assert.equal(menu.enter(0), "setup");
+  assert.equal(menu.close({id:"bouncer",level:1}), "field");
+  assert.deepEqual(structuredClone(menu.state()), { selected: 0, briefed: 1 });
+  assert.equal(menu.enter(1), "briefing");
+  assert.equal(menu.close(), "setup");
+  assert.equal(menu.enter(6), "setup");
+  assert.equal(menu.enter(12), "setup");
+});
+
+test("the planner includes Wagon passengers and deduplicates repeated waves and unlocks", () => {
+  const wave = { typ: "wagon", pass: ["walker", "virus", "virus"] };
+  const maps = [
+    { ships: [{ waves: [wave, wave] }] },
+    { towerTypes: ["gun", "canon"], ships: [{ waves: [wave] }, { waves: [{ typ: "virus" }] }] },
+  ];
+  const plan = runInNewContext(section("function planBriefings()", "const briefings =") + "planBriefings()",
+    { Levels: { getLevelDef: path => path }, paths: maps });
+  assert.deepEqual(Array.from(plan, cards => Array.from(cards, card => card.id)),
+    [["wagon", "walker", "virus", "gun"], ["canon"]]);
+});
+
+test("briefing history is independent of wins, merges on restore and works without storage", () => {
+  const history = runInNewContext(`(function(embedded,localStorage,parent) {
+    let briefed=0, selected=0;
+    const paths=Array(24), briefingsKey='briefings';
+    ${section("function restoreBriefings(mask)", "function adoptProgress()")}
+    return { restoreBriefings, see(i) { selected=i; rememberBriefing(); }, mask:()=>briefed };
+  })`);
+  const messages = [];
+  const frame = history(true, undefined, { postMessage: msg => messages.push(msg) });
+  for (const invalid of ["12", -1, 1.5, 2 ** 24]) frame.restoreBriefings(invalid);
+  assert.equal(frame.mask(), 0);
+  frame.restoreBriefings(1);
+  frame.see(2);
+  frame.restoreBriefings(2);
+  frame.see(2);
+  assert.equal(frame.mask(), 7);
+  assert.deepEqual(structuredClone(messages), [{ type: "fold-wars:briefed", briefed: 5 }]);
+  const standalone = history(false, { getItem() { throw new Error("storage blocked"); } });
+  standalone.see(1);
+  assert.equal(standalone.mask(), 2);
 });
