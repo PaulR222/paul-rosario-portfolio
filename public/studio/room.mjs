@@ -130,7 +130,10 @@ export function studioSurface(wood, home, floor) {
 // curtain wall. The camera may move independently of the window and mullions.
 export function city(scene, sky) {
   const material = new T.ShaderMaterial({
-    uniforms: { sky: { value: sky }, weather: { value: 0 } },
+    uniforms: {
+      sky: { value: sky }, weather: { value: 0 }, time: { value: 0 },
+      profile: { value: null }, road: { value: null }, driving: { value: false },
+    },
     depthWrite: false,
     vertexShader: `
       varying vec3 ray;
@@ -139,17 +142,63 @@ export function city(scene, sky) {
         gl_Position = vec4(position.xy,1.,1.);
       }`,
     fragmentShader: `
-      uniform sampler2D sky;
+      uniform sampler2D sky, profile, road;
+      uniform bool driving;
+      uniform float time;
       uniform int weather;
       varying vec3 ray;
+
+      vec3 expressway(vec3 col, vec2 pixel) {
+        if (!driving || pixel.y < 1040. || pixel.y > 1448.) return col;
+        float x = pixel.x*.25;
+        int i = clamp(int(x),0,864);
+        vec4 path = mix(texelFetch(profile,ivec2(i,0),0),
+                        texelFetch(profile,ivec2(i+1,0),0),fract(x));
+        float lane = (pixel.y-path.y)*path.z+7.6;
+        // Average over the screen pixel so subpixel headlights don't
+        // sparkle in and out as they cross a narrow phone viewport.
+        vec2 st = vec2(path.x,(lane+12.)*.05);
+        vec2 dx = dFdx(st)*.25, dy = dFdy(st)*.25;
+        if (lane < -10.-path.w || lane > 7.5) return col;
+        float coverage = smoothstep(-10.,-9.4,lane+path.w)*(1.-smoothstep(6.9,7.5,lane));
+        vec3 asphalt = .25*(texture2D(road,st-dx-dy).rgb + texture2D(road,st+dx-dy).rgb +
+                            texture2D(road,st-dx+dy).rgb + texture2D(road,st+dx+dy).rgb);
+        if (path.w>0. && lane < -9.5) {
+          vec3 above = textureLod(sky,vec2(pixel.x/3460.,1.-(pixel.y-6.)/1730.),0.).rgb;
+          asphalt = mix(above,asphalt,smoothstep(-10.,-9.5,lane));
+        }
+        return mix(col,asphalt,coverage);
+      }
+
+      vec3 tokyoTower(vec3 col, vec2 pixel) {
+        vec2 q = pixel - vec2(552.7,384.);
+        if (abs(q.x)>77. || q.y < -24. || q.y > 572.) return col;
+        // Follow the warm lattice and the two observation decks, leaving
+        // the skyline visible through the spaces between the beams.
+        float width = q.y<160. ? 6.+.047*q.y : 25.+.24*max(0.,q.y-400.);
+        if (abs(q.y-177.)<20.) width = 29.;
+        if (abs(q.y-389.)<19.) width = 50.;
+        float lit = (1.-smoothstep(width,width+3.,abs(q.x))) *
+          smoothstep(.34,.77,col.r) * smoothstep(.02,.18,col.r-col.b);
+        float wave = .5+.5*cos(.68*time+.014*q.y);
+        col *= 1.+lit*(wave-.5)*vec3(.11,.23,.19);
+        float beacon = pow(.5+.5*cos(1.69*time),6.);
+        float r = dot(q,q);
+        col += vec3(1.,.42,.24)*beacon*(.42*exp(-.04*r)+.14*exp(-.0045*r));
+        return col;
+      }
       void main() {
         vec3 d = normalize(ray);
         vec3 p = normalize(d * 64. + cameraPosition - vec3(3.2,6.1,19.2));
         vec2 uv = vec2(.5 + atan(p.x,-p.z)/1.82,(asin(p.y)+.62)/.91);
         // Continue the city past the left edge without mirroring Tokyo Tower.
+        vec2 pixel = vec2(uv.x,1.-uv.y)*vec2(3460.,1730.);
         vec3 col = texture2D(sky,uv).rgb;
+        col = tokyoTower(col,pixel);
+        col = expressway(col,vec2(3460.-abs(3460.-abs(pixel.x)),pixel.y));
         if (uv.x < 0.) {
           vec3 west = texture2D(sky,vec2(1. + uv.x,uv.y)).rgb;
+          west = expressway(west,vec2(abs(3460.+pixel.x),pixel.y));
           col = mix(col,west,smoothstep(0.,.005,-uv.x));
         }
         col = mix(col,vec3(.009,.025,.052),max(smoothstep(.915,1.03,uv.y),1.-smoothstep(-.05,.058,uv.y)));

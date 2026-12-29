@@ -3,8 +3,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { gunzipSync } from "node:zlib";
 import { Vector3 } from "../public/golf/v1/vendor/three.core.min.js";
-import { ceilingY, expandRoom, floorY, limitZoom, orbit } from "../public/studio/layout.mjs";
+import { bindPowerLead, ceilingY, expandRoom, floorY, limitZoom, orbit, seatedDrop } from "../public/studio/layout.mjs";
 import { decode, readMeshes } from "../public/studio/mesh.mjs";
+import { circuit, traffic } from "../public/studio/traffic.mjs";
 
 function compareMeshes(name) {
   const file = name => readFileSync(new URL(`../public/studio/${name}`, import.meta.url));
@@ -31,6 +32,83 @@ test("the additional collections and all inspection meshes are lossless", () => 
   compareMeshes("objects");
   for (const file of readdirSync(new URL("../public/studio/details/", import.meta.url))) {
     if (file.endsWith(".bin")) compareMeshes("details/" + file.slice(0, -4));
+  }
+});
+
+test("the power lead stays below the walnut, including when reversing the lift", () => {
+  const bytes = gunzipSync(readFileSync(new URL("../public/studio/studio.pack", import.meta.url)));
+  const { position } = decode(bytes).find(mesh => mesh.id === "feet");
+  const { finish } = readMeshes(bytes).models.find(mesh => mesh.info.id === "feet");
+  const original = position.slice();
+  const lift = bindPowerLead(position);
+  const lead = Array.from(finish.keys()).filter(i => finish[i] === 11);
+  assert.ok(lead.length > 0);
+  for (const step of [...Array.from({ length: 61 }, (_, i) => i), 41, 16, 24, 58, 0]) {
+    const drop = seatedDrop * step / 60;
+    lift(drop);
+    for (const i of lead) {
+      const y = i * 3 + 1;
+      assert.ok(position[y] < -.4 - drop, "lead clears the underside");
+      if (original[y] > -1.5) assert.ok(Math.abs(position[y] + drop - original[y]) < 1e-5);
+    }
+    for (let i = 1; i < position.length; i += 3) {
+      if (original[i] < -6.85) assert.equal(position[i], original[i], "feet and plug stay fixed");
+    }
+  }
+  assert.deepEqual(position, original);
+});
+
+test("both directions have moving JDM traffic and pairs that weave and trade the lead", () => {
+  const frame = traffic();
+  const cars = frame(0);
+  for (const side of [0, 1]) {
+    const lane = cars.filter(car => car.side === side);
+    assert.deepEqual(new Set(lane.map(car => car.model)), new Set(["supra", "civic", "wrx"]));
+    const [a, b] = lane.filter(car => car.challenger !== undefined);
+    const positions = new Set(), leaders = new Set();
+    let previous;
+    for (let i = 0; i <= 900; i++) {
+      frame(i / 15);
+      positions.add(Math.round(a.lane));
+      leaders.add(a.s > b.s);
+      if (previous) {
+        for (const [j, car] of lane.entries()) {
+          const delta = (car.distance - previous[j]) * (side ? -1 : 1);
+          const metres = (delta + circuit) % circuit;
+          assert.ok(metres > 0 && metres < 2.5, "continuous forward travel, including at wrap");
+        }
+      }
+      previous = lane.map(car => car.distance);
+    }
+    assert.ok(positions.has(2) && positions.has(6));
+    assert.equal(leaders.size, 2);
+  }
+});
+
+test("cars have room to pass even when steering across a lane", () => {
+  const frame = traffic();
+  // Project a box enclosing each car onto both cars' local axes.
+  const radius = (car, x, y) =>
+    2.31 * Math.abs(x * car.cos + y * car.sin) + .98 * Math.abs(y * car.cos - x * car.sin);
+  for (let i = 0; i < 1500; i++) {
+    const cars = frame(i / 10);
+    for (const car of cars) {
+      car.cos = Math.cos(car.turn) * (car.side ? -1 : 1);
+      car.sin = Math.sin(car.turn);
+      assert.ok(car.lane >= 2.14 && car.lane <= 5.81);
+    }
+    const ordered = cars.slice().sort((a, b) => a.distance - b.distance);
+    for (const [j, a] of ordered.entries()) {
+      for (let k = 1; k < cars.length; k++) {
+        const b = ordered[(j + k) % cars.length];
+        const dx = b.distance - a.distance + (j + k >= cars.length ? circuit : 0);
+        if (dx > 5.2) break;
+        if (a.side !== b.side) continue;
+        const dy = b.lane - a.lane;
+        const clear = (x, y) => Math.abs(dx * x + dy * y) > radius(a,x,y) + radius(b,x,y);
+        assert.ok(clear(a.cos,a.sin) || clear(-a.sin,a.cos) || clear(b.cos,b.sin) || clear(-b.sin,b.cos));
+      }
+    }
   }
 });
 

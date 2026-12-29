@@ -2,10 +2,30 @@
 export const floorY = -10.8
 const originalCeilingY = 17.8
 export const ceilingY = originalCeilingY + 5
+export const seatedDrop = 3.4
 
 export function expandRoom(shell) {
   shell.scale.y = (ceilingY - floorY) / (originalCeilingY - floorY)
   shell.position.y = floorY * (1 - shell.scale.y)
+}
+
+// The Blender feet mesh includes the lead and its guides. Above the fixed
+// lower sleeve only the wiring extends up to the power strip. Let that end
+// travel with the tray and take up the slack inside the telescoping column.
+export function bindPowerLead(positions) {
+  const sleeve = -6.85, topGuide = -2.25
+  const moving = []
+  for (let i = 1; i < positions.length; i += 3) {
+    const y = positions[i]
+    if (y <= sleeve) continue
+    // Move each rigid clip as a unit, preserving its shape at every height.
+    const guide = [-3.6, -5.2].find(center => Math.abs(center - y) < .15)
+    const travel = Math.min(1, ((guide ?? y) - sleeve) / (topGuide - sleeve))
+    moving.push({i, y, travel})
+  }
+  return drop => {
+    for (const {i, y, travel} of moving) positions[i] = y - drop * travel
+  }
 }
 
 export function limitZoom(zoom, portrait) {

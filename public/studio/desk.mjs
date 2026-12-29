@@ -1,6 +1,6 @@
 import * as T from '/golf/v1/vendor/three.module.min.js'
 import { loadGeometry } from './geometry.mjs'
-import { ceilingY, expandRoom, floorY, limitZoom, orbit } from './layout.mjs'
+import { bindPowerLead, ceilingY, expandRoom, floorY, limitZoom, orbit, seatedDrop } from './layout.mjs'
 import { city, contact, fade, rainfall, readout, studioSurface, windowLayer } from './room.mjs'
 import { imageFor, stone } from './textures.mjs'
 import { announce as say, connect, inspect } from './controls.mjs'
@@ -81,6 +81,21 @@ async function start() {
   // Start shader compilation and GPU texture uploads during the mesh transfer.
   const sample = new T.Mesh(new T.BufferGeometry(),surface)
   room.add(sample)
+  // Prepare the small traffic pass during the room download. A slow or
+  // unavailable module must never hold up the desk, rain or controls.
+  let traffic
+  import('./expressway.mjs').then(async ({expressway})=>{
+    const layer = expressway(renderer)
+    await renderer.compileAsync(layer.scene,layer.camera)
+    layer.draw(0)
+    outside.profile.value = layer.profile
+    outside.road.value = layer.road
+    outside.driving.value = true
+    traffic = layer
+    // The next window frame already picks up the new road. Only a still
+    // view needs an explicit refresh once the room is on screen.
+    if (reduced.matches && !selected && canvas.hasAttribute('data-active')) invalidate()
+  }).catch(()=>{ /* The original skyline already includes still traffic. */ })
   for (const x of [-6.8,6.8]) contact(room,x,-10.78,0,3.6,10)
   contact(room,-2.3,-10.78,8.3,9.8,8.7,0,.7)
   const [geometry] = await Promise.all([
@@ -103,7 +118,8 @@ async function start() {
   expandRoom(add('room',room))
   const slab = add('desk')
   const middle = add('middle',room)
-  const feet = add('feet',room)
+  const basePositions = add('feet',room).geometry.attributes.position
+  const moveLead = bindPowerLead(basePositions.array)
 
   // The inspection angles are relative to the original Blender transforms.
   function place(id,label,tilt,turn,width,depth,material=surface) {
@@ -144,7 +160,7 @@ async function start() {
   function height() {
     priorDrop = drop
     liftStart = performance.now()
-    targetDrop = targetDrop ? 0 : 3.4
+    targetDrop = targetDrop ? 0 : seatedDrop
     read.set(!targetDrop)
     control.btn.ariaLabel = targetDrop ? 'Raise desk' : 'Lower desk'
     say(targetDrop ? 'Seated · 74 cm' : 'Standing · 108 cm')
@@ -155,9 +171,8 @@ async function start() {
     drop = t===1 ? targetDrop : lerp(priorDrop,targetDrop,t)
     desktop.position.y = -drop
     middle.position.y = -drop*.5
-    // The bottom section and power lead stay anchored to the floor.
-    feet.scale.y = 1-drop*.052
-    feet.position.y = floorY*(1-feet.scale.y)
+    moveLead(drop)
+    basePositions.needsUpdate = true
     chair.model.position.x = -drop*.28
     surface.uniforms.height.value = drop
   }
@@ -479,7 +494,7 @@ async function start() {
     pending = false
     if (document.hidden || context.isContextLost()) return
     const moving = drop!==targetDrop
-    if (!dirty && !moving && now-lastTime<48) {
+    if (!dirty && !moving && now-lastTime<32) {
       pending = true
       requestAnimationFrame(render)
       return
@@ -488,6 +503,10 @@ async function start() {
     lastTime = now
     if (moving) lift(now)
     const changed = dirty || moving
+    if (!selected || refreshBackdrop) {
+      if (!selected && !reduced.matches) outside.time.value += dt
+      traffic?.draw(outside.time.value)
+    }
     if (selected && refreshBackdrop) {
       positionCamera()
       captureRoom()
@@ -507,7 +526,7 @@ async function start() {
       rain(reduced.matches ? 0 : dt, mode===0)
       if (!changed && retainsDepth) redrawWindow()
       else renderer.render(room,eye)
-      if (drop!==targetDrop || (!reduced.matches && !mode)) {
+      if (drop!==targetDrop || !reduced.matches) {
         pending = true
         requestAnimationFrame(render)
       }
