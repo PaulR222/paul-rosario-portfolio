@@ -77,6 +77,8 @@ function setupMobileView(){
   function syncLayout(){
     round.classList.toggle('mobile-layout',mobile.matches);
     toggle.hidden=!mobile.matches;
+    // Keep the same toggle available when the mobile toolbar is collapsed.
+    round.querySelector(mobile.matches?'.stage-controls':'.round-actions').prepend(document.getElementById('green-contours'));
     setView(mobile.matches);
   }
   syncLayout();
@@ -103,7 +105,7 @@ async function startRound(){
   const slow=setTimeout(()=>{
     if(!loading.hidden)document.getElementById('load-status').textContent='Still preparing the course…';
   },12000);
-  const game='./game.mjs?v=bag-3';
+  const game='./game.mjs?v=bag-4';
   const modules=[game,golferFile(readGolfer(options)),'./vendor/three.module.min.js','./vendor/three.core.min.js'];
   if(!ranked&&options.get('physics')!=='classic')modules.push('./vendor/rapier-0.19.3.mjs');
   for(const file of modules){

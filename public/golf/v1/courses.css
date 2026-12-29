@@ -59,6 +59,19 @@
   .kuroshio-card .course-body{padding-top:60px}
   .course-guide{top:9px;right:10px}
 }
+#green-contours{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#green-contours[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:#142e26}
+#green-contours[aria-pressed=true]:focus-visible{outline-color:#142e26}
+.stage-controls #green-contours{min-width:44px;min-height:44px}
+.stage.touring #green-contours{display:none}
+@media(max-width:1150px){#green-contours span span{display:none}}
+@media(min-width:721px) and (max-width:960px){.round-actions #green-contours span{display:none}}
+@media(max-width:480px){
+  .stage-controls:has(#flyover:not([hidden])) #green-contours span{display:none}
+}
+@media(max-width:374px){
+  #green-contours span,.stage-controls:has(#green-contours) #flyover span{display:none}
+}
 #alpine-light{display:inline-flex;align-items:center;gap:7px;justify-content:center;min-width:124px}
 #alpine-light[aria-pressed=true]{background:#393c2a;color:#ffe2a3;border-color:#82704c}
 @media(max-width:720px){.course-list ul{grid-template-columns:1fr}.alpine-card::before{background-position:center 62%}}

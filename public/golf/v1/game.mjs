@@ -9,7 +9,7 @@ import { elevationColors } from './green-contours.mjs';
 import { loadRapier, makeGroundPhysics } from './ground-physics.mjs';
 import { golfAudio } from './sound.mjs';
 import { readGolfer,loadGolfer } from './characters.mjs?v=swing-1';
-import { createBag } from './bag.mjs?v=bag-3';
+import { createBag } from './bag.mjs?v=bag-4';
 import { clubPlay } from './club-play.mjs';
 import { createShotTrail } from './shot-trail.mjs';
 import { makeGrass } from './grass.mjs';
@@ -81,6 +81,13 @@ const shotAudio=golfAudio({persistent:!benchmarkMode,muted:labMode,ambience:benc
 const cameraTarget=new THREE.Vector3();
 const cup=makeCup(hole.cup,cupOpening,visibleBallRadius,cupDepth,cupGravity);
 const contourOverlay={value:false};
+const contourButton=$('green-contours');
+function setContours(enabled){
+  contourOverlay.value=enabled;
+  contourButton.setAttribute('aria-pressed',String(enabled));
+  scheduleFrame();
+}
+function toggleContours(){setContours(!contourOverlay.value);}
 
 const greenTerrain=greenProfile(hole);
 const practicePutting=options.get('practice')==='putting';
@@ -805,12 +812,14 @@ function mapKey(kind,view,contours) {
   return [hole.number,kind,view.upX,view.upZ,view.depth,minimap.width,minimap.height,contours].join('/');
 }
 function drawMap(pinDistance,onGreen) {
-  const desiredView=onGreen&&phase!=='flight'?'green':'hole';
+  // V previews the green from anywhere. Keep the Bag's aiming map on the
+  // whole hole until the ball reaches the green.
+  const contours=contourOverlay.value;
+  const desiredView=(contours&&!planner.open)||(onGreen&&phase!=='flight')?'green':'hole';
   if(desiredView==='green'&&(mapView!=='green'||phase==='ready'))orientGreenMap();
   if(mapView!==desiredView)setMapView(desiredView);
   const view=mapViews[mapView];
   view.width=view.depth*minimap.width/minimap.height;
-  const contours=mapView==='green'&&contourOverlay.value;
   const key=mapKey(mapView,view,contours);
   const image=mapCache.get(key,{...view,kind:mapView,contours,pixelWidth:minimap.width,pixelHeight:minimap.height});
   const aiming=phase==='ready'&&clubs[clubIndex].flight;
@@ -860,7 +869,7 @@ function drawMap(pinDistance,onGreen) {
   map.fillRect(pinX+1,pinZ-8,8,5);
   const readout=pinDistance+' to pin';
   if($('map-yardage').textContent!==readout)$('map-yardage').textContent=readout;
-  const description=readout+(mapView==='green'?'. Green close-up.':'. Hole map.');
+  const description=readout+(mapView==='green'?'. Green close-up.':'. Hole map.')+(contours?' Green contours on.':'');
   if($('map-control').getAttribute('aria-label')!==description)$('map-control').setAttribute('aria-label',description);
   map.beginPath();
   map.arc(x,z,4.7,0,Math.PI*2);
@@ -2219,7 +2228,7 @@ async function setupBenchmark(){
     setView(mode){cameraMode=mode; camera=mode==='follow'?followCamera:overheadCamera; resize(); snapCamera=cameraDirty=true;},
     setMotion(fn){benchmarkMotion=fn;},
     moveCamera(yaw,zoom){orbitYaw=yaw;cameraZoom=zoom;cameraDirty=true;},
-    setContours(enabled){contourOverlay.value=enabled;},
+    setContours,
     place(x,z,club,target,powerValue){
       state.x=x;state.z=z;state.vx=state.vz=0;
       clubIndex=club;
@@ -2518,10 +2527,12 @@ try{
   };
   $('sound').addEventListener('click',()=>{shotAudio.toggle();updateSound();});
   updateSound();
+  contourButton.disabled=false;
+  contourButton.addEventListener('click',toggleContours);
   document.addEventListener('keydown',event=>{
-    if(planner.open||event.key.toLowerCase()!=='v'||event.repeat||event.altKey||event.ctrlKey||event.metaKey||(event.target instanceof Element&&event.target.closest('input,select,textarea,[contenteditable="true"],dialog[open]')))return;
+    if(event.key.toLowerCase()!=='v'||event.repeat||event.altKey||event.ctrlKey||event.metaKey||(event.target instanceof Element&&event.target.closest('input,select,textarea,[contenteditable="true"],dialog[open]:not(#bag)')))return;
     event.preventDefault();
-    contourOverlay.value=!contourOverlay.value;
+    toggleContours();
   });
   resizeObserver=new ResizeObserver(()=>resize());
   resizeObserver.observe(canvas);

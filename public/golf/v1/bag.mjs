@@ -7,26 +7,22 @@ const groups=new Set(clubs.map(club=>club.group));
 
 // Use the same rotated axes as the game's hole and green maps. Fit the part
 // still in play, leaving space around both the ball and the flag.
-export function planProjection(view,ball,pin,width,height,reach=0,target){
+export function planProjection(view,ball,pin,width,height,reach=0){
   const {upX,upZ}=view;
   const right=(x,z)=>-upZ*x+upX*z;
   const down=(x,z)=>-upX*x-upZ*z;
   const dx=pin[0]-ball.x,dz=pin[1]-ball.z;
   const px=right(dx,dz),py=down(dx,dz),distance=Math.hypot(px,py);
-  // Fit the ball, the pin-facing tip of the arc and any manual target.
-  // Keep the original framing whenever all three already fit.
+  // Frame the maximum reach from this lie, independently of the target.
+  // Keep the original framing when the boundary fits beyond the flag.
   const factor=distance?Math.max(1,reach/distance):1;
-  const tx=target?right(target[0]-ball.x,target[1]-ball.z):0;
-  const ty=target?down(target[0]-ball.x,target[1]-ball.z):0;
-  const farY=distance?py*factor:-reach;
-  const left=Math.min(0,px*factor,tx),rightEdge=Math.max(0,px*factor,tx);
-  const top=Math.min(0,farY,ty),bottom=Math.max(0,farY,ty);
+  const farX=px*factor,farY=distance?py*factor:-reach;
   const padding=Math.max(1.18,height/Math.max(1,height-42));
-  const depth=Math.max(view.depth*.24,(bottom-top)*padding,(rightEdge-left)*height/width*1.32);
+  const depth=Math.max(view.depth*.24,Math.abs(farY)*padding,Math.abs(farX)*height/width*1.32);
   const scale=height/depth;
   const halfW=width/(2*scale*1.32),halfH=depth/(2*padding);
-  const centerX=Math.max(rightEdge-halfW,Math.min(left+halfW,px/2));
-  const centerY=Math.max(bottom-halfH,Math.min(top+halfH,py/2));
+  const center=(pin,far,half)=>Math.sign(far)*Math.max(Math.abs(pin)/2,Math.abs(far)-half);
+  const centerX=center(px,farX,halfW),centerY=center(py,farY,halfH);
   const cx=ball.x+right(centerX,-centerY),cz=ball.z+down(-centerX,centerY);
   return {
     scale,
@@ -35,7 +31,19 @@ export function planProjection(view,ball,pin,width,height,reach=0,target){
   };
 }
 
-export const clubReach=(club,strength=1)=>(club.flight?club.carry*strength:basePuttFeet(1)/3)/yardsPerUnit;
+const clubReach=(club,strength=1)=>(club.flight?club.carry*strength:basePuttFeet(1)/3)/yardsPerUnit;
+
+// Risky shots are still playable. Compare actual carry after lie penalties,
+// since the longest available club by rated yardage can lose more distance.
+export function longestPlay(plays){
+  let index,reach=0;
+  for(const [i,play] of plays.entries()){
+    if(play.blocked)continue;
+    const distance=clubReach(clubs[i],play.strength);
+    if(distance>reach){index=i;reach=distance;}
+  }
+  return {index,reach};
+}
 
 // Use map coordinates so the forward half always faces the pin, including
 // on a rotated green or after a shot has gone past the hole.
@@ -50,9 +58,10 @@ export function drawReach(ctx,x,y,px,py,radius){
   ctx.lineWidth=4.5;ctx.strokeStyle='#0b291fbb';ctx.stroke();
   ctx.lineWidth=2.75;ctx.strokeStyle='#d9ff89';ctx.stroke();
   ctx.restore();
+  return forward;
 }
 
-// Keep the chosen bearing when dragging beyond the longest recommended club.
+// Keep the chosen bearing when dragging beyond the longest playable club.
 export function limitTarget(ball,target,club,strength=1){
   const distance=gap(ball.x,ball.z,target),reach=clubReach(club,strength);
   if(distance<=reach)return target;
@@ -62,11 +71,14 @@ export function limitTarget(ball,target,club,strength=1){
 
 // Use the raw pointer distance, independent of the previous club. Only
 // constrain the target once the best available club has been chosen.
-export function planTarget(ball,point,plays,putting=false){
+export function planTarget(ball,point,plays,putting=false,maximum=longestPlay(plays)){
   const distance=gap(ball.x,ball.z,point);
   if(distance<.001)return null;
   const yards=distance*yardsPerUnit;
-  const index=clubForDistance(putting?yards:Math.round(yards),plays,putting);
+  const range=putting?yards:Math.round(yards);
+  let index=clubForDistance(range,plays,putting);
+  // Aiming beyond every safe club can require a higher-spread recovery shot.
+  if(range>clubReach(clubs[index],plays[index].strength)*yardsPerUnit)index=maximum.index;
   return {index,target:limitTarget(ball,point,clubs[index],plays[index].strength)};
 }
 
@@ -145,9 +157,17 @@ export function createBag({state,choose,aim,focusCourse,lieLabel,lightweight,rat
   resetAngle.onclick=()=>model?.resetView();
   const expand=$('bag-expand'),rack=$('bag-clubs');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let plays;
+  const zoom=$('bag-zoom');
+  let plays,maximum,zoomed;
+  function setZoom(closeUp){
+    zoomed=closeUp;
+    zoom.textContent=closeUp?'−':'+';
+    zoom.title=closeUp?'Show full range':'Zoom in on the green';
+    zoom.setAttribute('aria-label',zoom.title);
+  }
+  zoom.onclick=()=>{setZoom(!zoomed);draw();};
   let selected,preview,target,keyboardSpot,model,cartModule,projection,background,view,heading;
-  let putting,lastPick,dragProjection,disposed=false;
+  let putting,lastPick,disposed=false;
   function updateMotion(){
     dialog.classList.toggle('still',reduced.matches);
     model?.setMotion(!reduced.matches);
@@ -248,7 +268,7 @@ export function createBag({state,choose,aim,focusCourse,lieLabel,lightweight,rat
     ctx.shadowBlur=0;
     const club=clubs[selected];
     const reach=clubReach(club,plays[selected].strength);
-    projection=dragProjection??planProjection(view,state,hole.cup,w,h,reach,target);
+    projection=planProjection(view,state,hole.cup,w,h,zoomed?0:maximum.reach);
     const {scale,point}=projection;
     const [mx,my]=point(view.x,view.z);
     const [x,y]=point(state.x,state.z),[px,py]=point(...hole.cup);
@@ -267,7 +287,8 @@ export function createBag({state,choose,aim,focusCourse,lieLabel,lightweight,rat
     ctx.clip();
     ctx.drawImage(background,mx-view.width*scale/2,my-view.depth*scale/2,view.width*scale,view.depth*scale);
     ctx.restore();
-    drawReach(ctx,x,y,px,py,reach*scale);
+    const radius=maximum.reach*scale;
+    const forward=drawReach(ctx,x,y,px,py,radius);
     function line(from,to,color,dash){
       ctx.beginPath();ctx.moveTo(...from);ctx.lineTo(...to);
       ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
@@ -279,7 +300,7 @@ export function createBag({state,choose,aim,focusCourse,lieLabel,lightweight,rat
     ctx.shadowColor='#102514aa';ctx.shadowBlur=3;
     const spot=target??[state.x+Math.cos(heading)*reach,state.z+Math.sin(heading)*reach];
     const [a,b]=point(...spot);
-    const visible=target||(a>=0&&a<=w&&b>=0&&b<=h&&surface(hole,...spot)!=='out');
+    const visible=a>=0&&a<=w&&b>=0&&b<=h&&surface(hole,...spot)!=='out';
     keyboardSpot=visible?spot:hole.cup;
     const clear=$('bag-clear'),measure=$('bag-measure');
     clear.hidden=!target;
@@ -294,6 +315,7 @@ export function createBag({state,choose,aim,focusCourse,lieLabel,lightweight,rat
     const feet=!club.flight||surface(hole,state.x,state.z)==='green';
     const [out,remaining]=planDistances(state,visible?spot:[state.x,state.z],hole.cup,feet);
     const obstacles=[[px-2,py-18,px+14,py+2],[x-6,y-6,x+6,y+6]];
+    if(!zoom.hidden)obstacles.push([zoom.offsetLeft,0,w,zoom.offsetTop+zoom.offsetHeight]);
     if(target)obstacles.push([clear.offsetLeft,clear.offsetTop,w,h]);
     if(visible){
       obstacles.push([a-7,b-7,a+7,b+7]);
@@ -306,10 +328,30 @@ export function createBag({state,choose,aim,focusCourse,lieLabel,lightweight,rat
       drawTag(ctx,px,py,remaining,true,w,h,obstacles);
       measure.textContent=remaining+' to pin';
     }
+    // Label the fixed boundary separately when the yellow target is shorter.
+    // The pin, target and their readouts always have priority on small maps.
+    if(!zoomed&&(!visible||gap(state.x,state.z,spot)<maximum.reach-.05)){
+      ctx.save();
+      ctx.font='bold '+(w<215?10:11)+'px system-ui,sans-serif';
+      const text=Math.round(maximum.reach*yardsPerUnit)+' yd max';
+      const half=Math.ceil(ctx.measureText(text).width/2)+6;
+      for(const offset of [0,-.36,.36,-.7,.7]){
+        const cx=x+Math.cos(forward+offset)*radius,cy=y+Math.sin(forward+offset)*radius;
+        if(cx<half+3||cx>w-half-3||cy<13||cy>h-13)continue;
+        if(obstacles.some(([l,t,r,b])=>cx+half+3>l&&cx-half-3<r&&cy+13>t&&cy-13<b))continue;
+        ctx.beginPath();ctx.roundRect(cx-half,cy-10,half*2,20,6);
+        ctx.fillStyle='#102d25';ctx.fill();
+        ctx.strokeStyle='#d9ff89';ctx.lineWidth=1;ctx.stroke();
+        ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#d9ff89';
+        ctx.fillText(text,cx,cy);
+        break;
+      }
+      ctx.restore();
+    }
   }
   function mark(x,y){
     if(!projection||x<0||x>map.clientWidth||y<0||y>map.clientHeight)return;
-    const plan=planTarget(state,projection.world(x,y),plays,putting);
+    const plan=planTarget(state,projection.world(x,y),plays,putting,maximum);
     if(!plan||surface(hole,...plan.target)==='out')return;
     target=plan.target;
     lastPick=undefined;
@@ -329,19 +371,11 @@ export function createBag({state,choose,aim,focusCourse,lieLabel,lightweight,rat
   }
   map.onpointerdown=event=>{
     if(event.button!==0||!event.isPrimary)return;
-    // Keep the world point under the finger stable while clubs change.
-    try{
-      map.setPointerCapture(event.pointerId);
-      dragProjection=projection;
-    }catch{/* The tap already ended. */}
+    try{map.setPointerCapture(event.pointerId);}catch{/* The tap already ended. */}
     markPointer(event);
   };
   map.onpointermove=map.onpointerup=event=>{
     if(event.isPrimary&&map.hasPointerCapture(event.pointerId))markPointer(event);
-  };
-  map.onlostpointercapture=()=>{
-    dragProjection=undefined;
-    draw();
   };
   map.onkeydown=event=>{
     if(!projection)return;
@@ -369,7 +403,6 @@ export function createBag({state,choose,aim,focusCourse,lieLabel,lightweight,rat
       if(target)aim(...target);
       if(!lastPick||performance.now()-lastPick.time>350)rattle();
     }
-    dragProjection=undefined;
     dialog.close();
     model?.pause();
     inspectClub(false);
@@ -398,7 +431,7 @@ export function createBag({state,choose,aim,focusCourse,lieLabel,lightweight,rat
   function confirmKey(event){
     if(!dialog.open||event.key!=='Enter'||event.altKey||event.ctrlKey||event.metaKey||event.isComposing)return;
     // Keep native actions for the clear, disclosure and cancel controls.
-    if(event.target.closest('#bag-close,#bag-clear,#bag-expand,#bag-inspect,#bag-angle-reset,#bag-preview'))return;
+    if(event.target.closest('#bag-close,#bag-clear,#bag-zoom,#bag-expand,#bag-inspect,#bag-angle-reset,#bag-preview'))return;
     event.preventDefault();
     if(event.repeat)return;
     const index=buttons.indexOf(event.target);
@@ -465,6 +498,10 @@ export function createBag({state,choose,aim,focusCourse,lieLabel,lightweight,rat
       const atTee=onTee(hole,state.x,state.z);
       putting=!autoOpenBag(lie,yardsToGreen(hole,state.x,state.z));
       plays=clubs.map(club=>clubPlay(lie,club,atTee));
+      maximum=longestPlay(plays);
+      setZoom(false);
+      zoom.hidden=gap(state.x,state.z,hole.cup)>=maximum.reach*.6;
+      map.setAttribute('aria-description','Maximum carry is '+range(clubs[maximum.index],plays[maximum.index].strength)+' with '+clubs[maximum.index].name+'.');
       buttons.forEach((button,i)=>{
         const {blocked,risky,strength}=plays[i];
         const club=clubs[i];

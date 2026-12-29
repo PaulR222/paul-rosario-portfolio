@@ -44,6 +44,10 @@ body:has(#bag[open]){overflow:hidden}
 #bag-measure{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #bag-map{cursor:crosshair;touch-action:none}
 #bag-map:focus-visible{outline:2px solid var(--lime);outline-offset:-3px}
+#bag #bag-zoom{
+  position:absolute;right:7px;top:7px;width:36px;height:36px;padding:0;
+  font:500 22px/1 system-ui;border-radius:50%;background:#10281fee;color:var(--lime);
+}
 #bag-clear{position:absolute;right:7px;bottom:7px;font-size:.73rem;background:#10281fee}
 .bag-footer{border-top:1px solid var(--line);justify-content:flex-end;padding-block:13px}
 #bag-strip{display:none}

@@ -106,7 +106,7 @@ test('dragging the target selects for the new yardage in both directions',async 
   }
   for(const [lie,yards,label,reach] of [
     ['tee',350,'DR',285],['fairway',280,'3W',255],['rough',165,'4I',165],
-    ['tallRough',200,'6I',172*.82],['sand',150,'6I',172*.70],
+    ['tallRough',140,'6I',140],['tallRough',200,'3H',220*.85],['sand',150,'6I',172*.70],
     ['green',12,'PT',12],['fairway',12,'LW',12],
   ]){
     const point=[ball.x,ball.z-yards/yardsPerUnit];
@@ -116,13 +116,26 @@ test('dragging the target selects for the new yardage in both directions',async 
   }
 });
 
-test('dotted reach follows the pin-facing half of the selected club’s circle',async t=>{
+test('dotted reach follows the pin-facing half of the maximum carry circle',async t=>{
   t.mock.method(globalThis,'fetch',async url=>new Response(await readFile(url)));
-  const {drawReach,clubReach}=await import('../public/golf/v1/bag.mjs');
+  const {drawReach,longestPlay,planTarget}=await import('../public/golf/v1/bag.mjs');
+  const {clubPlay}=await import('../public/golf/v1/club-play.mjs');
   const {clubs,yardsPerUnit}=await import('../public/golf/v1/course.mjs');
   const scale=11,x=80,y=112;
-  for(const [label,strength,yards] of [['DR',1,285],['6I',1,172],['LW',.88,65*.88],['PT',1,100/3]]){
-    const reach=clubReach(clubs.find(c=>c.label===label),strength);
+  for(const [lie,tee,label,yards] of [
+    ['tee',true,'DR',285],['tee',false,'3W',255],['fairway',false,'3W',255],
+    ['firstCut',false,'3W',255*.95],['rough',false,'3W',255*.84],
+    ['tallRough',false,'3H',220*.85],['sand',false,'6I',172*.70],['green',false,'3W',255],
+  ]){
+    const plays=clubs.map(club=>clubPlay(lie,club,tee));
+    const {index,reach}=longestPlay(plays);
+    assert.equal(clubs[index].label,label);
+    const ball={x:0,z:0};
+    for(const yd of [20,80,165,300,40]){
+      const plan=planTarget(ball,[0,-yd/yardsPerUnit],plays,lie==='green');
+      if(yd===300)assert.equal(plan.index,index);
+      assert.equal(longestPlay(plays).reach,reach);
+    }
     for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0],[3,-4],[-4,3]]){
       let arc,dash;
       const ctx={save(){},restore(){},beginPath(){},stroke(){},
@@ -142,16 +155,17 @@ test('dotted reach follows the pin-facing half of the selected club’s circle',
   }
 });
 
-test('a short approach fits the forward arc, flag and a retained off-axis target',async t=>{
+test('a short approach keeps the forward boundary and flag fixed as the target moves',async t=>{
   t.mock.method(globalThis,'fetch',async url=>new Response(await readFile(url)));
   const {planProjection}=await import('../public/golf/v1/bag.mjs');
-  const ball={x:2,z:5},reach=65/14,target=[4,6];
+  const ball={x:2,z:5},reach=255/14;
   for(const [w,h] of [[142,208],[310,440],[215,143]]){
     for(const angle of [0,.61,Math.PI/2,-Math.PI/2,Math.PI]){
       const view={depth:7,upX:Math.cos(angle),upZ:Math.sin(angle)};
       for(const [dx,dz] of [[0,1],[0,-1],[1,0],[-.6,.8]]){
         const pin=[ball.x+dx,ball.z+dz],tip=[ball.x+reach*dx,ball.z+reach*dz];
-        const map=planProjection(view,ball,pin,w,h,reach,target);
+        const map=planProjection(view,ball,pin,w,h,reach);
+        const target=map.world(w*.27,h*.59);
         for(const spot of [[ball.x,ball.z],pin,tip,target]){
           const [x,y]=map.point(...spot);
           assert.ok(x>6&&x<w-6&&y>6&&y<h-6);
