@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { gunzipSync } from "node:zlib";
 import { Vector3 } from "../public/golf/v1/vendor/three.core.min.js";
+import { roadSurvey } from "../public/studio/expressway.mjs";
 import { bindPowerLead, ceilingY, expandRoom, floorY, limitZoom, orbit, seatedDrop } from "../public/studio/layout.mjs";
 import { decode, readMeshes } from "../public/studio/mesh.mjs";
 import { circuit, traffic } from "../public/studio/traffic.mjs";
@@ -56,6 +57,23 @@ test("the power lead stays below the walnut, including when reversing the lift",
     }
   }
   assert.deepEqual(position, original);
+});
+
+test("the bridge joins across the panorama without mirroring moving traffic", () => {
+  const { map, skew, rise } = roadSurvey();
+  const survey = map.image.data, extent = skew.length - 1;
+  // The two views of the seam should show the same car at the same height.
+  assert.ok(Math.abs((survey[3460] - survey[0]) * extent - circuit) < .001);
+  assert.ok(Math.abs(survey[1] - survey[3461] - 52) < .1);
+  assert.ok(Math.abs(survey[2] - survey[3462]) < .001);
+  for (let x = 4; x < survey.length; x += 4) {
+    assert.ok(survey[x] > survey[x - 4] && survey[x] < 1);
+  }
+  for (let s = 1; s <= extent; s++) {
+    // Neither outside lane can double back under the perspective transform.
+    assert.ok(5.8 * Math.abs(skew[s] - skew[s - 1]) < .25);
+    assert.ok(rise[s] > 0 && rise[s] < 2.21);
+  }
 });
 
 test("both directions have moving JDM traffic and pairs that weave and trade the lead", () => {

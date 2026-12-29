@@ -1,4 +1,4 @@
-import * as T from '/golf/v1/vendor/three.module.min.js'
+import * as T from '../golf/v1/vendor/three.module.min.js'
 import { carBody, lightPosition } from './cars.mjs'
 import { circuit, models, traffic } from './traffic.mjs'
 
@@ -6,7 +6,7 @@ import { circuit, models, traffic } from './traffic.mjs'
 // Sample the near rail and apparent deck width every 40 pixels. The lamps
 // give the distance scale around the bends, including foreshortening.
 const rail = [
-  1138,1148.5,1158,1166.5,1173.5,1179.5,1184,1188.5,1194.5,1202.5,1213.5,
+  1138.5,1148.5,1158,1166.5,1173.5,1179.5,1184,1188.5,1194.5,1202.5,1213.5,
   1227.5,1244,1261.5,1281,1300.5,1321,1341.5,1360.5,1378.5,1394.5,1408.5,
   1419.5,1428,1434,1438,1440,1441.5,1441.5,1441,1440,1439,1438,1437.5,
   1436.5,1436.5,1436,1436,1435.5,1435.5,1435,1434,1432,1429.5,1427,1423.5,
@@ -20,13 +20,24 @@ const width = [
   49,49,48,46.5,44,41.5,39.5,39,38.5,38,38,38,38.5,39,39.5,39,40,40,40,
   40.5,40.5,40.5,41,40.5,40.5,41,41.5,41.5,41.5,42,42.5,42.5,42,41.5,41,
   41,39.5,38,37,35.5,33,31.5,31,29.5,29.5,30,31,33,34,36,38.5,41,44.5,47,
-  50,50.5,49,46,41.5,37,34,32.5,33.5,36,39,42,43,35,24,12,
+  50,50.5,49,46,41.5,37,34,32.5,33.5,36,39,42,43,35,25.8,12,
 ]
-const lamps = [
+const poles = [
   -15,60,138,218,291,366,450,549,656,764,873,989,1119,1262,1412,1561,1709,
-  1858,2005,2147,2284,2416,2550,2681,2801,2900,2987,3066,3148,3230,3304,3367,3420,3475,
+  1858,2005,2147,2284,2416,2550,2681,2801,2900,2987,3066,3148,3230,3304,3367,3420,
 ]
-const spacing = 28, offset = (circuit - (lamps.length - 1) * spacing) / 2
+// At the right window the city texture folds back on itself. Reflect the
+// bridge survey there, but continue measuring forward along the road.
+const edge = 3460, lastPixel = 5380
+// Round the two joins over the short spans between the outermost lamps.
+// Match the corresponding samples in the skyline shader.
+function panoramaX(x) {
+  const u = edge - Math.abs(edge - x)
+  if (u < 40) return 20 + u*u/80
+  if (u > edge-40) return edge-20 - (edge-u)*(edge-u)/80
+  return u
+}
+const lamps = poles.concat(poles.slice().reverse().map(x=>2*edge-x))
 const { clamp, lerp } = T.MathUtils
 function sample(list, u) {
   const i = clamp(Math.floor(u),0,list.length - 2), t = u - i
@@ -35,36 +46,49 @@ function sample(list, u) {
   const n = i+2 < list.length ? (list[i+2] - a) / 2 : b - a
   return lerp(a,b,t) + t*(1-t)*lerp(m-(b-a), (b-a)-n, t)
 }
+function poleIndex(x) {
+  let a=0, b=lamps.length-1
+  for (let j=0; j<20; j++) {
+    const mid = (a+b)/2
+    if (sample(lamps,mid) < x) a=mid
+    else b=mid
+  }
+  return (a+b)/2
+}
+// The west view wraps to the east, so the ends must be exactly one lap
+// apart. Leave room for headlights and bumpers beyond the final sample.
+const spacing = circuit / (poleIndex(edge)-poleIndex(0)), offset = 33
+const extent = 3*Math.ceil((offset+spacing*poleIndex(lastPixel)+24)/3)
 
-function survey() {
+export function roadSurvey() {
   // Invert the distance curve once. The same lookup fits both resolutions
   // of the skyline, regardless of camera position, device or pixel ratio.
-  const profile = new Float32Array(866*4)
-  const skew = new Float32Array(circuit+1), rise = new Float32Array(circuit+1)
-  const centre = x => sample(rail,x/40) - .5*sample(width,x/40)
-  for (let s=0; s<=circuit; s++) {
-    const x = clamp(sample(lamps,(s-offset)/spacing),0,3460)
+  const profile = new Float32Array(lastPixel+4)
+  const skew = new Float32Array(extent+1), rise = new Float32Array(extent+1)
+  const centre = x => sample(rail,panoramaX(x)/40) - .5*sample(width,panoramaX(x)/40)
+  const seam = offset + spacing*poleIndex(0)
+  for (let s=0; s<=extent; s++) {
+    const x = clamp(sample(lamps,(s-offset)/spacing),0,lastPixel)
     const phi = (centre(x) - 551.3) / 1901
     const slope = (centre(x+25) - centre(x-25)) / 50
-    skew[s] = slope / (Math.sin(phi) * Math.cos(phi))
-    rise[s] = 1 / (Math.tan(phi) * Math.hypot(1,skew[s]))
+    // Keep steering continuous through a join, and prevent foreshortening
+    // on the tightest bend from stacking neighbouring cars on screen.
+    const approach = s - seam - circuit*Math.round((s-seam)/circuit)
+    const limit = Math.abs(approach)*.04
+    skew[s] = s<seam ? approach*.04 : clamp(slope / (Math.sin(phi) * Math.cos(phi)),-limit,limit)
+    rise[s] = Math.min(2.2,1 / (Math.tan(phi) * Math.hypot(1,skew[s])))
   }
-  for (let x=0; x<=3460; x+=4) {
-    let a=0, b=lamps.length-1
-    for (let j=0; j<18; j++) {
-      const mid = (a+b)/2
-      if (sample(lamps,mid) < x) a=mid
-      else b=mid
-    }
-    profile[x] = (offset + spacing*(a+b)/2)/circuit
-    profile[x+1] = sample(rail,x/40)
-    profile[x+2] = 17.25/sample(width,x/40)
+  for (let x=0; x<=lastPixel; x+=4) {
+    const u = panoramaX(x)
+    profile[x] = (offset + spacing*poleIndex(x))/extent
+    profile[x+1] = sample(rail,u/40)
+    profile[x+2] = 17.25/sample(width,u/40)
     // Four tall vehicles in the original render crossed the far railing.
     for (const [left,right,extra] of [[460,484,1],[976,1012,2],[1412,1456,2],[2788,2816,1]]) {
-      if (x>=left && x<=right) profile[x+3] = extra
+      if (u>=left && u<=right) profile[x+3] = extra
     }
   }
-  const map = new T.DataTexture(profile,866,1,T.RGBAFormat,T.FloatType)
+  const map = new T.DataTexture(profile,profile.length/4,1,T.RGBAFormat,T.FloatType)
   map.needsUpdate = true
   return {map, skew, rise}
 }
@@ -77,7 +101,7 @@ const pavement = `
   void main() {
     float l = road.y;
     float s = road.x + l * shear;
-    float bulb = mod(s - ${offset}. + 14.,28.) - 14.;
+    float bulb = mod(s - ${offset}. + ${spacing/2},${spacing}) - ${spacing/2};
     float across = abs(l)-3.4;
     float light = exp(-.115*bulb*bulb - .045*across*across);
     float grit = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))))-.5;
@@ -101,7 +125,7 @@ const pavement = `
 const divider = `
   varying vec2 road;
   void main() {
-    float pole = abs(mod(road.x - ${offset}. + 14.,28.) - 14.);
+    float pole = abs(mod(road.x - ${offset}. + ${spacing/2},${spacing}) - ${spacing/2});
     vec3 col = vec3(.15,.19,.23);
     if (road.y < -1.26) {
       if (pole>.23) discard;
@@ -141,8 +165,8 @@ function lampsForCars(cars) {
   }
   geometry.setAttribute('position',new T.Float32BufferAttribute(points,3))
   geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-  const axles = cars.flatMap(car=>lightPosition(car.model))
-  geometry.setAttribute('ends',new T.InstancedBufferAttribute(new Float32Array(axles),2))
+  const offsets = cars.flatMap(car=>lightPosition(car.model))
+  geometry.setAttribute('ends',new T.InstancedBufferAttribute(new Float32Array(offsets),2))
   const material = new T.ShaderMaterial({
     transparent:true, blending:T.AdditiveBlending, depthWrite:false,
     vertexShader:`
@@ -156,7 +180,7 @@ function lampsForCars(cars) {
         vec4 p = instanceMatrix * vec4(front ? ends.y : ends.x,position.yz,1.);
         p.xy += uv * vec2(.93,1.66);
         float depth = instanceMatrix[3].z+1.72;
-        gl_Position = vec4(p.x*(2./${circuit}.)-1.,(p.y+2.)*.1,-.05*depth,1.);
+        gl_Position = vec4(p.x*(2./${extent}.)-1.,(p.y+2.)*.1,-.05*depth,1.);
       }`,
     fragmentShader:`
       varying vec2 v;
@@ -172,9 +196,10 @@ function lampsForCars(cars) {
 }
 
 function roadSurface(scene, skew) {
-  const geometry = new T.PlaneGeometry(2,2,330,1)
+  const segments = extent/3
+  const geometry = new T.PlaneGeometry(2,2,segments,1)
   const shear = new Float32Array(geometry.attributes.position.count)
-  for (let i=0; i<shear.length; i++) shear[i] = skew[(i%331)*3]
+  for (let i=0; i<shear.length; i++) shear[i] = skew[(i%(segments+1))*3]
   geometry.setAttribute('incline',new T.BufferAttribute(shear,1))
   for (const fragmentShader of [pavement,divider]) {
     const material = new T.ShaderMaterial({
@@ -184,7 +209,7 @@ function roadSurface(scene, skew) {
         varying vec2 road;
         varying float shear;
         void main() {
-          road = vec2(uv.x*${circuit}.,uv.y*20.-12.);
+          road = vec2(uv.x*${extent}.,uv.y*20.-12.);
           shear = incline;
           gl_Position = vec4(position.xy,0.,1.);
         }`,
@@ -202,7 +227,7 @@ const vehicleVertex = `
   varying vec3 local, color;
   void main() {
     vec4 p = instanceMatrix*vec4(position,1.);
-    gl_Position = vec4(p.x*(2./${circuit}.)-1., (p.y+2.)*.1, -.05*p.z, 1.);
+    gl_Position = vec4(p.x*(2./${extent}.)-1., (p.y+2.)*.1, -.05*p.z, 1.);
     local = position;
     #ifdef USE_INSTANCING_COLOR
       color = finish.rgb + finish.a * instanceColor;
@@ -210,11 +235,15 @@ const vehicleVertex = `
   }`
 
 export function expressway(renderer) {
-  const {map,skew,rise} = survey()
+  const {map,skew,rise} = roadSurvey()
   const scene = new T.Scene(), camera = new T.Camera()
-  const pixels = Math.min(circuit*4,renderer.capabilities.maxTextureSize)
+  const gl = renderer.getContext()
+  const pixels = Math.min(extent*4,renderer.capabilities.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
   const target = new T.WebGLRenderTarget(pixels,80,{samples:2})
-  const advance = traffic(), all = advance(0)
+  const advance = traffic(), cars = advance(0)
+  // Reuse the same simulation on the continuation, including any car
+  // straddling the end of its lap. The two sections share one render pass.
+  const all = cars.concat(cars)
   roadSurface(scene,skew)
   const bodies = new T.ShaderMaterial({
     side: T.DoubleSide, vertexShader:vehicleVertex,
@@ -241,20 +270,27 @@ export function expressway(renderer) {
   scene.add(lights,lenses)
 
   const matrix = new T.Matrix4(), tint = new T.Color()
+  const hidden = new T.Matrix4().makeTranslation(-30,0,0)
   function draw(time) {
+    advance(time)
     for (const name of models) batches[name].count = 0
-    let index = 0
-    for (const car of advance(time)) {
-      const {distance,turn,lane,paint,model} = car
+    for (let index=0; index<all.length; index++) {
+      const car = all[index]
+      const distance = car.distance + (index<cars.length ? 0 : circuit)
+      if (distance > extent + 20) {
+        lights.setMatrixAt(index,hidden)
+        continue
+      }
+      const {turn,lane,paint,model} = car
       const dir = car.side ? -1 : 1
       const l = -dir * lane
-      const k = sample(skew,distance)
+      const k = sample(skew,Math.min(extent,distance))
       const c = Math.cos(turn)*dir, s = Math.sin(turn)*dir
       // Project the local axles, body height and steering angle into the
       // view from the window. Depth is retained for passing and the median.
       matrix.set(
         c+k*s, s-k*c, 0, distance-l*k,
-        -s, c, -sample(rise,distance), l,
+        -s, c, -sample(rise,Math.min(extent,distance)), l,
         -s, c, .5, l,
         0, 0, 0, 1,
       )
@@ -264,7 +300,7 @@ export function expressway(renderer) {
       tint.setRGB(paint[0]*light,paint[1]*light,paint[2]*light)
       mesh.setMatrixAt(mesh.count,matrix)
       mesh.setColorAt(mesh.count++,tint)
-      lights.setMatrixAt(index++,matrix)
+      lights.setMatrixAt(index,matrix)
     }
     for (const name of models) {
       batches[name].instanceMatrix.needsUpdate = true

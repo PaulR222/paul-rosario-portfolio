@@ -151,7 +151,8 @@ export function city(scene, sky) {
       vec3 expressway(vec3 col, vec2 pixel) {
         if (!driving || pixel.y < 1040. || pixel.y > 1448.) return col;
         float x = pixel.x*.25;
-        int i = clamp(int(x),0,864);
+        int i = int(x);
+        if (i < 0 || i+1 >= textureSize(profile,0).x) return col;
         vec4 path = mix(texelFetch(profile,ivec2(i,0),0),
                         texelFetch(profile,ivec2(i+1,0),0),fract(x));
         float lane = (pixel.y-path.y)*path.z+7.6;
@@ -191,16 +192,23 @@ export function city(scene, sky) {
         vec3 d = normalize(ray);
         vec3 p = normalize(d * 64. + cameraPosition - vec3(3.2,6.1,19.2));
         vec2 uv = vec2(.5 + atan(p.x,-p.z)/1.82,(asin(p.y)+.62)/.91);
-        // Continue the city past the left edge without mirroring Tokyo Tower.
+        // The two bridge ends in the panorama are 52 pixels apart in
+        // height. Align them in the west view without repeating the tower.
         vec2 pixel = vec2(uv.x,1.-uv.y)*vec2(3460.,1730.);
-        vec3 col = texture2D(sky,uv).rgb;
-        col = tokyoTower(col,pixel);
-        col = expressway(col,vec2(3460.-abs(3460.-abs(pixel.x)),pixel.y));
         if (uv.x < 0.) {
-          vec3 west = texture2D(sky,vec2(1. + uv.x,uv.y)).rgb;
-          west = expressway(west,vec2(abs(3460.+pixel.x),pixel.y));
-          col = mix(col,west,smoothstep(0.,.005,-uv.x));
+          pixel.x += 3460.;
+          pixel.y -= 52.*smoothstep(500.,1000.,pixel.y);
         }
+        float x = 3460.-abs(3460.-pixel.x);
+        if (x < 40.) x = mix(20.+x*x/80.,x,smoothstep(17.,26.,abs(pixel.y-1131.)));
+        if (x > 3420.) x = mix(3440.-(3460.-x)*(3460.-x)/80.,x,smoothstep(17.,26.,abs(pixel.y-1079.)));
+        vec3 col = texture2D(sky,vec2(x/3460.,1.-pixel.y/1730.)).rgb;
+        if (uv.x<0. && uv.x>-.002) {
+          vec3 start = texture2D(sky,vec2((3460.-x)/3460.,uv.y)).rgb;
+          col = mix(start,col,smoothstep(0.,.002,-uv.x));
+        }
+        col = tokyoTower(col,pixel);
+        col = expressway(col,pixel);
         col = mix(col,vec3(.009,.025,.052),max(smoothstep(.915,1.03,uv.y),1.-smoothstep(-.05,.058,uv.y)));
         if (weather == 1) col *= vec3(.73,.85,1.);
         if (weather == 2) {

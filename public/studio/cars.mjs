@@ -1,4 +1,4 @@
-import * as T from '/golf/v1/vendor/three.module.min.js'
+import * as T from '../golf/v1/vendor/three.module.min.js'
 
 // The expressway models share a local frame, with +X through the nose,
 // Y across the axles and Z up. Each profile is a set of body cross-sections
