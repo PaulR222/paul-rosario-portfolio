@@ -11,19 +11,20 @@ const destinations = [
 
 type UnlistedPath = "/portfolio" | "/blog" | "/tower-defense";
 
-export function SiteNav({ current, theme = "paper" }: {
+export function SiteNav({ current, theme = "paper", autoHide = true }: {
   current: (typeof destinations)[number]["path"] | UnlistedPath;
   theme?: "paper" | "photo";
+  autoHide?: boolean;
 }) {
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const nav = navRef.current;
-    if (!nav) return;
+    if (!nav || !autoHide) return;
 
     let lastY = window.scrollY;
     let accumulated = 0;
-    let ticking = false;
+    let scrollFrame = 0;
     const threshold = 24;
 
     const update = () => {
@@ -42,19 +43,20 @@ export function SiteNav({ current, theme = "paper" }: {
         if (accumulated < -threshold) nav.classList.remove("site-nav--hidden");
       }
 
-      ticking = false;
+      scrollFrame = 0;
     };
 
     const onScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(update);
-        ticking = true;
-      }
+      if (!scrollFrame) scrollFrame = window.requestAnimationFrame(update);
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.cancelAnimationFrame(scrollFrame);
+      nav.classList.remove("site-nav--hidden");
+    };
+  }, [autoHide]);
 
   return (
     <nav ref={navRef} className="site-nav" data-theme={theme} aria-label="Main navigation">

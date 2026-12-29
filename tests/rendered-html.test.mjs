@@ -101,12 +101,18 @@ test("server-renders the full-screen studio and accessible object controls", asy
   assert.match(html, /<source[^>]*portrait-sm\.webp[^>]*portrait\.webp/);
   assert.match(html, /<img[^>]*standing\.webp/);
   assert.match(html, /id="objects"/);
+  assert.match(html, /<script[^>]+src="\/studio\/controls\.mjs"/);
+  assert.match(html, /<script[^>]+src="\/studio\/geometry\.mjs"/);
+  assert.match(html, /<button[^>]+aria-controls="picker"/);
+  for (const action of ["collection", "weather", "height", "reset", "back", "previous", "next"]) {
+    assert.match(html, new RegExp(`<button[^>]+data-action="${action}"[^>]*aria-label=`));
+  }
   assert.match(html, /role="status"/);
   assert.match(html, /href="\/desk" aria-current="page"/);
   assert.doesNotMatch(html, />Play loop<|>Reset view</);
 });
 
-test("the studio ships the room, second collection and on-demand inspection meshes", () => {
+test("the studio ships the room, all object buttons and on-demand inspection meshes", async () => {
   function readSet(file) {
     const packed = readFileSync(new URL(`../public/studio/${file}.bin`, import.meta.url));
     const bytes = gunzipSync(packed);
@@ -124,6 +130,10 @@ test("the studio ships the room, second collection and on-demand inspection mesh
   assert.ok(studio.includes("jarvis") && studio.includes("lamp"));
   const more = readSet("objects");
   assert.ok(more.includes("print") && more.includes("building"));
+  const html = await (await render("/desk")).text();
+  const items = [...html.matchAll(/<button[^>]*data-item="([^"]+)"/g)].map(match => match[1]);
+  const structure = new Set(["room", "desk", "middle", "feet", "controller"]);
+  assert.deepEqual(items.sort(), [...studio, ...more].filter(id => !structure.has(id)).sort());
   const fixed = new Set(["room", "desk", "middle", "feet", "controller", "lamp", "print", "building"]);
   for (const id of [...studio, ...more]) {
     if (!fixed.has(id)) assert.deepEqual(readSet(`details/${id}`), [id]);

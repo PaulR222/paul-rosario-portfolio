@@ -1,10 +1,28 @@
 import * as T from '/golf/v1/vendor/three.module.min.js'
-import { concrete, fade, random, texture } from './textures.mjs'
+import { random } from './textures.mjs'
+import { ceilingY, floorY } from './layout.mjs'
+
+function texture(w,h,draw){
+  const c=document.createElement('canvas');c.width=w;c.height=h
+  const ctx=c.getContext('2d'); draw(ctx,w,h)
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map
+}
+export const fade=texture(128,128,c=>{
+  const g=c.createRadialGradient(64,64,0,64,64,64)
+  g.addColorStop(0,'white');g.addColorStop(.44,'#ffffff99');g.addColorStop(1,'#ffffff00')
+  c.fillStyle=g;c.fillRect(0,0,128,128)
+})
+
+// Layer zero draws the complete room. This extra layer contains the
+// skyline and everything translucent that can overlap a window pixel.
+export const windowLayer = 1
 
 // The Blender assets share world coordinates (one unit = 10 cm). Retain the
 // material palette in the geometry so each prop needs just one draw call.
-export function studioSurface(wood, home) {
-  const stone = concrete()
+export function studioSurface(wood, home, floor) {
+  const stone = new T.CanvasTexture(floor)
+  stone.colorSpace = T.SRGBColorSpace
+  stone.anisotropy = 4
   stone.wrapS = stone.wrapT = T.RepeatWrapping
   return new T.ShaderMaterial({
     side: T.DoubleSide,
@@ -113,7 +131,7 @@ export function studioSurface(wood, home) {
 export function city(scene, sky) {
   const material = new T.ShaderMaterial({
     uniforms: { sky: { value: sky }, weather: { value: 0 } },
-    depthWrite: false, depthTest: false,
+    depthWrite: false,
     vertexShader: `
       varying vec3 ray;
       void main() {
@@ -147,6 +165,7 @@ export function city(scene, sky) {
   const outside = new T.Mesh(new T.PlaneGeometry(2,2),material)
   outside.frustumCulled = false
   outside.renderOrder = -10
+  outside.layers.enable(windowLayer)
   scene.add(outside)
   return material.uniforms
 }
@@ -159,6 +178,7 @@ export function contact(parent, x, y, z, w, d, angle = 0, alpha = .78) {
   }))
   shadow.rotation.set(-Math.PI/2, angle, 0, 'YXZ')
   shadow.position.set(x,y,z)
+  shadow.layers.enable(windowLayer)
   parent.add(shadow)
   return shadow
 }
@@ -177,11 +197,12 @@ export function readout() {
 }
 
 export function rainfall(scene) {
-  const rand=random(), coords=new Float32Array(1800*6)
+  const bottom = floorY - 1.2, span = ceilingY + 1.2 - bottom
+  const rand=random(), coords=new Float32Array(Math.round(1800 * span / 31)*6)
   const geo=new T.BufferGeometry()
   for(let i=0;i<coords.length;i+=6){
     coords[i]=rand()*64-32
-    coords[i+1]=rand()*31-12
+    coords[i+1]=rand()*span+bottom
     coords[i+2]=coords[i+5]=-6.6-rand()*5
   }
   geo.setAttribute('position',new T.BufferAttribute(coords,3))
@@ -189,6 +210,12 @@ export function rainfall(scene) {
     color:0xcee9ff,transparent:true,opacity:.26,depthWrite:false,
   }))
   lines.frustumCulled=false
+  lines.layers.enable(windowLayer)
+  // Rain belongs behind the mullions even when a drop intersects the frame.
+  lines.onBeforeRender = renderer => renderer.getContext().depthRange(1,1)
+  lines.onAfterRender = (renderer, scene, camera) => {
+    if (!camera.layers.isEnabled(windowLayer)) renderer.getContext().depthRange(0,1)
+  }
   scene.add(lines)
   return (dt,wet)=>{
     lines.visible=wet
@@ -196,7 +223,7 @@ export function rainfall(scene) {
     for(let i=0;i<coords.length;i+=6){
       const d=dt*(8+i%7)
       coords[i+1]-=d;coords[i]-=d*.135
-      if(coords[i+1]<-12){coords[i+1]+=31;coords[i]=rand()*64-32}
+      if(coords[i+1]<bottom){coords[i+1]+=span;coords[i]=rand()*64-32}
       const len=.10+.033*(i%11)
       coords[i+3]=coords[i]-.135*len;coords[i+4]=coords[i+1]-len
     }

@@ -22,10 +22,62 @@
   opacity: 1;
 }
 
+.rain {
+  display: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .scene {
     transition: opacity 180ms ease-out;
   }
+
+  /* Keep the rain on the windows of the cover-cropped opening render while
+     the 3D assets load. The canvas takes over on its first complete frame. */
+  .scene:not([data-active], [hidden]) + .rain {
+    display: block;
+    position: absolute;
+    pointer-events: none;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: max(100vw, 100vh);
+    width: max(100vw, 100dvh);
+    aspect-ratio: 1;
+    clip-path: polygon(0 0, 100% 0, 100% 55%, 84% 55%, 84% 40%, 67% 40%,
+      67% 36%, 41% 36%, 41% 41%, 25% 41%, 25% 50%, 0 55%);
+    mask-image: linear-gradient(black 32%, transparent 55%);
+  }
+
+  .rain::before, .rain::after {
+    content: "";
+    position: absolute;
+    inset: -240px -12% 0;
+    background: url("/studio/rain.svg") repeat;
+    animation: fall 650ms linear infinite;
+  }
+
+  .rain::after {
+    background-position: 90px 70px;
+    background-size: 160px 120px;
+    animation-duration: 1.1s;
+    opacity: .65;
+  }
+
+  @media (max-aspect-ratio: 9/10) {
+    .scene:not([data-active], [hidden]) + .rain {
+      width: max(100vw, 50vh);
+      width: max(100vw, 50dvh);
+      aspect-ratio: 1 / 2;
+      clip-path: polygon(0 16.5%, 100% 10%, 100% 46%, 84% 46%, 84% 39%, 67% 39%,
+        67% 36.5%, 42% 36.5%, 42% 39%, 27% 39%, 27% 43%, 0 46%);
+      mask-image: linear-gradient(black 30%, transparent 46%);
+    }
+  }
+}
+
+@keyframes fall {
+  from { transform: skewX(-7.6deg); }
+  to { transform: skewX(-7.6deg) translateY(240px); }
 }
 
 .scene:not([hidden]) {
@@ -38,8 +90,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.objects button, .hiddenText {
+.hiddenText {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   padding: 0;
@@ -49,36 +103,161 @@
   pointer-events: none;
 }
 
-.objects button { transform: translate(-50%, -50%); }
-.objects button:focus-visible {
-  width: 26px;
-  height: 26px;
-  clip-path: none;
-  border-radius: 50%;
+.tools, .label {
+  position: absolute;
+  font: 500 13px/1.3 var(--font-inter, system-ui), sans-serif;
+  color: #f8f9fb;
+}
+
+.tools {
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
+  touch-action: manipulation;
+}
+
+.dock, .picker, .label, .notice, .dock button[aria-label]::after {
+  background: rgba(10, 14, 21, .88);
+  border: 1px solid rgba(255,255,255,.22);
+  box-shadow: 0 4px 20px rgba(0,0,0,.18);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+.dock:not([hidden]) {
+  display: flex;
+  gap: 2px;
+  border-radius: 30px;
+  align-items: center;
+  padding: 4px;
+  white-space: nowrap;
+}
+
+.tools button {
+  font: inherit;
+  color: inherit;
+  border: none;
   background: transparent;
+  cursor: pointer;
+  border-radius: 24px;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0;
+  transition: background-color .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tools button:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.tools button:focus-visible, .scene:focus-visible {
   outline: 2px solid #fff;
-  box-shadow: 0 0 8px #000;
+  outline-offset: -3px;
 }
-.hiddenText { top: 0; left: 0; }
-
-/* Reveal the site's menu from the top edge or on keyboard focus. */
-.menu {
-  position: fixed;
-  inset: 0 0 auto;
-  height: max(24px, env(safe-area-inset-top));
-  z-index: 1;
-  outline: none;
+.tools button:is(:active, :focus-visible, [aria-expanded="true"]) {
+  background: rgba(255,255,255,.2);
 }
 
-.menu :global(.site-nav) {
-  top: max(8px, env(safe-area-inset-top));
-  transform: translate(-50%, -150%);
-  opacity: 0;
+.tools .browse, .tools .back {
+  background: rgba(255,255,255,.1);
+  padding: 0 12px;
+  margin-right: 2px;
+}
+
+.browse svg:last-child {
+  width: 14px;
+  height: 14px;
+}
+.browse[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+.itemName { width: 142px; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+
+.notice, .dock button[aria-label]::after, .label {
+  border-radius: 16px;
+  padding: 6px 11px;
+  font-size: 12px;
+  white-space: nowrap;
   pointer-events: none;
 }
 
-.menu:is(:hover, :focus-within) :global(.site-nav) {
-  transform: translate(-50%, 0);
-  opacity: 1;
-  pointer-events: auto;
+.label {
+  left: 0;
+  top: 0;
+}
+
+.notice, .dock button[aria-label]::after, .picker {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tools button:hover { background: rgba(255,255,255,.18); }
+  .tools:not(:has(.notice:not([hidden]), .picker:not([hidden]))) .dock button[aria-label]:hover::after {
+    content: attr(aria-label);
+  }
+}
+.tools:not(:has(.notice:not([hidden]))) .dock button[aria-label]:focus-visible::after { content: attr(aria-label); }
+
+.picker {
+  width: min(344px, calc(100vw - 24px));
+  max-height: calc(100dvh - 172px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  border-radius: 22px;
+  background-color: rgba(11, 15, 22, .95);
+  scrollbar-width: thin;
+  color-scheme: dark;
+}
+
+.pickerTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 16px;
+  padding-left: 10px;
+}
+
+.pickerTitle strong { margin-right: auto; }
+.pickerTitle .lamp {
+  font-size: 12px;
+  padding: 0 9px;
+  color: #d5d9e0;
+  gap: 4px;
+}
+.lamp[aria-pressed="true"] svg { color: #ffda93; fill: rgba(255,205,113,.27); }
+
+.picker p { color: #c1c8d2; font-size: 12px; margin: 0 10px 12px; }
+.choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px; }
+.choices button:not([hidden]) {
+  justify-content: start;
+  text-align: left;
+  min-height: 38px;
+  border-radius: 11px;
+  padding: 4px 10px;
+  background: rgba(255,255,255,.055);
+}
+.choices button:is(:hover, :focus-visible, :active) { background: rgba(255,255,255,.18); }
+
+@media (pointer: coarse) {
+  .tools button, .choices button:not([hidden]) { min-width: 44px; min-height: 44px; }
+}
+
+@media (max-width: 485px) {
+  .tools { bottom: max(12px, env(safe-area-inset-bottom)); }
+  .itemName { width: min(134px, 100vw - 224px); }
+  .picker { max-height: calc(100dvh - 202px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+}
+
+@media (max-height: 500px) {
+  .tools { bottom: max(6px, env(safe-area-inset-bottom)); }
+  .dock:not([hidden]) { padding: 2px; }
+  .picker { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 144px); }
+  .choices { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
 }

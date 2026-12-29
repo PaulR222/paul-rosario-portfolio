@@ -37,6 +37,24 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/studio/:file(.+\\.(?:pack|bin|webp|svg))",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+        ],
+      },
+      {
+        source: "/studio/:file(.+\\.mjs)",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=300, must-revalidate" },
+        ],
+      },
+      {
+        source: "/golf/v1/vendor/:file(three\\.(?:module|core)\\.min\\.js)",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+        ],
+      },
+      {
         source: "/starfield-pattern-v1.svg",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },

@@ -1,58 +1,66 @@
-import * as T from '/golf/v1/vendor/three.module.min.js'
+// Start the worker while the scene is downloading. A blocked worker should
+// still allow the exact same geometry to load on the main thread.
+let worker, sequence = 0
+const jobs = new Map()
+const decodeHere = async bytes => (await import('./mesh.mjs')).decode(bytes)
+try {
+  worker = new Worker(new URL('./mesh.mjs', import.meta.url), {type:'module'})
+  worker.onmessage = ({data: {id, meshes, error}}) => {
+    const job = jobs.get(id)
+    jobs.delete(id)
+    if (error) job.reject(new Error(error))
+    else job.resolve(meshes)
+  }
+  worker.onerror = event => {
+    event.preventDefault()
+    worker?.terminate()
+    worker = null
+    for (const job of jobs.values()) job.resolve(decodeHere(job.bytes))
+    jobs.clear()
+  }
+} catch {
+  worker = null
+}
 
-// Each file is a gzip-compressed set of indexed meshes exported from Blender.
-// A little-endian uint32 gives the byte length of the JSON material and mesh
-// table. The remaining bytes are planes of delta XYZ, normal, finish and index.
-export async function loadGeometry(file) {
-  const response = await fetch(new URL(file + '.bin', import.meta.url))
+function decode(bytes) {
+  if (!worker) return decodeHere(bytes)
+  return new Promise((resolve, reject) => {
+    const id = sequence++
+    jobs.set(id, {resolve, reject, bytes})
+    worker.postMessage({id, bytes})
+  })
+}
+
+async function download(file, priority = 'auto') {
+  const response = await fetch(new URL(file, import.meta.url), {priority})
   if (!response.ok) throw new Error('Studio geometry unavailable')
   const stream = response.body.pipeThrough(new DecompressionStream('gzip'))
   const bytes = new Uint8Array(await new Response(stream).arrayBuffer())
-  const end = 4 + new DataView(bytes.buffer).getUint32(0, true)
-  const { materials, meshes } = JSON.parse(new TextDecoder().decode(bytes.subarray(4, end)))
-  let offset = end
+  return decode(bytes)
+}
+
+const packed = (name, priority) => download(name + '.pack', priority).catch(() => null)
+
+// Start before Three and React finish loading. Sharing the module's promise
+// also avoids WebKit downloading an as="fetch" preload a second time.
+const studio = typeof WebGL2RenderingContext !== 'undefined' && typeof DecompressionStream === 'function'
+  ? packed('studio', 'low')
+  : null
+
+export async function loadGeometry(file) {
+  const T = await import('/golf/v1/vendor/three.module.min.js')
+  const optimized = file === 'studio' ? await studio : await packed(file)
+  const meshes = optimized ?? await download(file + '.bin')
   const result = {}
-  for (const { id, count, indices, min, range } of meshes) {
-    const positions = new Float32Array(count * 3)
-    const normals = new Int8Array(count * 3)
-    const colors = new Uint8Array(count * 3)
-    const finish = new Uint8Array(count * 4)
-    for (let axis = 0; axis < 3; axis++) {
-      let value = 0
-      for (let i = 0; i < count; i++) {
-        value = (value + bytes[offset + i] + bytes[offset + count + i] * 256) & 65535
-        positions[i * 3 + axis] = min[axis] + range[axis] * value / 65535
-      }
-      offset += 2 * count
-    }
-    for (let i = 0; i < count; i++) {
-      const m = materials[bytes[offset + 3 * count + i]]
-      // RGB albedo, roughness, metalness, emissive strength, texture selector.
-      for (let j = 0; j < 3; j++) {
-        normals[3 * i + j] = bytes[offset + j * count + i]
-        colors[3 * i + j] = m[j]
-      }
-      for (let j = 0; j < 4; j++) finish[4 * i + j] = m[j + 3]
-    }
-    offset += count * 4
-    const index = count > 65535 ? new Uint32Array(indices) : new Uint16Array(indices)
-    let value = 0
-    for (let i = 0; i < indices; i++) {
-      for (let j = 0; j < index.BYTES_PER_ELEMENT; j++) {
-        value += bytes[offset + j * indices + i] << (8 * j)
-      }
-      index[i] = value
-      value = index[i]
-    }
-    offset += index.byteLength
+  for (const {id, position, normals, albedo, surface, index, low, high, radius} of meshes) {
     const geometry = new T.BufferGeometry()
-    geometry.setAttribute('position', new T.BufferAttribute(positions, 3))
+    geometry.setAttribute('position', new T.BufferAttribute(position, 3))
     geometry.setAttribute('normal', new T.BufferAttribute(normals, 3, true))
-    geometry.setAttribute('albedo', new T.BufferAttribute(colors, 3, true))
-    geometry.setAttribute('finish', new T.BufferAttribute(finish, 4))
+    geometry.setAttribute('albedo', new T.BufferAttribute(albedo, 3, true))
+    geometry.setAttribute('finish', new T.BufferAttribute(surface, 4))
     geometry.setIndex(new T.BufferAttribute(index, 1))
-    geometry.computeBoundingBox()
-    geometry.computeBoundingSphere()
+    geometry.boundingBox = new T.Box3(new T.Vector3(...low), new T.Vector3(...high))
+    geometry.boundingSphere = new T.Sphere(geometry.boundingBox.getCenter(new T.Vector3()), radius)
     result[id] = geometry
   }
   return result
