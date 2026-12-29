@@ -16,7 +16,7 @@ Resolve a warning locally before pushing. For a false positive, use a narrow exp
 
 GitHub push protection covers supported patterns. The Website security workflow runs after pushes and on pull requests. It scans Git history, checks dependency advisories and builds with synthetic server credentials. High and critical advisories fail the dependency job. These jobs have read-only repository access and receive no production credentials. Review changes to build scripts, dependencies and workflows before authorizing external contributions.
 
-Direct pushes can deploy before the GitHub jobs finish. The Vercel build separately checks public assets and rendered output for known server values and verifies the encrypted download in production. A failed build blocks that deployment. Run the synthetic build check locally with the following command.
+Direct pushes can deploy before the GitHub jobs finish. The Vercel build separately checks public assets and rendered output for known server values and verifies the encrypted download on the primary production site. Other deployments without the key keep the download locked. A failed build blocks that deployment. Run the synthetic build check locally with the following command.
 
     node scripts/security/test-build.mjs
 

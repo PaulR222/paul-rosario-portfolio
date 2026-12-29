@@ -16,8 +16,10 @@ for (const name of protectedNames) {
   }
 }
 
-// Fail the production build if the key can't open the exact file being deployed.
-if (process.env.VERCEL_ENV === "production") {
+// Only the primary site needs a working download. Other deployments can
+// run without its secret. The download route fails closed on those sites.
+const primarySite = ["paulrosario.com", "www.paulrosario.com"].includes(process.env.VERCEL_PROJECT_PRODUCTION_URL);
+if (process.env.VERCEL_ENV === "production" && (primarySite || process.env.PORTFOLIO_RESUME_KEY)) {
   const pdf = decryptResume(await readFile("private/portfolio/resume.enc"));
   needles.push(pdf, Buffer.from(pdf.toString("base64")));
 }
