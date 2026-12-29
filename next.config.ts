@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingIncludes: {
     "/api/golf": ["./public/golf/v1/terrain/*.bin", "./public/golf/v1/terrain/*layout.json", "./public/golf/v1/alpine/assets/*-Far.glb", "./public/golf/v1/alpine/terrain/*", "./public/golf/v1/kuroshio/terrain/*.bin", "./public/golf/v1/kuroshio/terrain/*layout.json"],
+    "/paul-rosario-resume.pdf": ["./private/portfolio/resume.enc"],
     "/tower-defense/play": ["./private/tower-defense/game.html"],
   },
   env: { NEXT_PUBLIC_SITE_UPDATED_AT: lastCommitTime() },
@@ -21,6 +22,8 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },

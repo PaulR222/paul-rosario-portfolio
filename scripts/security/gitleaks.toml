@@ -1,0 +1,40 @@
+title = "Website credentials"
+[extend]
+useDefault = true
+
+# Two false positives in the original site history. Match only the known expressions.
+[[allowlists]]
+description = "Golfer preference storage label"
+condition = "AND"
+paths = ['''(^|/)public/golf/v1/characters\.mjs$''']
+regexTarget = "match"
+regexes = ['''^storageKey='landing-spot-golfer-v1'$''']
+
+[[allowlists]]
+description = "Geometry position attribute in the old desk renderer"
+condition = "AND"
+paths = ['''(^|/)public/studio/models\.mjs$''']
+regexTarget = "match"
+regexes = ['''^keytop\.geometry,pos=geo\.attributes\.position$''']
+
+[[rules]]
+id = "site-credential"
+description = "Literal credential assigned to a server setting"
+regex = '''(?i)\b(?:GOLF_DATABASE_URL|GEOCODING_API_KEY|SITE_GATE_PASSWORD|TOWER_DEFENSE_PASSWORD|PORTFOLIO_(?:FILE|RESUME|SESSION)_KEY)["']?\s*[:=]\s*["']([^"'\s][^"'\r\n]*)["']'''
+secretGroup = 1
+
+[[rules]]
+id = "private-browser-variable"
+description = "Sensitive name in a browser-exposed environment variable"
+regex = '''(?i)\b(?:NEXT_PUBLIC_|VITE_|PUBLIC_)[A-Z0-9_]*(?:DATABASE_URL|API_?KEY|TOKEN|PASSWORD|SECRET|PRIVATE_KEY|RESUME_KEY)\b'''
+
+[[rules]]
+id = "database-connection"
+description = "Credential-bearing database URL"
+regex = '''(?i)\b(?:postgres(?:ql)?|mongodb(?:\+srv)?|mysql|rediss?)://[^/\s:@]*:[^/\s@]+@'''
+
+[[rules]]
+id = "server-environment-assignment"
+description = "Nonempty server credential in environment file format"
+regex = '''(?mi)^[\t ]*(?:export[\t ]+)?(?:GOLF_DATABASE_URL|GEOCODING_API_KEY|SITE_GATE_PASSWORD|TOWER_DEFENSE_PASSWORD|PORTFOLIO_(?:FILE|RESUME|SESSION)_KEY)[\t ]*=[\t ]*([^\s"'#]+)'''
+secretGroup = 1

@@ -52,6 +52,12 @@ function isoDate(value) {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
+// Only allow short place names in the published archive and filename.
+function placeName(value) {
+  if (typeof value !== "string" || !/^[\p{L}\p{M}\p{N} .'’()-]{1,80}$/u.test(value)) return undefined;
+  return value.trim();
+}
+
 async function approximateLocation(latitude, longitude) {
   const key = process.env.GEOCODING_API_KEY;
   if (!key || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return undefined;
@@ -60,13 +66,13 @@ async function approximateLocation(latitude, longitude) {
   url.searchParams.set("key", key);
   url.searchParams.set("no_annotations", "1");
   url.searchParams.set("language", "en");
-  const response = await fetch(url);
+  const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error(`Geocoding returned HTTP ${response.status}`);
   const components = (await response.json()).results?.[0]?.components;
   if (!components) return undefined;
   const locality = components.national_park || components.city || components.town || components.village || components.county;
   const region = components.state || components.country;
-  return [locality, region].filter(Boolean).filter((part, index, list) => list.indexOf(part) === index).slice(0, 2).join(", ") || undefined;
+  return [placeName(locality), placeName(region)].filter(Boolean).filter((part, index, list) => list.indexOf(part) === index).slice(0, 2).join(", ") || undefined;
 }
 
 const files = await collectFiles(input);
@@ -87,7 +93,7 @@ for (const file of files) {
     const exif = exifSource && await exifr.parse(exifSource, { gps: true, tiff: true, exif: true }).catch(() => ({}));
     const dateTaken = isoDate(exif?.DateTimeOriginal || exif?.CreateDate || exif?.ModifyDate);
     let location;
-    try { location = await approximateLocation(exif?.latitude, exif?.longitude); } catch (error) { console.warn(`WARN ${path.basename(file)}: ${error.message}`); }
+    try { location = await approximateLocation(exif?.latitude, exif?.longitude); } catch { console.warn(`WARN ${path.basename(file)}: approximate location unavailable`); }
     const datePrefix = dateTaken?.slice(0, 10) || new Date().toISOString().slice(0, 10);
     const year = dateTaken?.slice(0, 4) || "undated";
     const locationSlug = cleanSegment(location);

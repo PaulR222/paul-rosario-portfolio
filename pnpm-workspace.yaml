@@ -8,3 +8,16 @@ overrides:
   'browserslist@<4.28.7': ^4.28.7
   'baseline-browser-mapping@<2.11.0': ^2.11.0
   'semver@>=6 <6.3.2': 6.3.2
+  # Build and development tools pin older transitive dependencies.
+  'esbuild@<0.25.0': 0.25.12
+  'esbuild@>=0.27.3 <0.28.1': 0.28.1
+  'ws@>=8 <8.23.0': ^8.23.0
+  'undici@>=7 <7.30.1': ^7.30.1
+  'sharp@0.34.5': 0.35.6
+  'fast-uri@>=3 <3.1.9': ^3.1.9
+  'image-size@2.0.2': ^2.0.3
+  'satori@0.16.0': 0.33.5
+  'minimatch@10': ^11.0.8
+  'brace-expansion@>=5 <5.0.12': ^5.0.12
+  'terser@>=5 <5.51.3': ^5.51.3
+  'fflate@>=0.7 <0.7.5': 0.7.5

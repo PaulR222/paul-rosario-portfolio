@@ -9,6 +9,12 @@ export async function portfolioFile(request: Request, file: "illustration" | "re
     return new Response(null, { status: 307, headers });
   }
 
-  headers.set("Content-Type", file === "illustration" ? "image/png" : "application/pdf");
-  return new Response(new Uint8Array(await portfolioBytes(file)), { headers });
+  try {
+    const bytes = await portfolioBytes(file);
+    headers.set("Content-Type", file === "illustration" ? "image/png" : "application/pdf");
+    headers.set("X-Content-Type-Options", "nosniff");
+    return new Response(new Uint8Array(bytes), { headers });
+  } catch {
+    return new Response("File unavailable", { status: 503, headers });
+  }
 }
