@@ -13,10 +13,10 @@ function endpoint(geometry){
   return new Vector3().fromBufferAttribute(geometry.attributes.position,geometry.drawRange.count-1);
 }
 
-test('each iron keeps its white trail on the ball through bounce, slow roll and sample recycling',()=>{
+test('irons, woods, hybrids and wedges keep the trail through bounce, slow roll and sample recycling',()=>{
   const trail=createShotTrail();
   const {geometry,children:[roll]}=trail.line;
-  for(const club of clubs.filter(c=>c.group==='Irons')){
+  for(const club of clubs.filter(c=>c.flight&&c.label!=='DR')){
     trail.sample(new Vector3(0,.2,0),0,'flight',club);
     assert.equal(roll.visible,false);
     for(let i=1;i<400;i++){
@@ -47,7 +47,7 @@ test('classic iron hops get the same ground trail before entering the rolling ph
   assert.equal(trail.line.children[0].visible,true);
 });
 
-test('driver still traces rollout with its original line and putts stay clear',()=>{
+test('driver still traces rollout with its original line',()=>{
   const trail=createShotTrail();
   const drive=clubs.find(c=>c.label==='DR');
   const ball=new Vector3(.1,0,.2);
@@ -56,9 +56,24 @@ test('driver still traces rollout with its original line and putts stay clear',(
   trail.faceCamera(camera,600);
   assert.ok(endpoint(trail.line.geometry).distanceTo(ball)<1e-6);
   assert.equal(trail.line.children[0].visible,false);
+});
+
+test('putts start a white trail directly on the green, even between samples',()=>{
+  const trail=createShotTrail();
+  const putter=clubs.find(c=>c.label==='PT');
+  const {geometry,children:[roll]}=trail.line;
+  const ball=new Vector3(.002,0,.001);
+  trail.sample(new Vector3(),0,'rolling',putter);
+  trail.sample(ball,.016,'rolling',putter);
+  trail.faceCamera(camera,600);
+  assert.equal(trail.line.material.color.getHex(),0xffffff);
+  assert.equal(roll.material.color.getHex(),0xffffff);
+  assert.equal(roll.visible,true);
+  assert.ok(endpoint(geometry).distanceTo(ball)<1e-6);
   trail.clear();
-  trail.sample(ball,0,'rolling',clubs.find(c=>c.label==='PT'));
-  assert.equal(trail.line.geometry.drawRange.count,0);
+  trail.sample(ball,.032,'ready',putter);
+  assert.equal(geometry.drawRange.count,0);
+  assert.equal(roll.visible,false);
 });
 
 test('iron rollout stays two CSS pixels wide when resizing or zooming',()=>{

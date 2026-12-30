@@ -8,8 +8,8 @@ export function createShotTrail(){
   const line=new THREE.Line(path,new THREE.LineBasicMaterial({color:'#fff',transparent:true,opacity:.72}));
   line.frustumCulled=false;
 
-  // WebGL lines are only one device pixel wide. Reinforce just the iron
-  // bounce and rollout with a camera-facing strip sharing the same samples.
+  // Reinforce ground trails with a camera-facing strip sharing the same
+  // samples. The driver keeps its original one-device-pixel line.
   const edges=new THREE.BufferAttribute(new Float32Array(capacity*6),3).setUsage(THREE.DynamicDrawUsage);
   const strip=new THREE.BufferGeometry().setAttribute('position',edges);
   const indices=[];
@@ -35,10 +35,9 @@ export function createShotTrail(){
   clear();
 
   function sample(point,age,phase,club,landedOnce=false){
-    const iron=club?.group==='Irons';
-    if(phase!=='flight'&&!(phase==='rolling'&&(iron||club?.label==='DR')))return;
+    if(phase!=='flight'&&phase!=='rolling')return;
     // Classic physics stays in flight during hops. Rapier and replay switch to rolling.
-    if(iron&&(phase==='rolling'||landedOnce)&&firstGround<0)firstGround=Math.max(0,count-1);
+    if(club?.label!=='DR'&&(phase==='rolling'||landedOnce)&&firstGround<0)firstGround=Math.max(0,count-1);
     // Keep one live endpoint on the ball even between samples and when
     // the oldest point has to be recycled during a long roll.
     if(age>=nextSample){
