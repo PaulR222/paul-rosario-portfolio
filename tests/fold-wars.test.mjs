@@ -195,6 +195,65 @@ test("overlapping Virus effects retain new enemies and recover only at the last 
   assert.equal(tower.track, enemy);
 });
 
+test("right-click reclaims once without opening upgrades or placing a replacement", () => {
+  const handlers = {};
+  const Level = runInNewContext(section("var TowerAction;", "class AutoPlayer") +
+    "(class {" + section("    getUnderConstructionTowerAt(cell)", "    isTowerAt(cell)") +
+    section("    refundFor(tower)", "    removeTower(tower)") +
+    section("    registerMouseInteraction()", "    startUpgrade(tower, key)") + "})",
+    { exports: {}, model_1: { spec: { reclaimFraction: 0.8 } } });
+  const listen = (name, fn) => { handlers[name] = fn; };
+  const tower = { cell: [2, 3], health: 5, spec: { maxhealth: 5, construction: { cost: 20 } } };
+  let credits = 0, reclaims = 0;
+  const level = Object.assign(new Level(), {
+    app: { stage: { on: listen }, view: { addEventListener: listen }, ticker: { started: true } },
+    terra: { resolveCell: point => point, isValidCell: () => true },
+    cursor: { adjustCoord: point => point }, viewportToDocument: point => point,
+    towers: [tower], underConstructionTowers: [],
+    removeTower() { this.towers.pop(); }, removeUnderConstructionTower() { this.underConstructionTowers.pop(); },
+    score: { active: true, countTowerReclaim() { reclaims++; } },
+    economy: { reclaim(amount) { credits += amount; } }, getGameTime: () => 0, getEBL: () => 0,
+  });
+  level.registerMouseInteraction();
+  const click = () => handlers.rightclick({ data: { originalEvent: { offsetX: 2, offsetY: 3 } } });
+  level.pauseScheduled = true;
+  click();
+  assert.equal(reclaims, 0);
+  level.pauseScheduled = false;
+  click();
+  click();
+  assert.deepEqual([level.towers.length, reclaims, credits], [0, 1, 16]);
+  level.underConstructionTowers.push(tower);
+  click();
+  assert.deepEqual([level.underConstructionTowers.length, reclaims, credits], [0, 2, 32]);
+});
+
+test("the tower menu pauses and restores speed on upgrades, reclaim and cancel", () => {
+  const spec = runInNewContext(section("exports.spec = {", "/***/ }),") + "exports.spec", { exports: {} });
+  const tower = { type: "gun", spec: spec.towers.gun, health: 5, setFocus() {}, unsetFocus() {}, isImpaired: () => false };
+  const level = {
+    economy: { resources: 100, canAfford: () => true }, towerUpgradeSupport: true, refundFor: () => 16,
+    getTimeScale() { return this.speed; }, setTimeScale(speed) { this.speed = speed; },
+    pause() { this.paused = true; this.speed = 1; },
+    performTowerAction(target) { assert.equal(target, tower); assert.ok(this.paused); },
+  };
+  const { upgrade, dismissTower, TowerAction } = runInNewContext(section("var TowerAction;", "class AutoPlayer") +
+    section("function upgrade(tower)", "function launch()") + "({upgrade, dismissTower, TowerAction})", {
+    exports: {}, player: { level }, towerNames: { gun: "Gun" }, button() {}, show() {},
+    resume() { level.paused = false; },
+  });
+  for (const speed of [1, 2, 4, 8]) {
+    level.speed = speed;
+    for (const action of [TowerAction.UPGRADE_INC_RATE, TowerAction.UPGRADE_INC_RANGE, TowerAction.RECLAIM, undefined]) {
+      upgrade(tower);
+      assert.ok(level.paused);
+      dismissTower(action);
+      assert.equal(level.paused, false);
+      assert.equal(level.speed, speed);
+    }
+  }
+});
+
 test("upgrade purchases require unlock and credit, charge once, and finish independently", () => {
   const Animation = runInNewContext(section("class Animation {", "exports.Animation =") + "Animation");
   const Animator = runInNewContext(section("class Animator {", "exports.Animator =") + "Animator");

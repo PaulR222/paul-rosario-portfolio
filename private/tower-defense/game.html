@@ -29089,7 +29089,7 @@ const guidePages = {
   basics: [
     ['Protect the gold','Stop raiders before they carry all nine pieces back to their ships. Keep one through the final wave to win.'],
     ['Build a route','Select a tool and place it on an open cell. Every ship needs a path. Construction and upgrades take three seconds.'],
-    ['Manage towers','Select a tower to inspect it. From level 5, double rate and range separately. Reclaim refunds 80% of build cost scaled by health, excluding upgrades.'],
+    ['Manage towers','Select a tower to inspect it. Right-click to reclaim it instantly. Reclaim refunds 80% of build cost scaled by health, excluding upgrades. From level 5, double rate and range separately.'],
     ['Recover gold','Dropped gold slides back at 300 px/s. Some enemies can pick it up before it gets home. Lost gold folds the map.']
   ],
   field: Object.keys({...towerNames,...ghostNames}).map(id=>[id,lessons[id].summary]),
@@ -29141,9 +29141,9 @@ function leave() {
 }
 function upgrade(tower) {
   const level = player.level;
+  player.towerMenu = {tower, speed:level.getTimeScale()};
   level.pause();
   tower.setFocus();
-  player.tower = tower;
   const {spec,health,type} = tower;
   const armed = type !== 'block';
   const num = n => Number(n.toFixed(4));
@@ -29179,11 +29179,12 @@ function upgrade(tower) {
     button('cancel','Back','back','primary')+'</footer></div>');
 }
 function dismissTower(action) {
-  const t=player.tower;
-  t.unsetFocus();
-  player.tower=null;
-  if (action) player.level.performTowerAction(t,action);
+  const {tower, speed} = player.towerMenu;
+  tower.unsetFocus();
+  player.towerMenu=null;
+  if (action) player.level.performTowerAction(tower,action);
   resume();
+  if (speed > 1) player.level.setTimeScale(speed);
 }
 function launch() {
   inspector=null;
@@ -52021,7 +52022,7 @@ class Level {
                 return tower;
             }
         }
-        return null;
+        return this.underConstructionTowers.find(tower => tower.uid === uid) || null;
     }
     getTowerAt(cell) {
         let [row, col] = cell;
@@ -52070,7 +52071,9 @@ class Level {
         return tower.spec.construction.cost * model_1.spec.reclaimFraction * tower.health / tower.spec.maxhealth;
     }
     reclaimTower(tower) {
-        this.removeTower(tower);
+        if (this.underConstructionTowers.includes(tower)) this.removeUnderConstructionTower(tower);
+        else if (this.towers.includes(tower)) this.removeTower(tower);
+        else return;
         this.economy.reclaim(this.refundFor(tower));
         if (this.score) {
             this.score.countTowerReclaim(tower, this.getGameTime(), this.getEBL());
@@ -52122,6 +52125,7 @@ class Level {
             }
         };
         this.app.view.addEventListener('pointerleave', () => this.hideTowerCursor());
+        this.app.view.addEventListener('contextmenu', ev => ev.preventDefault());
         this.app.stage.on('mousemove', (iev) => {
             processInteractionEvent(iev, (cell) => {
                 let tower = this.getTowerAt(cell);
@@ -52142,10 +52146,18 @@ class Level {
                 }
             });
         });
-        let tapHandler = (iev) => {
+        let tapHandler = (iev, reclaim = false) => {
             if (this.pauseScheduled || !this.app.ticker.started || !this.score?.active) return;
             processInteractionEvent(iev, (cell) => {
                 let tower = this.getTowerAt(cell);
+                if (reclaim) {
+                    tower = tower || this.getUnderConstructionTowerAt(cell);
+                    if (tower) {
+                        this.mouseOverTower = false;
+                        this.performTowerAction(tower, TowerAction.RECLAIM);
+                    }
+                    return;
+                }
                 if (tower) {
                     this.trigger('tower-upgrade', tower);
                 }
@@ -52164,11 +52176,12 @@ class Level {
             });
         };
         this.app.stage.on('mouseup', tapHandler);
+        this.app.stage.on('rightclick', iev => tapHandler(iev, true));
         this.app.stage.on('touchend', tapHandler);
     }
     performTowerAction(tower, action) {
-        if (!this.towers.includes(tower)) return;
         if (action === TowerAction.RECLAIM) return this.reclaimTower(tower);
+        if (!this.towers.includes(tower)) return;
         if (!this.towerUpgradeSupport) return;
         if (action === TowerAction.UPGRADE_INC_RATE && tower.isRateUpgradable()) {
             this.startUpgrade(tower, 'rate');
