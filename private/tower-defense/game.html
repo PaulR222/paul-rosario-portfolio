@@ -14,6 +14,20 @@ html,body{margin:0;height:100%;overflow:hidden;background:#08111f;color:var(--wh
 #scene{z-index:-1}
 #screen{display:grid;place-items:center;line-height:1.3;font-size:1.65cqw}
 #app{touch-action:none}
+#quick-upgrades{position:fixed;z-index:4;font-size:clamp(12px,1.25vw,16px);width:min(14em,96vw);padding:5px;background:#09192bf7;border:1px solid #50857e;border-radius:11px;box-shadow:0 5px 18px #01081799}
+#quick-upgrades:not([hidden]){display:grid;gap:4px}
+/* Bridge the gap so a neighboring tower can't steal the hover. */
+#quick-upgrades::before{content:"";position:absolute;left:0;right:0;top:100%;height:8px}
+#quick-upgrades.below::before{top:auto;bottom:100%}
+#quick-upgrades::after{content:"";position:absolute;left:var(--tip);top:100%;transform:translateX(-50%);border:7px solid transparent;border-top-color:#64f9b5}
+#quick-upgrades.below::after{top:auto;bottom:100%;transform:translateX(-50%) rotate(180deg)}
+#quick-upgrades button{font-size:1em;gap:.5em;min-height:2.55em;padding:.45em .6em;border-radius:7px}
+#quick-upgrades button[hidden]{display:none}
+#quick-upgrades button:hover:enabled{background:#15443f;border-color:var(--mint)}
+#quick-upgrades svg{width:1.25em;height:1.25em;color:var(--mint)}
+#quick-upgrades b{margin-left:auto;color:var(--mint);font:600 .95em ui-monospace,monospace}
+#quick-upgrades button:disabled b{color:#ffcf83}
+#quick-upgrades button:disabled svg{color:inherit}
 #menu:not(.title) #screen{background:#020a17a6;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
 #menu:is(.pause,.confirm,.help,.tower) #scene{display:none}
 #menu:is(.pause,.confirm,.tower) #screen{background:#0209127a;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
@@ -219,6 +233,10 @@ p{font-size:1.62cqw;line-height:1.42;color:#c0d6e5;margin:1cqw 0}
 <canvas id="scene" width="1900" height="1100" aria-hidden="true"></canvas>
 <section id="screen" aria-live="polite"></section>
 </main>
+<div id="quick-upgrades" role="group" aria-label="Tower upgrades" hidden>
+  <button type="button" data-upgrade="rate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 5l7 7-7 7M13 5l7 7-7 7"/></svg>Faster fire<b></b></button>
+  <button type="button" data-upgrade="range"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M1 12h6m10 0h6M12 1v6m0 10v6"/></svg>More range<b></b></button>
+</div>
 <noscript>This game needs JavaScript enabled in your browser.</noscript>
 <script>/******/ (function(modules) { // webpackBootstrap
 /******/ 	// The module cache
@@ -28814,6 +28832,7 @@ function switches() {
    ((document.fullscreenEnabled || document.webkitFullscreenEnabled)?'<button data-action="fullscreen" title="Full screen" aria-label="Toggle full screen">'+icon(isFullScreen()?'shrink':'full')+'</button>':'')+'</div>';
 }
 function show(mode,content) {
+  hideQuickUpgrades();
   if (mode!=='result' && mode!=='charts') inspector = null;
   view = mode;
   menu.hidden = false;
@@ -28932,7 +28951,7 @@ const lessons = {
     tip:'Bend the path back past your towers. “Path +2” means two extra tiles on the round trip. Keep a route open for every ship.'
   },
   upgrade:{
-    description:'Select a finished weapon tower to double its firing rate or range. You can buy both upgrades on the same tower.',
+    description:'Hover over a finished weapon tower for quick upgrades, or select it to pause. You can double both firing rate and range.',
     tip:'Boost fire rate at a busy bend. Buy range when it lets the same tower cover a second stretch of path.'
   },
   flyer:{
@@ -29089,7 +29108,7 @@ const guidePages = {
   basics: [
     ['Protect the gold','Stop raiders before they carry all nine pieces back to their ships. Keep one through the final wave to win.'],
     ['Build a route','Select a tool and place it on an open cell. Every ship needs a path. Construction and upgrades take three seconds.'],
-    ['Manage towers','Select a tower to inspect it. Right-click to reclaim it instantly. Reclaim refunds 80% of build cost scaled by health, excluding upgrades. From level 5, double rate and range separately.'],
+    ['Manage towers','Select a tower to inspect it. From level 5, hover to upgrade without pausing. Right-click to reclaim 80% of build cost scaled by health, excluding upgrades.'],
     ['Recover gold','Dropped gold slides back at 300 px/s. Some enemies can pick it up before it gets home. Lost gold folds the map.']
   ],
   field: Object.keys({...towerNames,...ghostNames}).map(id=>[id,lessons[id].summary]),
@@ -29139,6 +29158,79 @@ function leave() {
   player.level = undefined;
   Game.audio.muteAll();
 }
+const quickUpgrades = document.querySelector('#quick-upgrades');
+const rateButton = quickUpgrades.querySelector('[data-upgrade="rate"]');
+const rangeButton = quickUpgrades.querySelector('[data-upgrade="range"]');
+let quickTower, hoverTimer;
+function hideQuickUpgrades() {
+  cancelHoverExit();
+  quickTower = null;
+  quickUpgrades.hidden = true;
+}
+function positionQuickUpgrades(level, tower) {
+  const board = level.app.view.getBoundingClientRect();
+  const [x,y] = level.documentToViewport(tower.position);
+  const half = level.terra.cellsize * level.app.stage.scale.y / 2;
+  const left = Math.max(4,Math.min(board.left+x-quickUpgrades.offsetWidth/2,innerWidth-quickUpgrades.offsetWidth-4));
+  const above = board.top+y-half-7;
+  const below = above-quickUpgrades.offsetHeight < 4;
+  quickUpgrades.classList.toggle('below',below);
+  quickUpgrades.style.left = left+'px';
+  quickUpgrades.style.bottom = below ? 'auto' : (innerHeight-above)+'px';
+  quickUpgrades.style.top = below ? (board.top+y+half+7)+'px' : 'auto';
+  quickUpgrades.style.setProperty('--tip',board.left+x-left+'px');
+}
+function refreshQuickUpgrades() {
+  const level = player.level, tower = quickTower;
+  if (!tower) return;
+  if (view!=='playing' || !level?.score?.active || !level.isPlaying()) {
+    return hideQuickUpgrades();
+  }
+  if (!level.towers.includes(tower)) {
+    if (level.underConstructionTowers.includes(tower)) return;
+    return hideQuickUpgrades();
+  }
+  const hideRate = !tower.isRateUpgradable(), hideRange = !tower.isRangeUpgradable();
+  if (hideRate && hideRange) return hideQuickUpgrades();
+  if (rateButton.hidden!==hideRate) rateButton.hidden = hideRate;
+  if (rangeButton.hidden!==hideRange) rangeButton.hidden = hideRange;
+  if (quickUpgrades.hidden) {
+    quickUpgrades.hidden = false;
+    rateButton.querySelector('b').textContent = tower.spec.upgrade.rate.cost+' cr';
+    rangeButton.querySelector('b').textContent = tower.spec.upgrade.range.cost+' cr';
+    positionQuickUpgrades(level,tower);
+  }
+  for (const btn of quickUpgrades.children) {
+    const disabled = !level.economy.canAfford(tower.spec.upgrade[btn.dataset.upgrade].cost);
+    if (btn.disabled!==disabled) btn.disabled = disabled;
+  }
+}
+function hoverTower(tower) {
+  if (!tower) {
+    if (quickTower && !hoverTimer) hoverTimer = setTimeout(hideQuickUpgrades,140);
+    return;
+  }
+  cancelHoverExit();
+  if (tower===quickTower) return;
+  hideQuickUpgrades();
+  if (view!=='playing' || !player.level.towerUpgradeSupport || tower.type==='block') return;
+  quickTower = tower;
+  refreshQuickUpgrades();
+}
+function cancelHoverExit() {
+  clearTimeout(hoverTimer);
+  hoverTimer = null;
+}
+quickUpgrades.addEventListener('pointerenter',cancelHoverExit);
+quickUpgrades.addEventListener('pointerleave',()=>hoverTower(null));
+quickUpgrades.addEventListener('click',event=>{
+  const btn = event.target.closest('button');
+  refreshQuickUpgrades();
+  if (!quickTower || !btn || btn.disabled || btn.hidden) return;
+  const action = btn===rateButton ? TowerAction.UPGRADE_INC_RATE : TowerAction.UPGRADE_INC_RANGE;
+  player.level.performTowerAction(quickTower,action);
+  refreshQuickUpgrades();
+});
 function upgrade(tower) {
   const level = player.level;
   player.towerMenu = {tower, speed:level.getTimeScale()};
@@ -29198,6 +29290,10 @@ function launch() {
   level.on('help',help);
   level.on('charts',()=>openCharts(level.score));
   level.on('tower-upgrade',upgrade);
+  level.on('tower-hover',hoverTower);
+  level.app.view.addEventListener('pointerleave',e=>{
+    if (!quickUpgrades.contains(e.relatedTarget)) hoverTower(null);
+  });
   menu.hidden=true;
   view='playing';
   level.play();
@@ -29392,7 +29488,7 @@ function showResult(success,score) {
 }
 const player = {
   unloadLevel:showResult,
-  resize(){this.level?.resize()},
+  resize(){hideQuickUpgrades();this.level?.resize()},
   muteAudio(){this.level?.pauseAudio();if (hasAudio) Game.audio.muteAll()},
   unmuteAudio(){if(this.level)this.level.resumeAudio();else if(hasAudio)Game.audio.play('menu',Game.getVolume('MENU_VOLUME'))},
   handleBlur(){if(view==='playing' && !this.level.concluded){this.level.pause(); pauseMenu()}},
@@ -29508,6 +29604,7 @@ Game.computeViewportDimensions();
 Game.registerFocusEvents();
 function animate(time) {
   Game.animator.tick(time);
+  if (quickTower) refreshQuickUpgrades();
   requestAnimationFrame(animate);
 }
 requestAnimationFrame(animate);
@@ -52127,8 +52224,10 @@ class Level {
         this.app.view.addEventListener('pointerleave', () => this.hideTowerCursor());
         this.app.view.addEventListener('contextmenu', ev => ev.preventDefault());
         this.app.stage.on('mousemove', (iev) => {
+            if (iev.data.originalEvent.target !== this.app.view) return;
             processInteractionEvent(iev, (cell) => {
                 let tower = this.getTowerAt(cell);
+                if (this.towerUpgradeSupport) this.trigger('tower-hover', tower || this.getUnderConstructionTowerAt(cell));
                 if (!this.allTowerRangesOn) {
                     this.towers.forEach(tower => tower.rangeGraphic.visible = false);
                 }

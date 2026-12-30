@@ -228,6 +228,50 @@ test("right-click reclaims once without opening upgrades or placing a replacemen
   assert.deepEqual([level.underConstructionTowers.length, reclaims, credits], [0, 2, 32]);
 });
 
+test("hover lists only remaining upgrades, tracks credit and buys directly on the hovered tower", () => {
+  const makeButton = upgrade => ({ dataset: { upgrade }, querySelector: () => ({}) });
+  const rate = makeButton("rate"), range = makeButton("range");
+  const panel = {
+    hidden: true, children: [rate, range], style: { setProperty() {} }, classList: { toggle() {} },
+    offsetWidth: 200, offsetHeight: 90, querySelector: selector => selector.includes("rate") ? rate : range,
+    addEventListener(name, handler) { this[name] = handler; },
+  };
+  const tower = {
+    type: "gun", spec: { upgrade: { rate: { cost: 15 }, range: { cost: 15 } } },
+    isRateUpgradable: () => false, isRangeUpgradable: () => true,
+  };
+  let credits = 10;
+  const purchases = [];
+  const level = {
+    score: { active: true }, towers: [tower], underConstructionTowers: [], isPlaying: () => true,
+    app: { view: { getBoundingClientRect: () => ({ left: 0, top: 0 }) }, stage: { scale: { y: 1 } } },
+    terra: { cellsize: 60 }, documentToViewport: () => [300, 240],
+    economy: { canAfford: cost => credits >= cost }, performTowerAction: (...args) => purchases.push(args),
+  };
+  const { hoverTower, refreshQuickUpgrades } = runInNewContext(
+    section("const quickUpgrades =", "function upgrade(tower)") + "({hoverTower,refreshQuickUpgrades})", {
+      player: { level }, view: "playing", document: { querySelector: () => panel },
+      innerWidth: 800, innerHeight: 480, clearTimeout, TowerAction: { UPGRADE_INC_RANGE: "range" },
+    });
+  hoverTower(tower);
+  assert.ok(panel.hidden);
+  level.towerUpgradeSupport = true;
+  hoverTower(tower);
+  assert.ok(!panel.hidden && rate.hidden && !range.hidden && range.disabled);
+  const click = () => panel.click({ target: { closest: () => range } });
+  click();
+  assert.equal(purchases.length, 0);
+  credits = 15;
+  refreshQuickUpgrades();
+  assert.equal(range.disabled, false);
+  click();
+  assert.deepEqual(purchases, [[tower, "range"]]);
+  level.towers.pop();
+  click();
+  assert.ok(panel.hidden);
+  assert.equal(purchases.length, 1);
+});
+
 test("the tower menu pauses and restores speed on upgrades, reclaim and cancel", () => {
   const spec = runInNewContext(section("exports.spec = {", "/***/ }),") + "exports.spec", { exports: {} });
   const tower = { type: "gun", spec: spec.towers.gun, health: 5, setFocus() {}, unsetFocus() {}, isImpaired: () => false };
