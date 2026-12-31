@@ -121,6 +121,66 @@ export function sunShadows(scene,surface) {
   }
 }
 
+// The desktop moves as one piece. Bake visibility, screen light and lamp
+// spill into separate channels so changing weather or height needs no rebake.
+export function desktopLightMap(props) {
+  const map = texture(512,256,(c,w,h)=>{
+    c.fillStyle = '#f00'
+    c.fillRect(0,0,w,h)
+    c.translate(w/2,h/2)
+    c.scale(w/16.7,h/7.9)
+
+    // Use each bottom face, excluding overhangs such as the mug handle.
+    function footprint(center,width,depth,radius,angle=0) {
+      c.save()
+      c.translate(center.x,center.z)
+      c.rotate(angle)
+      c.beginPath()
+      c.roundRect(-width/2,-depth/2,width,depth,radius)
+      c.fillStyle = 'black'
+      for (const [blur,color] of [[14,'#000b'],[4,'#000c'],[1.5,'#000d']]) {
+        c.shadowColor = color
+        c.shadowBlur = blur
+        c.fill()
+      }
+      c.restore()
+    }
+    function centerOf(id) {
+      const {center,model} = props.get(id)
+      return center.clone().add(model.position)
+    }
+    const keyboard = centerOf('keyboard')
+    keyboard.z += .11
+    footprint(keyboard,3.86,1.36,.06)
+    footprint(centerOf('mouse'),.82,1.16,.39,.10)
+    footprint(centerOf('notebook'),2.08,3.01,.06,-.165)
+    footprint(centerOf('coffee'),1.4,1.4,.7)
+    footprint(lampCenter,1.8,1.8,.9)
+    footprint(centerOf('tacoma'),1.48,.79,.18,.42)
+    footprint(props.get('display').model.geometry.userData.mount,.72,.59,.04)
+
+    // Additive blending leaves the red contact mask intact. The white
+    // homepage casts a wider pool of light than the dark editor beside it.
+    c.globalCompositeOperation = 'lighter'
+    function pool(x,z,rx,rz,rgb,tilt=0) {
+      c.save()
+      c.translate(x,z)
+      c.transform(rx,0,tilt*rz,rz,0,0)
+      const g = c.createRadialGradient(0,0,0,0,0,1)
+      for (let i=0;i<=16;i++) {
+        g.addColorStop(i/16,'rgba('+rgb+','+Math.exp(-5*(i/16)**2)+')')
+      }
+      c.fillStyle = g
+      c.fillRect(-1,-1,2,2)
+      c.restore()
+    }
+    pool(-2.72,-.29,6.77,5.98,'0,255,0')
+    pool(lampCenter.x,lampCenter.z,2.44,8.39,'0,0,255',-.17)
+  })
+  map.colorSpace = T.NoColorSpace
+  return map
+}
+
 // The Blender assets share world coordinates (one unit = 10 cm). Retain the
 // material palette in the geometry so each prop needs just one draw call.
 export function studioSurface(wood, home, floor) {
@@ -132,6 +192,7 @@ export function studioSurface(wood, home, floor) {
     side: T.DoubleSide,
     uniforms: {
       walnut: { value: wood }, monitor: { value: home }, concrete: { value: stone },
+      desktopLight: { value: null },
       lamp: { value: 1 }, sunny: { value: false }, height: { value: 0 },
       sunMatrix: { value: new T.Matrix4() }, sunDepth: { value: null }, sunDirection: { value: sunDirection },
       study: { value: false }, codex: { value: codexPrompt() }, lampCenter: { value: lampCenter },
@@ -153,7 +214,7 @@ export function studioSurface(wood, home, floor) {
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
       }`,
     fragmentShader: `
-      uniform sampler2D walnut, monitor, concrete, codex;
+      uniform sampler2D walnut, monitor, concrete, codex, desktopLight;
       uniform float lamp, height;
       uniform bool sunny;
       uniform bool study;
@@ -261,12 +322,13 @@ export function studioSurface(wood, home, floor) {
           base = walnutFinish(pos,localNormal);
           rough = .61;
         } else if (kind == 2) {
-          gl_FragColor = vec4(texture2D(monitor,screenUV).rgb * .845 + .026, 1.);
+          gl_FragColor = vec4(texture2D(monitor,screenUV).rgb * .964 + .016, 1.);
           return;
         } else if (kind == 3) {
-          gl_FragColor = vec4(texture2D(codex,screenUV).rgb * .94 + .015, 1.);
+          gl_FragColor = vec4(texture2D(codex,screenUV).rgb * .978 + .022, 1.);
           return;
-        } else if (kind == 4) {
+        } else if (kind == 4 && emission == 0.) {
+          // The exported pen also uses finish 4 for a tiny emissive accent.
           gl_FragColor = vec4(salt(pos-lampCenter,N,V),1.);
           return;
         } else if (kind == 7) {
@@ -309,7 +371,9 @@ export function studioSurface(wood, home, floor) {
         float specular = lobe(reflection,key,shininess) + .84*lobe(reflection,rim,shininess)
                        + .81*lobe(reflection,vec3(.87,.4,.36),shininess)
                        + bulb*lobe(reflection,L,shininess*.38);
-        float edge = pow(1.-max(dot(N,V),0.),4.);
+        float grazing = 1.-clamp(dot(N,V),0.,1.);
+        float fresnel = grazing*grazing;
+        float edge = fresnel*fresnel;
         float strip = smoothstep(.43,1., abs(sin(reflection.x*3.9+reflection.z*1.95)));
         vec3 polished = base * (.25 + .37 * (reflection.y+.55) + strip*.25 + .25*abs(reflection.z));
         polished += base * .16 * max(0., N.y);
@@ -322,11 +386,20 @@ export function studioSurface(wood, home, floor) {
                      + .14*lobe(reflection,sunDirection,shininess));
         }
         if (study) {
-          // Fine roughness and a cool rim keep the black finishes legible.
-          float grain = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .005837)))) - .5;
+          // Anchor the fine finish to the object as it turns. Reuse the
+          // mipmapped noise in the floor texture for slight variations in gloss.
+          vec2 finishUV = pos.xy + pos.z*vec2(.53,-.82);
+          float wear = texture2D(concrete,finishUV*.42).r;
+          float grain = (hash(floor(pos*430.))-.5)*(1.-smoothstep(.003,.014,length(fwidth(pos))));
           float dark = 1. - smoothstep(.05,.38,max(max(base.r,base.g),base.b));
-          shaded += vec3(.07,.087,.11) * dark * (.18 + .47*max(0.,dot(N,key)) + edge);
-          shaded += grain * (.012 + rough * .034);
+          float width = .09 + .37*rough;
+          float pane = 1.-smoothstep(.02,width,abs(reflection.x+.78));
+          pane *= 1.-smoothstep(.65,.95,abs(reflection.y));
+          float gloss = (.085+.14*metal+.16*fresnel)*(1.12-rough)*(.74+wear);
+          shaded += vec3(.77,.89,1.)*pane*gloss;
+          shaded += vec3(1.,.66,.38)*lobe(reflection,vec3(.87,.27,-.4),shininess)*gloss;
+          shaded += vec3(.095,.12,.15)*dark*(.18 + .53*max(0.,dot(N,key)) + edge);
+          shaded += grain*(.009 + rough*.031);
         }
         if (kind == 6) {
           // Walnut grain turned around the edge of the lamp base.
@@ -337,9 +410,30 @@ export function studioSurface(wood, home, floor) {
           shaded = grain*(base*(.5+.36*max(0.,dot(N,key))) + vec3(.105,.04,.013)*lamp);
           shaded += .05*edge + .09*lobe(reflection,key,36.);
         }
-        if (kind == 1 && !study && N.y>.9) {
-          vec2 delta = pos.xz-lampCenter.xz;
-          shaded += lamp*vec3(.17,.085,.032)*exp(-dot(delta,delta)*.51);
+        const vec3 warm = vec3(1.,.49,.19);
+        vec3 cool = sunny ? vec3(.81,.92,1.) : vec3(.42,.66,1.);
+        if (kind == 1 && !study) {
+          shaded *= sunny ? vec3(.78,.71,.64) : vec3(.63,.54,.56);
+          // The satin highlight follows the eye across the rounded edge.
+          float top = smoothstep(.05,.98,N.y);
+          float band = .34+.66*smoothstep(-.3,1.,-reflection.z);
+          shaded += cool*band*(sunny ? .17 : .105)*fresnel*top;
+          if (top > 0.) {
+            vec3 light = texture2D(desktopLight,vec2(.5+pos.x/16.7,.5-pos.z/7.9)).rgb;
+            shaded += vec3(.58,.77,1.)*light.g*top*(sunny ? .055 : .29);
+            shaded += warm*top*(lamp*light.b*(sunny ? .10 : .49)+.115*bulb);
+            shaded *= mix(1.,.34+.66*light.r,top);
+          }
+        } else if (!study && kind != 6) {
+          // A cool window rim and a warmer glint from the lamp separate
+          // the dark keycaps, porcelain and metal from the walnut.
+          float side = max(0.,dot(N,normalize(vec3(-.7,.52,-.48))));
+          vec2 delta = world.xz-vec2(-3.,-1.);
+          float screen = 1./(1.+.092*dot(delta,delta));
+          float sheen = (fresnel*.95+.065)*(.15+side)*.675;
+          shaded *= sunny ? vec3(.84,.83,.82) : vec3(.75,.81,.97);
+          shaded += cool*(sheen+.086*side)*(.35+.62*screen);
+          shaded += warm*bulb*(.55*grazing+.16)*max(0.,dot(normalize(L),N));
         }
         vec3 lit = mix(shaded,base*min(1.17,.84+emission*.15),min(1.,emission));
         gl_FragColor = vec4(lit,1.);
@@ -448,12 +542,19 @@ export function city(scene, sky) {
         float x = 3460.-abs(3460.-pixel.x);
         if (x < 40.) x = mix(20.+x*x/80.,x,smoothstep(17.,26.,abs(pixel.y-1131.)));
         if (x > 3420.) x = mix(3440.-(3460.-x)*(3460.-x)/80.,x,smoothstep(17.,26.,abs(pixel.y-1079.)));
-        vec3 col = texture2D(sky,vec2(x/3460.,1.-pixel.y/1730.)).rgb;
+        // Sample a slightly softer mip of the panorama. Keep the same
+        // bearing and blend across the west seam at the same sharpness.
+        float bias = aspect < .9 ? .38 : (sunny ? .83 : .95);
+        vec3 col = texture2D(sky,vec2(x/3460.,1.-pixel.y/1730.),bias).rgb;
         if (uv.x<0. && uv.x>-.002) {
-          vec3 start = texture2D(sky,vec2((3460.-x)/3460.,uv.y)).rgb;
+          vec3 start = texture2D(sky,vec2((3460.-x)/3460.,uv.y),bias).rgb;
           col = mix(start,col,smoothstep(0.,.002,-uv.x));
         }
-        if (!sunny) col = tokyoTower(col,pixel);
+        if (sunny) {
+          col = mix(col,vec3(.74,.81,.855),.21)*vec3(1.045,.99,.91);
+        } else {
+          col = tokyoTower(col*vec3(.84,.9,.96)+vec3(.009,.022,.026),pixel);
+        }
         col = expressway(col,pixel);
         if (sunny) {
           // High midday sun falls through the window from above the view.
@@ -486,7 +587,7 @@ export function city(scene, sky) {
   return material.uniforms
 }
 
-// Soft contact shading anchors each object at both desk heights.
+// Floor shadows for the legs and chair.
 export function contact(parent, x, y, z, w, d, angle = 0, alpha = .78) {
   const shadow = new T.Mesh(new T.PlaneGeometry(w,d), new T.MeshBasicMaterial({
     map: fade, color: 0x110e16, transparent: true, depthWrite: false, opacity: alpha,
@@ -511,9 +612,58 @@ export function readout() {
   return { mesh, set(standing) { mat.map = numbers[standing ? 0 : 1] } }
 }
 
+// Sparse highlights on the pane. A bead hangs for a moment, slides and
+// fades out. Keeping the animation in the vertex shader avoids streaming
+// positions and limits the glass effect to a few pixels per drop.
+function windowDrops() {
+  const rand = random(31)
+  const positions = new Float32Array(480*3)
+  for (let i=0;i<positions.length;i+=3) {
+    positions[i] = rand()*58-29
+    positions[i+1] = rand()*30-9
+    positions[i+2] = rand()
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position',new T.BufferAttribute(positions,3))
+  const drops = new T.Points(geo,new T.ShaderMaterial({
+    transparent:true, depthWrite:false,
+    uniforms:{seconds:{value:0}, pixels:{value:1}},
+    vertexShader:`
+      uniform float seconds, pixels;
+      varying float coverage;
+      void main() {
+        float seed = position.z;
+        float t = fract(seed*51. + seconds*(.036+.064*seed));
+        float slide = smoothstep(.38,.96,t);
+        vec3 p = vec3(position.x,position.y-slide*(.25+1.3*seed),-6.6);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
+        gl_Position.z = gl_Position.w;
+        float size = pixels*projectionMatrix[1][1]*(.026+.058*seed)/max(.1,gl_Position.w);
+        gl_PointSize = clamp(size,2.,14.);
+        coverage = min(1.,size*.45)*smoothstep(.0,.12,t)*(1.-smoothstep(.86,1.,t));
+      }`,
+    fragmentShader:`
+      varying float coverage;
+      void main() {
+        vec2 q = gl_PointCoord*2.-1.;
+        q.x *= 1.28;
+        float glint = smoothstep(-.16,.54,q.y);
+        vec3 color = mix(vec3(.012,.022,.045),vec3(.71,.84,1.),glint);
+        float mask = 1.-smoothstep(.36,1.,dot(q,q));
+        gl_FragColor = vec4(color,mask*coverage*.33);
+      }`
+  }))
+  drops.frustumCulled = false
+  drops.layers.enable(windowLayer)
+  drops.onBeforeRender = renderer => {
+    drops.material.uniforms.pixels.value = renderer.domElement.height
+  }
+  return drops
+}
+
 export function rainfall(scene) {
   const bottom = floorY - 1.2, span = ceilingY + 1.2 - bottom
-  const rand=random(), coords=new Float32Array(Math.round(1800 * span / 31)*6)
+  const rand=random(), coords=new Float32Array(Math.round(1500 * span / 31)*6)
   const geo=new T.BufferGeometry()
   for(let i=0;i<coords.length;i+=6){
     coords[i]=rand()*64-32
@@ -522,7 +672,7 @@ export function rainfall(scene) {
   }
   geo.setAttribute('position',new T.BufferAttribute(coords,3))
   const lines=new T.LineSegments(geo,new T.LineBasicMaterial({
-    color:0xcee9ff,transparent:true,opacity:.32,depthWrite:false,
+    color:0xcee9ff,transparent:true,opacity:.135,depthWrite:false,
   }))
   lines.frustumCulled=false
   lines.layers.enable(windowLayer)
@@ -531,10 +681,12 @@ export function rainfall(scene) {
   lines.onAfterRender = (renderer, scene, camera) => {
     if (!camera.layers.isEnabled(windowLayer)) renderer.getContext().depthRange(0,1)
   }
-  scene.add(lines)
+  const drops = windowDrops()
+  scene.add(lines,drops)
   return (dt,wet)=>{
-    lines.visible=wet
+    lines.visible=drops.visible=wet
     if(!wet)return
+    drops.material.uniforms.seconds.value += dt
     for(let i=0;i<coords.length;i+=6){
       const d=dt*(8+i%7)
       coords[i+1]-=d;coords[i]-=d*.135

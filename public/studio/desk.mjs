@@ -3,7 +3,7 @@ import { accessories, coffeeCoaster, lampCenter } from './accessories.mjs'
 import { loadGeometry } from './geometry.mjs'
 import { flightSchedule, renderFlight } from './flights.mjs'
 import { bindPowerLead, ceilingY, deskOffsets, expandRoom, floorY, limitZoom, orbit, seatedDrop } from './layout.mjs'
-import { city, contact, fade, rainfall, readout, studioSurface, sunShadows, windowLayer } from './room.mjs?v=7'
+import { city, contact, desktopLightMap, fade, rainfall, readout, studioSurface, sunShadows, windowLayer } from './room.mjs?v=8'
 import { imageFor, stone } from './textures.mjs'
 import { announce as say, connect, inspect } from './controls.mjs'
 
@@ -67,13 +67,20 @@ async function start() {
   desktop.add(read.mesh)
 
   const glow = new T.Sprite(new T.SpriteMaterial({
-    map:fade, color:0xff9d69, transparent:true, opacity:.36,
+    map:fade, color:0xff9d69, transparent:true, opacity:.46,
     blending:T.AdditiveBlending,depthWrite:false,
   }))
-  glow.scale.set(4.4,4.9,1)
+  glow.scale.set(6.1,6.1,1)
   glow.position.copy(lampCenter)
   glow.layers.enable(windowLayer)
-  desktop.add(glow)
+  // Mirror the bulb behind the pane. It travels with the desk, and the
+  // room's existing depth buffer occludes it behind the window frame.
+  const reflection = glow.clone()
+  reflection.material = glow.material.clone()
+  reflection.material.opacity = .13
+  reflection.position.z = 2 * -6.6 - lampCenter.z
+  reflection.scale.set(2.6,4.1,1)
+  desktop.add(glow,reflection)
 
   // Start shader compilation and GPU texture uploads during the mesh transfer.
   const sample = new T.Mesh(new T.BufferGeometry(),surface)
@@ -121,12 +128,11 @@ async function start() {
   const moveLead = bindPowerLead(basePositions.array)
 
   // The inspection angles are relative to the original Blender transforms.
-  function place(id,label,tilt,turn,width,depth) {
+  function place(id,label,tilt,turn) {
     const model = add(id,id==='chair'?room:desktop)
     const center = model.geometry.boundingBox.getCenter(new T.Vector3())
     const offset = model.position
     if (deskOffsets[id]) offset.fromArray(deskOffsets[id])
-    if (width) contact(desktop,center.x+offset.x,.009,center.z+offset.z,width,depth)
     const btn = tools.querySelector(id === 'controller' ? '[data-action="height"]' : '[data-item="'+id+'"]')
     // Keep the name users see in the accessible name for voice controls.
     if (id !== 'controller' && !label.toLowerCase().includes(btn.textContent.trim().toLowerCase())) {
@@ -138,14 +144,11 @@ async function start() {
     return item
   }
   const control = place('controller','Lower desk')
-  const lamp = place('lamp','Switch salt lamp',0,0,3.3,3.3)
+  const lamp = place('lamp','Switch salt lamp',0,0)
   lamp.btn.setAttribute('aria-pressed','true')
   const display = place('display','Curved ultrawide monitor with Paul’s homepage and a Codex prompt',.09,0)
-  const mount = geometry.display.userData.mount
-  contact(desktop,mount.x,.009,mount.z,1.45,1.2)
-  contact(desktop,-.3,.008,-1.95,13.6,3.6,0,.32)
-  place('keyboard','Vortex Pok3r · Black 60%',1.08,-.09,6.2,2.9)
-  place('mouse','Logitech MX Master 3S',.94,.53,1.7,2.2)
+  place('keyboard','Vortex Pok3r · Black 60%',1.08,-.09)
+  place('mouse','Logitech MX Master 3S',.94,.53)
   const coffee = place('coffee','Black Hasami Porcelain mug on a cork coaster',.48,-.25)
   const coaster = new T.Mesh(coffeeCoaster(),surface)
   coaster.name = coffee.id
@@ -155,12 +158,10 @@ async function start() {
   // Leave room for the handle when the pair rotates about the cup's axis.
   const mugBounds = coffee.model.geometry.boundingSphere
   coffee.radius = mugBounds.radius + mugBounds.center.distanceTo(coffee.center)
-  const cup = coffee.model.position
-  contact(desktop,coffee.center.x+cup.x,.009,coffee.center.z+cup.z,2.6,2.6)
-  place('notebook','LEUCHTTURM1917 · Black A5',1.08,-.17,4,5)
+  place('notebook','LEUCHTTURM1917 · Black A5',1.08,-.17)
   place('pen','Pilot G-2 07',1.25,1.18)
   place('tacoma','Toyota Tacoma · TRD Sport',.31,-.16)
-  contact(desktop,-6.77,.009,-2.1,2.7,1.35,-.44)
+  surface.uniforms.desktopLight.value = desktopLightMap(props)
   const chair = place('chair','Herman Miller Aeron',.17,2.88)
   function height() {
     priorDrop = drop
@@ -206,6 +207,8 @@ async function start() {
       }
     }
     sunny = !sunny
+    reflection.visible = lit && !sunny
+    glow.material.opacity = sunny ? .22 : .46
     outside.sky.value = sunny ? dayMap : skyline.map
     surface.uniforms.sunny.value = outside.sunny.value = sunny
     weatherButton.toggleAttribute('data-sunny',sunny)
@@ -323,6 +326,7 @@ async function start() {
     if (item===lamp) {
       lit = !lit
       glow.visible = lit
+      reflection.visible = lit && !sunny
       surface.uniforms.lamp.value = Number(lit)
       lamp.btn.setAttribute('aria-pressed',String(lit))
       say(lit ? 'Salt lamp on' : 'Salt lamp off')

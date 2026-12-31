@@ -35,6 +35,7 @@
      the 3D assets load. The canvas takes over on its first complete frame. */
   .scene:not([data-active], [hidden]) + .rain {
     display: block;
+    opacity: .55;
     position: absolute;
     pointer-events: none;
     top: 50%;
