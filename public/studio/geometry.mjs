@@ -32,7 +32,9 @@ function decode(bytes) {
 }
 
 async function download(file, priority = 'auto') {
-  const response = await fetch(new URL(file, import.meta.url), {priority})
+  const url = new URL(file, import.meta.url)
+  if (file.startsWith('studio.')) url.searchParams.set('v','2')
+  const response = await fetch(url, {priority})
   if (!response.ok) throw new Error('Studio geometry unavailable')
   const stream = response.body.pipeThrough(new DecompressionStream('gzip'))
   const bytes = new Uint8Array(await new Response(stream).arrayBuffer())

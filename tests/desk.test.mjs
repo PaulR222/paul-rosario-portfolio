@@ -3,8 +3,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { gunzipSync } from "node:zlib";
 import { Vector3 } from "../public/golf/v1/vendor/three.core.min.js";
+import { accessories, coffeeCoaster } from "../public/studio/accessories.mjs";
 import { roadSurvey } from "../public/studio/expressway.mjs";
-import { bindPowerLead, ceilingY, expandRoom, floorY, limitZoom, orbit, seatedDrop } from "../public/studio/layout.mjs";
+import { bindPowerLead, ceilingY, deskOffsets, expandRoom, floorY, limitZoom, orbit, seatedDrop } from "../public/studio/layout.mjs";
 import { decode, readMeshes } from "../public/studio/mesh.mjs";
 import { circuit, traffic } from "../public/studio/traffic.mjs";
 
@@ -29,10 +30,63 @@ test("the smaller room preserves every Blender vertex, material and triangle in 
   compareMeshes("studio");
 });
 
-test("the additional collections and all inspection meshes are lossless", () => {
+test("the spare assets and all inspection meshes are lossless", () => {
   compareMeshes("objects");
   for (const file of readdirSync(new URL("../public/studio/details/", import.meta.url))) {
     if (file.endsWith(".bin")) compareMeshes("details/" + file.slice(0, -4));
+  }
+});
+
+test("the salt lamp and both flags stand on the walnut and have valid geometry", () => {
+  const { lamp, usa, japan } = accessories();
+  for (const model of [lamp, usa, japan]) {
+    const { min, max } = model.boundingBox;
+    assert.equal(min.y, 0);
+    assert.ok(min.x > -8.35 && max.x < 8.35 && min.z > -3.95 && max.z < 3.95);
+    const { position, normal, albedo, finish, uv } = model.attributes;
+    for (const attribute of [position, normal, albedo, finish, uv]) {
+      assert.equal(attribute.count, position.count);
+      assert.ok(attribute.array.every(Number.isFinite));
+    }
+    assert.ok(model.index.array.every(i => i < position.count));
+  }
+  assert.ok(usa.userData.pole.x < japan.userData.pole.x);
+  assert.ok(japan.boundingBox.max.x < -3.55 && lamp.boundingBox.min.x > 3.55);
+});
+
+test("the work area stays clear between the keyboard and the monitor", () => {
+  const bytes = gunzipSync(readFileSync(new URL("../public/studio/studio.pack", import.meta.url)));
+  const models = decode(bytes);
+  assert.deepEqual(deskOffsets.notebook, deskOffsets.pen);
+  for (const [id, [x,y,z]] of Object.entries(deskOffsets)) {
+    const { low, high } = models.find(model => model.id === id);
+    assert.ok(low[0]+x > -8.35 && high[0]+x < 8.35, id);
+    assert.ok(low[2]+z > -3.95 && high[2]+z < 3.95, id);
+    if (id !== "pen" && id !== "coffee") assert.ok(Math.abs(low[1]+y) < .005, id);
+    if (id !== "keyboard" && id !== "mouse") {
+      assert.ok(high[0]+x < -3.55 || low[0]+x > 3.55, id);
+    }
+  }
+});
+
+test("Jarvis sits to the left and the mug rests on its coaster to the right", () => {
+  const bytes = gunzipSync(readFileSync(new URL("../public/studio/studio.pack", import.meta.url)));
+  const { position, low } = decode(bytes).find(m => m.id === "coffee");
+  const offset = new Vector3(...deskOffsets.coffee);
+  const coaster = coffeeCoaster();
+  const box = coaster.boundingBox.clone().translate(offset);
+  assert.ok(deskOffsets.jarvis[0] < 0 && box.min.x > 3.55);
+  assert.ok(Math.abs(box.min.y) < 1e-6);
+  const center = box.getCenter(new Vector3());
+  const vertices = coaster.attributes.position;
+  const surface = Math.max(...Array.from({ length: vertices.count }, (_, i) =>
+    Math.hypot(vertices.getX(i)+offset.x-center.x,vertices.getZ(i)+offset.z-center.z) < .5
+      ? vertices.getY(i) : -Infinity));
+  assert.ok(Math.abs(surface - low[1]) < 1e-5);
+  for (let i=0; i<position.length; i+=3) {
+    if (position[i+1] > low[1]+.01) continue;
+    const foot = new Vector3().fromArray(position,i).add(offset);
+    assert.ok(Math.hypot(foot.x-center.x,foot.z-center.z) < .5);
   }
 });
 

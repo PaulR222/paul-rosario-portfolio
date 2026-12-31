@@ -3,7 +3,7 @@
 const byId = id => document.getElementById(id)
 const canvas = byId('scene'), tools = byId('desk-tools')
 const picker = byId('picker'), browse = byId('browse')
-const choices = () => [...picker.querySelectorAll('#choices button:not([hidden])')]
+const choices = () => [...picker.querySelectorAll('#choices button')]
 const notice = byId('notice'), preparing = byId('preparing'), label = byId('object-label')
 const fingers = new Map()
 let scene, noticeTimer, hoverFrame, origin, moved, lastEmptyTap = -Infinity
@@ -64,7 +64,7 @@ function act(type, ...args) {
   } else if (type === 'zoom') {
     pending.zoom = (pending.zoom || 1) * args[0]
     delete pending.tap
-  } else if (type === 'weather' || type === 'height' || type === 'collection') {
+  } else if (type === 'weather' || type === 'height') {
     pending[type] = ((pending[type] || 0) + 1) % (type === 'height' ? 2 : 4)
   } else {
     pending.tap = [type, args]
@@ -78,7 +78,7 @@ export function connect(handlers) {
     preparing.hidden = true
     if (pending.zoom) scene.zoom(pending.zoom)
     if (pending.dx || pending.dy) scene.move(pending.dx, pending.dy)
-    for (const key of ['height','weather','collection']) {
+    for (const key of ['height','weather']) {
       for (let i=0; i<pending[key]; i++) scene[key]()
     }
     if (pending.tap) scene[pending.tap[0]](...pending.tap[1])
@@ -221,7 +221,7 @@ window.addEventListener('keydown', e => {
   if (e.key === '+' || e.key === '=') act('zoom', 1.17)
   if (e.key === '-') act('zoom', .85)
   if (!e.repeat && byId('inspection').hidden) {
-    const command = {h:'height',w:'weather',n:'collection'}[e.key.toLowerCase()]
+    const command = {h:'height',w:'weather'}[e.key.toLowerCase()]
     if (command) act(command)
   }
 })

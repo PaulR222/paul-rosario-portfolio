@@ -1,4 +1,5 @@
 import * as T from '/golf/v1/vendor/three.module.min.js'
+import { lampCenter } from './accessories.mjs'
 import { random } from './textures.mjs'
 import { ceilingY, floorY } from './layout.mjs'
 
@@ -7,6 +8,34 @@ function texture(w,h,draw){
   const ctx=c.getContext('2d'); draw(ctx,w,h)
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map
 }
+function flags() {
+  return texture(1216,1280,(c,w,h)=>{
+    const height = h/2, stripe = height/13
+    c.fillStyle = '#fffaf2'
+    c.fillRect(0,0,w,h)
+    c.fillStyle = '#be2038'
+    for (let i=0; i<13; i+=2) c.fillRect(0,i*stripe,w,stripe)
+    c.fillStyle = '#24396b'
+    c.fillRect(0,0,w*.4,stripe*7)
+    c.fillStyle = '#ffffff'
+    for (let row=1; row<=9; row++) {
+      for (let col=row%2 ? 1 : 2; col<12; col+=2) {
+        const x = col*w*.4/12, y = row*stripe*7/10
+        c.beginPath()
+        for (let i=0; i<10; i++) {
+          const a = i*Math.PI/5, r = height*(i%2 ? .012 : .031)
+          c.lineTo(x+r*Math.sin(a),y-r*Math.cos(a))
+        }
+        c.fill()
+      }
+    }
+    c.fillStyle = '#bc002d'
+    c.beginPath()
+    c.ellipse(w*.5,height*1.5,w*.2,height*.3,0,0,Math.PI*2)
+    c.fill()
+  })
+}
+
 export const fade=texture(128,128,c=>{
   const g=c.createRadialGradient(64,64,0,64,64,64)
   g.addColorStop(0,'white');g.addColorStop(.44,'#ffffff99');g.addColorStop(1,'#ffffff00')
@@ -29,14 +58,16 @@ export function studioSurface(wood, home, floor) {
     uniforms: {
       walnut: { value: wood }, monitor: { value: home }, concrete: { value: stone },
       lamp: { value: 1 }, weather: { value: 0 }, height: { value: 0 },
-      study: { value: false }, photo: { value: null }, secondPrint: { value: false },
+      study: { value: false }, flags: { value: flags() }, lampCenter: { value: lampCenter },
     },
     vertexShader: `
       attribute vec3 albedo;
       attribute vec4 finish;
       varying vec3 color, pos, world, n;
       varying vec4 surface;
+      varying vec2 cloth;
       void main() {
+        cloth = uv;
         color = albedo;
         surface = finish;
         pos = position;
@@ -45,15 +76,60 @@ export function studioSurface(wood, home, floor) {
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
       }`,
     fragmentShader: `
-      uniform sampler2D walnut, monitor, concrete, photo;
+      uniform sampler2D walnut, monitor, concrete, flags;
       uniform float lamp, height;
       uniform int weather;
-      uniform bool study, secondPrint;
+      uniform bool study;
+      uniform vec3 lampCenter;
       varying vec3 color, pos, world, n;
       varying vec4 surface;
+      varying vec2 cloth;
 
       float lobe(vec3 r, vec3 dir, float falloff) {
         return pow(max(0., dot(r, normalize(dir))), falloff);
+      }
+      float hash(vec3 p) {
+        p = fract(p*.1031);
+        p += dot(p,p.yzx+33.33);
+        return fract((p.x+p.y)*p.z);
+      }
+      float mineral(vec3 p) {
+        vec3 i = floor(p), f = fract(p);
+        f = f*f*(3.-2.*f);
+        vec3 x = vec3(1,0,0), y = x.zxy, z = x.yzx;
+        return mix(mix(mix(hash(i),hash(i+x),f.x),mix(hash(i+y),hash(i+x+y),f.x),f.y),
+                   mix(mix(hash(i+z),hash(i+x+z),f.x),mix(hash(i+y+z),hash(i+1.),f.x),f.y),f.z);
+      }
+      // Approximate transmission from a bulb behind the visible face.
+      // Offset mineral layers stay fixed in the rock as the viewer orbits.
+      vec3 salt(vec3 p, vec3 N, vec3 V) {
+        vec3 q = vec3(p.x,p.y-.32*p.x+.19*p.z,p.z);
+        float strata = mineral(q*vec3(2.,3.1,2.));
+        q.y += .17*strata + .028*mineral(q*12.);
+        float vein = mineral(q*vec3(3.8,14.,4.));
+        float flake = mineral(q*vec3(18.,38.,18.));
+        float mottling = .53*strata + .29*vein + .18*flake;
+        float seam = 1.-smoothstep(.0,.048,abs(vein-.42));
+        float frost = smoothstep(.49,.82,mottling) + seam*.18*flake;
+        float inclusion = 1.-smoothstep(.18,.39,mottling);
+        vec3 face = normalize(cross(dFdx(p),dFdy(p)));
+        float facet = dot(face,normalize(vec3(-.65,.84,.46)));
+        float skim = 1.-abs(dot(N,V));
+        vec3 bulb = p - vec3(-.04,-.15,0.);
+        float reach = max(0.,dot(bulb,V));
+        float thickness = max(.0,dot(bulb,bulb)-.83*reach*reach);
+        float core = exp(-1.92*thickness);
+        float scatter = .25*exp(-.9*dot(bulb,bulb))+.84*core;
+        float light = scatter*(.87 + .28*mottling) + .05*facet;
+        vec3 pink = mix(vec3(.82,.32,.23),vec3(1.,.57,.40),.44+.46*mottling);
+        vec3 lit = mix(pink,vec3(1.,.63,.36),smoothstep(.03,.58,light));
+        lit = mix(lit,vec3(1.,.94,.74),smoothstep(.34,.91,light));
+        vec3 unlit = vec3(.89,.67,.61)*(.49+.21*facet+.12*skim);
+        vec3 rock = mix(unlit,lit,lamp);
+        rock = mix(rock,vec3(1.,.91,.84),frost*(.27+.17*skim));
+        rock *= 1.-vec3(.16,.32,.27)*inclusion*(1.-.6*core);
+        rock += .075*(flake-.5) + .022*facet + .06*pow(skim,3.);
+        return rock*mix(.64,1.,smoothstep(-1.,-.84,p.y));
       }
       void main() {
         int kind = int(surface.w + .5);
@@ -73,14 +149,18 @@ export function studioSurface(wood, home, floor) {
           gl_FragColor = vec4(texture2D(monitor, uv).rgb * .845 + .026, 1.);
           return;
         } else if (kind == 3) {
-          vec2 p = pos.xz;
-          vec2 uv = secondPrint
-            ? vec2(dot(p, vec2(.565332, -.099683)) + 2.620666, dot(p, vec2(-.14766, -.837422)) + .906645)
-            : vec2(dot(p, vec2(.565332, .099683)) + 2.694825, dot(p, vec2(.14766, -.837422)) + 1.134956);
-          base = texture2D(photo, uv).rgb;
+          vec3 fabric = texture2D(flags,cloth).rgb;
+          base = pow(fabric,vec3(.48));
         } else if (kind == 4) {
-          base = mix(vec3(.28), vec3(1., .955, .844), lamp);
-          emission = lamp * 1.45;
+          gl_FragColor = vec4(salt(pos-lampCenter,N,V),1.);
+          return;
+        } else if (kind == 7) {
+          // Cork flecks, with a soft contact shadow under the cup.
+          float fleck = mineral(pos*58.);
+          float grain = mineral(pos*145.);
+          float radius = length(pos.xz - vec2(4.2,-.5));
+          base *= (.65+.36*fleck+.24*grain)*(.62+.38*smoothstep(.49,.61,radius));
+          base *= 1.-.25*(1.-smoothstep(.0,.014,abs(radius-.695)));
         } else if (kind == 5) {
           float mottling = texture2D(concrete, pos.xz * .076).r;
           float spill = exp(-.012 * dot(pos.xz, pos.xz));
@@ -89,16 +169,16 @@ export function studioSurface(wood, home, floor) {
           gl_FragColor = vec4(light * (.38 + mottling * .77), 1.);
           return;
         }
-        // Broad softbox reflections in the brass and a warm task light at right.
-        vec3 L = vec3(5.99, 2.8 - height, -1.95) - world;
-        float bulb = study ? 0. : lamp * 1.32 / (1. + dot(L,L) * .21);
+        // Broad softbox reflections in the brass and a warm salt lamp at right.
+        vec3 L = lampCenter - vec3(0.,height,0.) - world;
+        float bulb = study ? 0. : lamp * 1.85 / (1. + dot(L,L) * .21);
         vec3 key = normalize(vec3(-.54,.85,.5));
         vec3 rim = normalize(vec3(.15,.68,-.98));
         vec3 ambient = study ? vec3(.48,.48,.5) : vec3(.39,.38,.425);
         vec3 fill = ambient + vec3(.44,.405,.395) * max(0., dot(N,key))
                            + vec3(.135,.21,.33) * max(0., dot(N,rim))
                            + vec3(.14,.138,.139) * max(0., dot(N,V));
-        fill += vec3(.98,.60,.23) * bulb * max(0., dot(normalize(L),N));
+        fill += vec3(1.,.47,.18) * bulb * max(0., dot(normalize(L),N));
         if (!study && weather == 2) fill += vec3(.19,.118,.047);
         vec3 reflection = reflect(-V,N);
         float shininess = mix(130.,6.,rough);
@@ -120,6 +200,19 @@ export function studioSurface(wood, home, floor) {
           shaded += grain * (.012 + rough * .034);
         }
         if (kind == 1) shaded = shaded * vec3(.86,.78,.72) + vec3(.016,.020,.047)*(.5+.5*N.y);
+        if (kind == 6) {
+          // Walnut grain turned around the edge of the lamp base.
+          float ring = mineral(vec3(pos.x*3.,pos.y*65.,pos.z*3.));
+          base *= .7+.56*ring;
+          base += vec3(.085,.031,.01)*lamp*smoothstep(.15,.29,pos.y);
+          float grain = .78+.22*mineral(vec3(pos.x*4.,pos.y*92.,pos.z*4.));
+          shaded = grain*(base*(.5+.36*max(0.,dot(N,key))) + vec3(.105,.04,.013)*lamp);
+          shaded += .05*edge + .09*lobe(reflection,key,36.);
+        }
+        if (kind == 1 && N.y>.9) {
+          vec2 delta = pos.xz-lampCenter.xz;
+          shaded += lamp*vec3(.29,.115,.039)*exp(-dot(delta,delta)*.51);
+        }
         vec3 lit = mix(shaded,base*min(1.17,.84+emission*.15),min(1.,emission));
         gl_FragColor = vec4(lit,1.);
       }`
@@ -227,8 +320,7 @@ export function city(scene, sky) {
   return material.uniforms
 }
 
-// Contact shading follows each object's footprint through changes in height
-// or collection. No second shadow-map pass is needed on mobile.
+// Contact shading follows each object's footprint through changes in height. No second shadow-map pass is needed on mobile.
 export function contact(parent, x, y, z, w, d, angle = 0, alpha = .78) {
   const shadow = new T.Mesh(new T.PlaneGeometry(w,d), new T.MeshBasicMaterial({
     map: fade, color: 0x110e16, transparent: true, depthWrite: false, opacity: alpha,

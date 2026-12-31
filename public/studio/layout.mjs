@@ -4,6 +4,21 @@ const originalCeilingY = 17.8
 export const ceilingY = originalCeilingY + 5
 export const seatedDrop = 3.4
 
+// Offsets from the Blender export, in desk coordinates. Keep the typing
+// area clear and move the pen and notebook together as a single stack.
+export const coasterHeight = .09
+const writing = [1.08,0,-.49]
+export const deskOffsets = {
+  keyboard: [.28,0,-.23],
+  mouse: [.47,0,-.29],
+  notebook: writing,
+  pen: writing,
+  coffee: [.26,coasterHeight,-1.4],
+  bull: [-4.01,0,-.8],
+  golf: [-6.91,0,-.57],
+  jarvis: [-6.68,-.353,1.58],
+}
+
 export function expandRoom(shell) {
   shell.scale.y = (ceilingY - floorY) / (originalCeilingY - floorY)
   shell.position.y = floorY * (1 - shell.scale.y)

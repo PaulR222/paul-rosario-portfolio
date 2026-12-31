@@ -1,6 +1,7 @@
 import * as T from '/golf/v1/vendor/three.module.min.js'
+import { accessories, coffeeCoaster, lampCenter } from './accessories.mjs'
 import { loadGeometry } from './geometry.mjs'
-import { bindPowerLead, ceilingY, expandRoom, floorY, limitZoom, orbit, seatedDrop } from './layout.mjs'
+import { bindPowerLead, ceilingY, deskOffsets, expandRoom, floorY, limitZoom, orbit, seatedDrop } from './layout.mjs'
 import { city, contact, fade, rainfall, readout, studioSurface, windowLayer } from './room.mjs'
 import { imageFor, stone } from './textures.mjs'
 import { announce as say, connect, inspect } from './controls.mjs'
@@ -23,7 +24,7 @@ function texture(name) {
   return {map, ready}
 }
 
-// The ray-traced opening view stays visible during download and on devices
+// The opening view stays visible during download and on devices
 // without WebGL. The two camera positions match the desktop and phone renders.
 if (typeof WebGL2RenderingContext !== 'undefined' && typeof DecompressionStream === 'function') {
   start().catch(fallback)
@@ -53,16 +54,8 @@ async function start() {
   const outside = city(room, skyline.map)
   const rain = rainfall(room)
   const props = new Map(), hits = []
-  const mainSet = ['bull','jarvis','crt','matcha','tee','denim','tablet','shoe','knight','boots']
-  const collections = [
-    ['Studio', ...mainSet],
-    ['Photography','camera','print','building','golf'],
-    ['Music','vinyl','golf'],
-    ['Travel','camera','print','building'],
-  ]
-  const extras = ['camera','print','building','golf','vinyl']
   const pointer = new T.Vector2(), ray = new T.Raycaster(), project = new T.Vector3()
-  let lit = true, mode = 0, localTime = false, week = 0, loading = false
+  let lit = true, mode = 0, localTime = false
   let selected = null, zoomLevel = 1, inspectZoom = 1, yaw = 0, pitch = 0
   let drop = 0, targetDrop = 0, priorDrop = 0, liftStart = 0
   let pending = false, dirty = true, lastTime = 0
@@ -70,11 +63,11 @@ async function start() {
   desktop.add(read.mesh)
 
   const glow = new T.Sprite(new T.SpriteMaterial({
-    map:fade, color:0xffc478, transparent:true, opacity:.18,
+    map:fade, color:0xff9d69, transparent:true, opacity:.36,
     blending:T.AdditiveBlending,depthWrite:false,
   }))
-  glow.scale.set(5.3,5.3,1)
-  glow.position.set(6.02,2.8,-1.79)
+  glow.scale.set(4.4,4.9,1)
+  glow.position.copy(lampCenter)
   glow.layers.enable(windowLayer)
   desktop.add(glow)
 
@@ -109,8 +102,10 @@ async function start() {
   room.remove(sample)
   sample.geometry.dispose()
 
-  function add(id, parent=desktop, material=surface) {
-    const model = new T.Mesh(geometry[id], material)
+  const custom = accessories()
+  Object.assign(geometry, custom)
+  function add(id, parent=desktop) {
+    const model = new T.Mesh(geometry[id], surface)
     model.name = id
     parent.add(model)
     return model
@@ -122,41 +117,52 @@ async function start() {
   const moveLead = bindPowerLead(basePositions.array)
 
   // The inspection angles are relative to the original Blender transforms.
-  function place(id,label,tilt,turn,width,depth,material=surface) {
-    const model = add(id,id==='chair'?room:desktop,material)
+  function place(id,label,tilt,turn,width,depth) {
+    const model = add(id,id==='chair'?room:desktop)
     const center = model.geometry.boundingBox.getCenter(new T.Vector3())
-    const shadow = width ? contact(desktop,center.x,.009,center.z,width,depth) : null
+    const offset = model.position
+    if (deskOffsets[id]) offset.fromArray(deskOffsets[id])
+    if (width) contact(desktop,center.x+offset.x,.009,center.z+offset.z,width,depth)
     const btn = tools.querySelector(id === 'controller' ? '[data-action="height"]' : '[data-item="'+id+'"]')
     // Keep the name users see in the accessible name for voice controls.
     if (id !== 'controller' && !label.toLowerCase().includes(btn.textContent.trim().toLowerCase())) {
       btn.ariaLabel = btn.textContent.trim() + ' · ' + label
     } else btn.ariaLabel = label
-    const item = {id,label,model,center,btn,shadow,tilt,turn}
+    const item = {id,label,model,center,btn,tilt,turn,radius:model.geometry.boundingSphere.radius}
     props.set(id,item)
     hits.push(model)
     return item
   }
   const control = place('controller','Lower desk')
-  const halo = place('lamp','Switch halo lamp',0,0,3.7,3.5)
-  halo.btn.setAttribute('aria-pressed','true')
+  const lamp = place('lamp','Switch salt lamp',0,0,3.3,3.3)
+  lamp.btn.setAttribute('aria-pressed','true')
   place('display','Monitor and walnut riser',.06,0,10,3.2)
   place('keyboard','Vortex Pok3r · Black 60%',1.08,-.09,6.2,2.9)
   place('mouse','Logitech MX Master 3S',.94,.53,1.7,2.2)
-  place('bonsai','Japanese black pine',.24,-.26,4.8,3)
-  place('coffee','Black Hasami Porcelain mug',.48,-.25,2.3,1.9)
+  const coffee = place('coffee','Black Hasami Porcelain mug on a cork coaster',.48,-.25)
+  const coaster = new T.Mesh(coffeeCoaster(),surface)
+  coaster.name = coffee.id
+  coffee.model.add(coaster)
+  coaster.geometry.boundingBox.getCenter(coffee.center)
+  coffee.center.y = .46
+  // Leave room for the handle when the pair rotates about the cup's axis.
+  const mugBounds = coffee.model.geometry.boundingSphere
+  coffee.radius = mugBounds.radius + mugBounds.center.distanceTo(coffee.center)
+  const cup = coffee.model.position
+  contact(desktop,coffee.center.x+cup.x,.009,coffee.center.z+cup.z,2.6,2.6)
   place('notebook','LEUCHTTURM1917 · Black A5',1.08,-.17,4,5)
   place('pen','Pilot G-2 07',1.25,1.18)
   const chair = place('chair','Herman Miller Aeron',.17,2.88)
   place('bull','Miniature brass bull',.22,.04,3,1.7)
-  place('jarvis','Jarvis with headphones',.06,-.06,1.5,.76)
-  place('crt','Mini CRT with a low-poly driving game',.2,-.09,3.3,2.9)
-  place('matcha','Matcha bowl and bamboo whisk',.67,-.16,3.1,2.1)
-  place('tee','Titleist Pro V1 on a wooden tee',.17,.03,1.25,1.25)
-  place('denim','Samurai S0510XXII selvedge jeans',.99,-.17,3.6,3.1)
-  place('tablet','Analytics tablet',1.38,-.12,4.3,2.7)
-  place('shoe','Cinder trail running shoe',.3,-.22,3.6,1.9)
-  place('knight','Ebony chess knight',.18,-.15,1.38,1.38)
-  place('boots','Woodland cowboy boots',.24,-.52,2.7,2.6)
+  // Jarvis is centered on the export's vertical axis. Face the seat from the left.
+  const jarvis = place('jarvis','Jarvis with headphones',.06,-.06,1.5,.76)
+  jarvis.model.rotation.y = .51
+  place('golf','Titleist Pro V1',.25,-.18,1.1,1.1)
+  for (const id of ['usa','japan']) {
+    place(id,id==='usa'?'American flag':'Japanese flag',.08,-.26)
+    const pole = geometry[id].userData.pole
+    contact(desktop,pole.x,.009,pole.z,1.55,1.55)
+  }
   function height() {
     priorDrop = drop
     liftStart = performance.now()
@@ -198,49 +204,6 @@ async function start() {
     }
   }
   setInterval(()=>{ if (localTime && timeMode()!==mode) weather(timeMode()) },60000)
-
-  let requestedWeek = 0
-  async function nextWeek() {
-    if (selected) return
-    requestedWeek = (requestedWeek+1)%collections.length
-    if (loading) { say(collections[requestedWeek][0]+'…',0); return }
-    if (!props.has('camera')) {
-      loading = true
-      say('Loading collection…',0)
-      try {
-        const [more, first, second] = await Promise.all([
-          loadGeometry('objects'), texture('print').ready, texture('building').ready,
-        ])
-        Object.assign(geometry,more)
-        place('camera','35 mm rangefinder',.27,-.16,3.8,2.8)
-        for (const [id,label,map] of [['print','Riverfront print',first],['building','Apartment building print',second]]) {
-          const paper = new T.ShaderMaterial({
-            vertexShader:surface.vertexShader, fragmentShader:surface.fragmentShader, side:T.DoubleSide,
-            uniforms:{...surface.uniforms,photo:{value:map},secondPrint:{value:id==='building'}},
-          })
-          place(id,label,1.47,id==='print'?.17:-.17,3.1,2.2,paper)
-        }
-        place('golf','Titleist Pro V1',.25,-.18,1.2,1.2)
-        place('vinyl','Kissa vinyl record',1.16,.15,4.1,3.9)
-      } catch {
-        requestedWeek = week
-        say('Could not load the collection. Try again.')
-        return
-      } finally { loading = false }
-    }
-    week = requestedWeek
-    document.getElementById('collection-name').textContent = collections[week][0]
-    for (const id of [...mainSet,...extras]) {
-      const {model,btn,shadow} = props.get(id)
-      model.visible = shadow.visible = collections[week].includes(id)
-      btn.hidden = !model.visible
-    }
-    const golf = props.get('golf')
-    golf.model.position.x = week===2 ? -6.4 : 0
-    golf.shadow.position.x = golf.center.x + golf.model.position.x
-    say(collections[week][0])
-    invalidate()
-  }
 
   const backdrop = new T.Scene(), screenCamera = new T.OrthographicCamera(-1,1,1,-1,0,2)
   const glass = new T.ShaderMaterial({
@@ -286,7 +249,6 @@ async function start() {
     for (const o of props.values()) {
       if (!o.model.visible) continue
       project.copy(o.center)
-      if (o===halo) project.set(6,2.8,-2.15)
       if (o===control) project.z = 4
       if (o===chair) project.y += 2
       project.applyMatrix4(o.model.matrixWorld).project(eye)
@@ -320,13 +282,13 @@ async function start() {
     return downloads.get(id)
   }
   function hasDetail(id) {
-    return props.has(id) && id!=='controller' && id!=='lamp' && id!=='print' && id!=='building'
+    return props.has(id) && id!=='controller' && !custom[id]
   }
   function prepare(id) {
     if (id===hoverId) return
     hoverId = id
     clearTimeout(hoverTimer)
-    if (!hasDetail(id) || detailCache.has(id) || selected || loading) return
+    if (!hasDetail(id) || detailCache.has(id) || selected) return
     if (navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType)) return
     hoverTimer = setTimeout(async ()=>{
       if (document.hidden || downloads.size) return
@@ -347,23 +309,23 @@ async function start() {
   function select(item) {
     if (!item || !item.model.visible || selected) return
     if (item===control) { height(); return }
-    if (item===halo) {
+    if (item===lamp) {
       lit = !lit
       glow.visible = lit
       surface.uniforms.lamp.value = Number(lit)
-      halo.btn.setAttribute('aria-pressed',String(lit))
-      say(lit ? 'Lamp on' : 'Lamp off')
+      lamp.btn.setAttribute('aria-pressed',String(lit))
+      say(lit ? 'Salt lamp on' : 'Salt lamp off')
       invalidate()
       return
     }
-    if (loading) requestedWeek = week
     selected = item
     refreshBackdrop = true
     const copy = item.model.clone()
+    copy.rotation.set(0,0,0)
     copy.position.copy(item.center).negate()
     pivot.add(copy)
     pivot.rotation.set(item.tilt,item.turn,0,'YXZ')
-    pivot.scale.setScalar(1/item.model.geometry.boundingSphere.radius)
+    pivot.scale.setScalar(1/item.radius)
     inspectZoom = 1
     inspect(item)
     refine(item,copy)
@@ -400,8 +362,8 @@ async function start() {
   }
   function step(direction) {
     if (!selected) return
-    const items = [...tools.querySelectorAll('[data-item]:not([hidden])')]
-      .map(btn=>props.get(btn.dataset.item)).filter(item=>item && item!==halo)
+    const items = [...tools.querySelectorAll('#choices button')]
+      .map(btn=>props.get(btn.dataset.item))
     const next = items[(items.indexOf(selected)+direction+items.length)%items.length]
     pivot.clear()
     selected = null
@@ -412,7 +374,7 @@ async function start() {
     if (dirty && !selected) positionCamera()
     pointer.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)
     ray.setFromCamera(pointer,selected?lens:eye)
-    if (selected) return ray.intersectObjects(pivot.children,false).length>0
+    if (selected) return ray.intersectObjects(pivot.children,true).length>0
     const distance = item => item.inFrame ? Math.hypot(item.x-e.clientX,item.y-e.clientY) : Infinity
     if (e.pointerType==='touch') {
       // Allow a fingertip to reach the narrow pen on top of the notebook.
@@ -420,9 +382,8 @@ async function start() {
       const pen = props.get('pen')
       if (distance(pen)<8) return pen
     }
-    const hit = ray.intersectObjects(hits.filter(m=>m.visible),false)[0]
+    const hit = ray.intersectObjects(hits.filter(m=>m.visible),true)[0]
     if (hit) return props.get(hit.object.name)
-    if (distance(halo)<Math.max(14,innerWidth*.031*zoomLevel)) return halo
     if (e.pointerType==='touch' || e.pointerType==='pen') {
       let nearest, limit = 21
       for (const o of props.values()) {
@@ -432,7 +393,7 @@ async function start() {
       }
       if (nearest) return nearest
     }
-    if (ray.intersectObject(slab,false).some(hit=>Math.abs(hit.point.y+drop)<.05)) return slab
+    if (ray.intersectObject(slab,false).length) return
     const pane = ray.ray.intersectPlane(panePlane,project)
     if (pane && pane.y>floorY && pane.y<ceilingY) return outside
   }
@@ -441,16 +402,14 @@ async function start() {
     const hit = pick(e)
     prepare(hit?.id)
     if (!hit || hit===outside) return ''
-    if (hit===slab) return 'Next collection'
     if (hit===control) return control.btn.ariaLabel
-    if (hit===halo) return lit ? 'Turn lamp off' : 'Turn lamp on'
+    if (hit===lamp) return lit ? 'Turn salt lamp off' : 'Turn salt lamp on'
     return hit.btn.textContent
   }
   function tap(e) {
     const hit = pick(e)
     if (selected) { if (!hit) exit(); return }
-    if (hit===slab) nextWeek()
-    else if (hit===outside) nextWeather()
+    if (hit===outside) nextWeather()
     else if (hit) select(hit)
     else return true
   }
@@ -549,7 +508,7 @@ async function start() {
     move, zoom, tap, hover, prepare, reset, height,
     back:()=>selected ? exit() : reset(),
     open:id=>select(props.get(id)),
-    weather:nextWeather, collection:nextWeek,
+    weather:nextWeather,
     next:()=>step(1), previous:()=>step(-1),
   })
 }
