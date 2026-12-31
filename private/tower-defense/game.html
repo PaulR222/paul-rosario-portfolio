@@ -194,6 +194,10 @@ p{font-size:1.62cqw;line-height:1.42;color:#c0d6e5;margin:1cqw 0}
 .report output{color:var(--mint)}
 #scrub{width:100%;margin:0;height:3cqw;cursor:ew-resize;accent-color:var(--mint);touch-action:none}
 .report footer{margin-top:1.1cqw}
+.route-result{font-size:1.45cqw;color:#bfd3e2;min-width:35cqw;font-variant-numeric:tabular-nums}
+.route-result strong{color:var(--mint)}
+.route-result div{height:.48cqw;border-radius:1cqw;background:#294255;margin-top:.52cqw;overflow:hidden}
+.route-result i{display:block;background:var(--mint);height:100%;border-radius:inherit}
 .report footer button{font-size:1.5cqw;min-height:4cqw}
 @media(max-width:650px){
  .levels .box,.help .box,.setup .box{transform:none}
@@ -5159,8 +5163,11 @@ const oldcrestWavesHarsh = [
     { typ: 'walker', tot: 1024, dur: 64, recap: true },
 ];
 const oldcrestShipLandingGap = 90;
+// maxEbl is the map's single-spawn round-trip limit. Computed offline by
+// scripts/tower-defense/longest.cpp so gameplay never runs a layout search.
 const lvldefs = {
     'memphis': {
+        maxEbl: 158,
         floorplan: 'M 0,400 H 400 L 600,200 H 900 L 1100,0 h 500 v 100 h 300 v 900 h -300 v 100 H 700 V 1000 L 900,800 800,700 H 0 Z',
         cellsize: 100,
         pavilionEntryCell: [5, 14],
@@ -5204,6 +5211,7 @@ const lvldefs = {
         initProdRate: 5
     },
     'babylon': {
+        maxEbl: 150,
         towerTypes: ['gun', 'canon'],
         towerMenu: {
             left: false,
@@ -5253,6 +5261,7 @@ const lvldefs = {
         initProdRate: 5.5
     },
     'florentia': {
+        maxEbl: 172,
         towerTypes: ['gun', 'canon', 'laser'],
         towerMenu: {
             left: true,
@@ -5306,6 +5315,7 @@ const lvldefs = {
         KPSWidgetPos: [950, 620]
     },
     'thebes': {
+        maxEbl: 158,
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         towerMenu: {
             left: false,
@@ -5368,6 +5378,7 @@ const lvldefs = {
         KPSWidgetPos: [1600, 150],
     },
     'mithila': {
+        maxEbl: 172,
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         towerMenu: {
             left: false,
@@ -5431,6 +5442,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'cairo': {
+        maxEbl: 186,
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         towerMenu: {
             left: true,
@@ -5501,6 +5513,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'corinth': {
+        maxEbl: 654,
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         towerMenu: {
             left: true,
@@ -5554,6 +5567,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'rome': {
+        maxEbl: 644,
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         towerMenu: {
             left: false,
@@ -5632,6 +5646,7 @@ const lvldefs = {
         towerUpgradeSupport: true,
     },
     'pistoia': {
+        maxEbl: 186,
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         towerMenu: {
             left: false,
@@ -5716,6 +5731,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'syracuse': {
+        maxEbl: 174,
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         towerMenu: {
             left: false,
@@ -5819,6 +5835,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'nicomedia': {
+        maxEbl: 150,
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         towerMenu: {
             left: false,
@@ -5892,6 +5909,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'karakorum': {
+        maxEbl: 166,
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         towerMenu: {
             left: false,
@@ -5995,6 +6013,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'norvale': {
+        maxEbl: 188,
         killsTotalPos: [1080, 268],
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         towerMenu: {
@@ -6135,6 +6154,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'eriton': {
+        maxEbl: 178,
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         towerMenu: {
             left: true,
@@ -6223,6 +6243,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'mistcastle': {
+        maxEbl: 740,
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         towerMenu: {
             left: true,
@@ -6367,6 +6388,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'blueport': {
+        maxEbl: 840,
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         towerMenu: {
             left: false,
@@ -6445,6 +6467,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'redbeach': {
+        maxEbl: 206,
         killsTotalPos: [115, 905],
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         floorplan: 'm 0,0 v 900 h 300 v 200 h 1300 v -100 h 200 V 600 h 100 V 400 H 1600 V 100 H 1500 V 0 Z M 100,100 H 200 V 200 H 100 Z m 200,0 H 400 V 200 H 300 Z m 200,0 H 600 V 200 H 500 Z m 600,0 h 100 v 100 h -100 z m 200,0 h 100 v 100 h -100 z m -200,200 h 100 v 100 h -100 z m 200,0 h 100 V 400 H 1300 Z M 500,500 H 600 V 600 H 500 Z m 600,0 h 100 v 100 h -100 z m 200,0 h 100 v 100 h -100 z m 200,0 h 100 V 600 H 1500 Z M 100,700 H 200 V 800 H 100 Z m 200,0 H 400 V 800 H 300 Z m 200,0 H 600 V 800 H 500 Z m 600,0 h 100 v 100 h -100 z m 200,0 h 100 v 100 h -100 z m 200,0 h 100 V 800 H 1500 Z M 500,900 h 100 v 100 H 500 Z m 600,0 h 100 v 100 h -100 z m 200,0 h 100 v 100 h -100 z',
@@ -6519,6 +6542,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'olivalley': {
+        maxEbl: 742,
         killsTotalPos: [440, 825],
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         floorplan: 'M 0 0 L 0 900 L 300 900 L 300 750 L 850 750 L 850 1100 L 1000 1100 L 1000 750 L 1050 750 L 1050 1100 L 1600 1100 L 1600 1000 L 1800 1000 L 1800 600 L 1900 600 L 1900 100 L 1550 100 L 1550 300 L 1050 300 L 1050 0 L 900 0 L 900 300 L 850 300 L 850 0 L 0 0 z M 50 50 L 250 50 L 250 250 L 50 250 L 50 50 z M 1550 750 L 1750 750 L 1750 950 L 1550 950 L 1550 750 z ',
@@ -6645,6 +6669,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'deepford': {
+        maxEbl: 194,
         killsTotalPos: [150, 165],
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         floorplan: 'M 400,0 V 400 H 0 v 500 h 300 v 200 h 1300 v -100 h 200 V 600 h 100 V 100 H 1500 V 0 Z m 200,200 h 700 V 300 H 600 Z m 0,200 h 700 V 500 H 600 Z m 0,200 h 700 V 700 H 600 Z m 0,200 h 700 V 900 H 600 Z',
@@ -6702,6 +6727,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'shadowpond': {
+        maxEbl: 24,
         killsTotalPos: [1020, 382],
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         floorplan: 'm 0,0 v 300 h 300 100 100 100 900 V 500 H 600 500 400 v 100 h 100 100 900 V 800 H 600 500 400 300 200 v 100 h 100 v 200 h 1300 v -100 h 300 V 100 H 1500 V 0 Z',
@@ -6768,6 +6794,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'fairmill': {
+        maxEbl: 644,
         killsTotalPos: [1020, 382],
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         floorplan: 'M 0,0 V 250 H 100 V 350 H 500 V 250 H 1500 V 500 H 550 V 400 H 500 V 550 H 1600 V 750 H 700 600 400 V 600 H 97.487675 V 900 H 300 v 200 h 1300 v -100 h 300 V 100 H 1500 V 0 Z',
@@ -6864,6 +6891,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'aldmoor': {
+        maxEbl: 636,
         killsTotalPos: [510, 108],
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         floorplan: 'm 0,0 v 50 h 150 v 250 h -50 v 150 h 50 v 250 h -50 v 150 h 500 v 250 h 1000 v -100 h 300 V 100 H 1600 V 0 Z M 200,50 H 1500 V 300 H 200 Z m 0,400 h 850 V 700 H 200 Z',
@@ -6983,6 +7011,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'oldcrest': {
+        maxEbl: 766,
         killsTotalPos: [1150, 770],
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         floorplan: 'm 0,0 v 600 h 100 v 450 h 150 v 50 h 1350 v -100 h 300 V 100 H 1700 V 0 Z m 900,200 h 450 V 950 H 600 V 500 h 250 v 200 h 250 V 450 H 900 Z',
@@ -7144,6 +7173,7 @@ const lvldefs = {
         towerUpgradeSupport: true
     },
     'hollowbay': {
+        maxEbl: 94,
         killsTotalPos: [1410, 860],
         towerTypes: ['gun', 'canon', 'laser', 'block'],
         floorplan: 'm 0,0 v 900 h 300 v 200 h 1300 v -100 h 200 V 400 h -100 v 500 h -200 v 100 H 400 V 900 800 H 200 100 V 200 100 H 1300 V 200 H 200 v 500 h 200 100 v 200 h 800 V 600 h 200 V 500 h 100 V 400 100 H 1500 1400 V 0 Z',
@@ -28242,6 +28272,17 @@ function drawUI(texture, art) {
       shape(ctx, 'M3 15 L15 3 H91 V69 L79 81 H3 Z', color, color, weight);
     });
   }
+  for (const on of [false, true]) {
+    texture(on ? 'replace-on' : 'replace-off', 94, 76, ctx => {
+      shape(ctx, 'M2 13 L13 2 H92 V63 L81 74 H2 Z', on ? '#103e39' : navy, on ? mint : '#557695', 3);
+      label(ctx, 'Replace', 47, 22, 21, on ? mint : white, 'center');
+      shape(ctx, 'M32 40 H62 A11 11 0 0 1 62 62 H32 A11 11 0 0 1 32 40', on ? mint : '#486179');
+      ctx.beginPath();
+      ctx.arc(on ? 62 : 32, 51, 8, 0, Math.PI*2);
+      ctx.fillStyle = on ? navy : white;
+      ctx.fill();
+    });
+  }
   texture('lock-icon', 94, 84, ctx => {
     tile(ctx, true);
     shape(ctx, 'M36 41 V33 A11 11 0 1 1 58 33 V41', null, '#7894ad', 5);
@@ -29108,12 +29149,12 @@ const guidePages = {
   basics: [
     ['Protect the gold','Stop raiders before they carry all nine pieces back to their ships. Keep one through the final wave to win.'],
     ['Build a route','Select a tool and place it on an open cell. Every ship needs a path. Construction and upgrades take three seconds.'],
-    ['Manage towers','Select a tower to inspect it. From level 5, hover to upgrade without pausing. Right-click to reclaim 80% of build cost scaled by health, excluding upgrades.'],
+    ['Manage towers','Click to inspect or hover to upgrade from level 5. Right-click to reclaim 80% of the build cost scaled by health. Toggle Replace (R), select a new type, then click a tower to apply its refund. Upgrades are lost.'],
     ['Recover gold','Dropped gold slides back at 300 px/s. Some enemies can pick it up before it gets home. Lost gold folds the map.']
   ],
   field: Object.keys({...towerNames,...ghostNames}).map(id=>[id,lessons[id].summary]),
   widgets:[
-    ['Path · EBL','The shortest round trip in cells from any active ship to the vault. Hover to see the change. Red means the placement would seal a route.'],
+    ['Path · EBL','EBL is the shortest round trip from any active ship to the vault. Red means a blocked route. Results compare your peak with the longest route from a single spawn using unlimited towers.'],
     ['Kills','Totals include all eight enemies. On larger panels the pies show alive, killed and escaped for each gold raider.'],
     ['KPS','Kills in the last second, including support units. The inspector preserves the peak between samples.'],
     ['Charts','Pause to scrub your battle. Select 1–4 for individual charts or Space for Combined. The map follows your cursor.']
@@ -29304,6 +29345,14 @@ const towerColors = {gun:'#62efc0',canon:'#ffaf62',laser:'#ac91ff',block:'#78bff
 const chartTitles = ['Combined','Basic','Towers','Ghosts','Gold'];
 const clock = ms => Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
 let inspector;
+function routeResult(peak, maximum) {
+  const percent = Number((100 * peak / maximum).toFixed(1));
+  const gap = maximum - peak;
+  return `<div class="route-result" title="Longest round trip possible from one ship with unlimited towers">
+    Peak path <strong>${peak} / ${maximum} cells · ${percent}%</strong> · ${gap ? gap+' short' : 'Map maximum!'}
+    <div><i style="width:${percent}%"></i></div>
+  </div>`;
+}
 function openCharts(score,success) {
   const live = success === undefined;
   const rows = score.battle.slice();
@@ -29320,9 +29369,12 @@ function openCharts(score,success) {
   const improved = live ? [] : saveResult(score);
   inspector = {rows,board:score.board,index:rows.length-1,ghost:'all',live,tab:1};
   const best = records[recordId(selected)];
+  const peak = Math.max(score.maxebl,end.ebl);
+  const footer = live ? '<span>Drag across the chart to review your defense.</span>' :
+    routeResult(peak, score.level.def.maxEbl);
   const metrics = [
     [live?'Score':'Final score',end.score,'bestScore'],
-    ['Max EBL',Math.max(score.maxebl,end.ebl),'bestEbl'],
+    ['Max EBL',peak,'bestEbl'],
     ['Max KPS',score.maxkps,'bestKps'],
     [live?'Towers':'Final towers',end.towers.total],
     ['Gold saved',score.nGoldSaved+'/9','bestGold'],
@@ -29349,7 +29401,7 @@ function openCharts(score,success) {
       <canvas id="layout" width="760" height="440" aria-label="Tower positions at selected time" role="img"></canvas>
       <div id="map-key"></div><div id="upgrade-key"></div>
     </aside></div>
-    <footer class="row between"><span>Drag across the chart to review your defense.</span><div class="row">${controls}</div></footer>
+    <footer class="row between">${footer}<div class="row">${controls}</div></footer>
   </div>`);
   const plots=document.querySelector('#plots');
   const scrub=ev=>{
@@ -51106,6 +51158,7 @@ class Level {
         this.pauseScheduled = false;
         this.ghostTracks = {};
         this.mouseOverTower = false;
+        this.replaceMode = false;
         this.isDebugging = false;
         this.tileFoldingInProgress = false;
         this.tierStep = 0;
@@ -51770,6 +51823,7 @@ class Level {
         }
     }
     showTowerCursorAt(cell) {
+        this.replacePreview = null;
         const same = this.routePreview && this.routePreview[0] === cell[0] && this.routePreview[1] === cell[1];
         if (!same) {
             this.routePreview = cell.slice();
@@ -51808,6 +51862,7 @@ class Level {
     }
     hideTowerCursor() {
         this.routePreview = null;
+        this.replacePreview = null;
         this.pathLabel.visible = false;
         this.towerAddCursor.visible = false;
         for (let key in this.rangeGraphics) {
@@ -51941,8 +51996,13 @@ class Level {
     }
     updateBlineWidget() {
         if (this.pathLabel) this.hideTowerCursor();
+        // The limiting ship can change between the inspector's regular samples.
+        const path = this.getEBL();
+        if (this.score?.active && Number.isFinite(path)) {
+            this.score.maxebl = Math.max(this.score.maxebl, path);
+        }
         if (this.wgtBline) {
-            this.wgtBline.update(this.getEBL());
+            this.wgtBline.update(Number.isFinite(path) ? path : 0);
             this.wgtBline.visible = true;
         }
     }
@@ -52087,6 +52147,12 @@ class Level {
     }
     updateCursor() {
         let towertype = this.towerMenu.getCurrentTower();
+        if (this.replacePreview) {
+            const tower = this.replacePreview;
+            if (this.replaceMode && towertype && this.getTowerById(tower.uid) === tower) {
+                this.showReplacement(tower, towertype);
+            } else this.hideTowerCursor();
+        }
         if (this.routePreview && !towertype) this.hideTowerCursor();
         if (this.app.stage) {
             if (this.mouseOverTower) {
@@ -52155,10 +52221,11 @@ class Level {
             log_1.Log.assert(false);
         }
     }
-    removeUnderConstructionTower(tower) {
+    removeUnderConstructionTower(tower, keepWall = false) {
         helper_1.arrayRemoveStrict(this.underConstructionTowers, tower);
         this.layers.towers.removeChild(tower.container);
         this.recycleTowerId(tower);
+        if (keepWall) return;
         this.terra.removeWallAt(tower.cell[0], tower.cell[1]);
         this.reconstructWalls();
         this.refreshTerra();
@@ -52167,9 +52234,9 @@ class Level {
     refundFor(tower) {
         return tower.spec.construction.cost * model_1.spec.reclaimFraction * tower.health / tower.spec.maxhealth;
     }
-    reclaimTower(tower) {
-        if (this.underConstructionTowers.includes(tower)) this.removeUnderConstructionTower(tower);
-        else if (this.towers.includes(tower)) this.removeTower(tower);
+    reclaimTower(tower, keepWall = false) {
+        if (this.underConstructionTowers.includes(tower)) this.removeUnderConstructionTower(tower, keepWall);
+        else if (this.towers.includes(tower)) this.removeTower(tower, keepWall);
         else return;
         this.economy.reclaim(this.refundFor(tower));
         if (this.score) {
@@ -52179,11 +52246,12 @@ class Level {
             log_1.Log.assert(false);
         }
     }
-    removeTower(tower) {
+    removeTower(tower, keepWall = false) {
         this.towerImpairmentService.expiries.delete(tower);
         helper_1.arrayRemoveStrict(this.towers, tower);
         this.recycleTowerId(tower);
-        this.terra.removeWallAt(tower.cell[0], tower.cell[1]);
+        delete this.towerMap[tower.uid];
+        if (!keepWall) this.terra.removeWallAt(tower.cell[0], tower.cell[1]);
         this.layers.towers.removeChild(tower.container);
         if (tower.type === 'laser') {
             let idx = this.layers.shells.children.indexOf(tower.laserSprite);
@@ -52192,9 +52260,51 @@ class Level {
             }
         }
         this.reconstructWalls();
-        this.refreshTerra();
-        this.updateBlineWidget();
+        if (!keepWall) {
+            this.refreshTerra();
+            this.updateBlineWidget();
+        }
         this.collsys.rebuild();
+    }
+    replacementQuote(tower, type) {
+        if (type === tower.type || !this.towerTypes.includes(type)) return null;
+        const refund = this.refundFor(tower);
+        const cost = model_1.spec.towers[type].construction.cost;
+        const shortfall = cost - (this.economy.resources + refund);
+        return {refund, net: cost - refund, shortfall};
+    }
+    showReplacement(tower, type) {
+        if (this.routePreview) this.hideTowerCursor();
+        this.replacePreview = tower;
+        const quote = this.replacementQuote(tower, type);
+        const num = n => Number(n.toFixed(4));
+        const name = {gun:'Gun', canon:'Cannon', laser:'Laser', block:'Block'}[type];
+        let text = 'Same tower';
+        if (quote) {
+            const {refund, net, shortfall} = quote;
+            const price = shortfall > 0 ? 'Need ' + Math.ceil(shortfall) + ' more' :
+                net < 0 ? 'Gain ' + num(-net) : 'Pay ' + num(net);
+            text = name + ' · Reclaim ' + num(refund) + ' · ' + price + ' cr';
+        }
+        this.pathLabel.text = text;
+        this.pathLabel.style.fill = !quote ? '#b9cedd' : quote.shortfall > 0 ? '#ffac85' : '#64f9b5';
+        const [x,y] = this.terra.getCellCenter(tower.cell);
+        const inset = this.pathLabel.width / 2 + 10;
+        this.pathLabel.position.set(Math.max(inset, Math.min(this.terra.width-inset, x)),
+            y + (y < 98 ? 1 : -1) * (this.terra.cellsize/2 + 24));
+        this.pathLabel.visible = true;
+    }
+    replaceTower(tower, type) {
+        if (!this.score?.active || this.getTowerById(tower.uid) !== tower) return;
+        const quote = this.replacementQuote(tower, type);
+        if (!quote || quote.shortfall > 0) {
+            if (quote) this.outOfResources();
+            this.showReplacement(tower, type);
+            return;
+        }
+        // Same footprint. Never open the route, even for the reclaim history entry.
+        this.reclaimTower(tower, true);
+        return this.buildTower(type, tower.cell.slice());
     }
     registerMouseInteraction() {
         this.app.stage.interactive = true;
@@ -52227,11 +52337,17 @@ class Level {
             if (iev.data.originalEvent.target !== this.app.view) return;
             processInteractionEvent(iev, (cell) => {
                 let tower = this.getTowerAt(cell);
-                if (this.towerUpgradeSupport) this.trigger('tower-hover', tower || this.getUnderConstructionTowerAt(cell));
+                const target = tower || this.getUnderConstructionTowerAt(cell);
+                const replacement = this.replaceMode && this.towerMenu.getCurrentTower();
+                if (this.towerUpgradeSupport) this.trigger('tower-hover', replacement ? null : target);
                 if (!this.allTowerRangesOn) {
                     this.towers.forEach(tower => tower.rangeGraphic.visible = false);
                 }
-                if (tower) {
+                if (target && replacement) {
+                    this.mouseOverTower = true;
+                    this.showReplacement(target, replacement);
+                }
+                else if (tower) {
                     this.mouseOverTower = true;
                     this.hideTowerCursor();
                     tower.rangeGraphic.visible = true;
@@ -52257,7 +52373,12 @@ class Level {
                     }
                     return;
                 }
-                if (tower) {
+                const replacement = this.replaceMode && this.towerMenu.getCurrentTower();
+                const target = tower || this.getUnderConstructionTowerAt(cell);
+                if (replacement && target) {
+                    this.replaceTower(target, replacement);
+                }
+                else if (tower) {
                     this.trigger('tower-upgrade', tower);
                 }
                 else {
@@ -52337,6 +52458,9 @@ class Level {
                         this.trigger('escape');
                     }
                 }
+                break;
+            case 'KeyR':
+                if (!ev.repeat && !ev.metaKey && !ev.ctrlKey) this.towerMenu.toggleReplace();
                 break;
             case 'KeyQ':
                 if (this.towerTypes.indexOf('gun') >= 0) {
@@ -52822,24 +52946,7 @@ class Level {
     addTower(name) {
         let tower = null;
         this.hideTowerAddPlaceholder();
-        let towerCost = 0;
-        switch (name) {
-            case 'block':
-                towerCost = model_1.spec.towers.block.construction.cost;
-                break;
-            case 'gun':
-                towerCost = model_1.spec.towers.gun.construction.cost;
-                break;
-            case 'canon':
-                towerCost = model_1.spec.towers.canon.construction.cost;
-                break;
-            case 'laser':
-                towerCost = model_1.spec.towers.laser.construction.cost;
-                break;
-            default:
-                log_1.Log.assert(false, 'Invalid tower type');
-                break;
-        }
+        const towerCost = model_1.spec.towers[name].construction.cost;
         if (this.economy.canAfford(towerCost)) {
             if (this.towerAddCell) {
                 if (this.isBottleneck(this.towerAddCell)) {
@@ -52866,28 +52973,29 @@ class Level {
                     let gridcell = this.towerAddCell.slice();
                     this.terra.setWallAt(gridcell);
                     this.refreshTerra();
-                    tower = this.createTower(name, gridcell);
-                    this.layers.towers.addChild(tower.container);
-                    this.economy.consume(tower.spec.construction.cost);
-                    // Record tower build
-                    if (this.score) {
-                        this.score.countTowerBuild(tower, this.getGameTime(), this.getEBL());
-                    }
-                    else {
-                        log_1.Log.assert(false);
-                    }
-                    this.updateBlineWidget();
-                    this.startTowerConstruction(tower);
+                    tower = this.buildTower(name, gridcell);
                 }
             }
         }
         else {
-            game_1.Game.audio.playOnce('out-of-ammo', game_1.Game.getVolume('OUT_OF_AMMO'));
-            this.resourceMeter.flashOutOfResources();
+            this.outOfResources();
         }
         if (tower || !this.routePreview) this.hideTowerCursor();
         this.resetTowerAdd();
         this.hideTowerAddPlaceholder();
+        return tower;
+    }
+    outOfResources() {
+        game_1.Game.audio.playOnce('out-of-ammo', game_1.Game.getVolume('OUT_OF_AMMO'));
+        this.resourceMeter.flashOutOfResources();
+    }
+    buildTower(name, gridcell) {
+        const tower = this.createTower(name, gridcell);
+        this.layers.towers.addChild(tower.container);
+        this.economy.consume(tower.spec.construction.cost);
+        this.score.countTowerBuild(tower, this.getGameTime(), this.getEBL());
+        this.updateBlineWidget();
+        this.startTowerConstruction(tower);
         return tower;
     }
     startTowerConstruction(tower) {
@@ -54265,8 +54373,29 @@ class TowerMenu extends pixi.Container {
         this.addIcon('canon', types.indexOf('canon') < 0);
         this.addIcon('laser', types.indexOf('laser') < 0);
         this.addIcon('block', types.indexOf('block') < 0);
+        if (types.length > 1) {
+            this.replaceButton = pixi.Sprite.from('replace-off');
+            this.replaceButton.y = this.getIconPosition('block')[1] + this.icons.block.height + ICON_MARGIN;
+            this.replaceButton.interactive = this.replaceButton.buttonMode = true;
+            const toggle = ev => {
+                ev.stopPropagation();
+                this.toggleReplace();
+            };
+            this.replaceButton.on('mouseup', toggle);
+            this.replaceButton.on('touchend', toggle);
+            this.addChild(this.replaceButton);
+            // Keep the extra row between the resource meter and the bottom tray.
+            scale = Math.min(scale, (game_1.Game.docHeight - 75 - yoffset) / (this.replaceButton.y + this.replaceButton.height));
+        }
         this.scale.set(scale, scale);
         this.show();
+    }
+    toggleReplace() {
+        if (!this.replaceButton || !this.level.score?.active) return;
+        this.level.replaceMode = !this.level.replaceMode;
+        this.replaceButton.texture = pixi.Texture.from(this.level.replaceMode ? 'replace-on' : 'replace-off');
+        this.level.trigger('tower-hover', null);
+        this.level.hideTowerCursor();
     }
     setCurrentTower(type) {
         if (type && ['gun', 'canon', 'laser', 'block'].indexOf(type) < 0) {
@@ -55406,6 +55535,7 @@ class ShipScheduler {
                     // To get in sync with towers that were added while the arrive
                     // animation was going on, we need to update the ship's routes
                     ship.updatePath();
+                    this.level.updateBlineWidget();
                     this.deployFinishFlags.push(false);
                     return ship.destroyTowersInPath();
                 }).then(() => {
@@ -55912,6 +56042,7 @@ class Ship extends pixi.Container {
     depart() {
         this.level.layers.ships.removeChild(this);
         this.departed = true;
+        this.level.updateBlineWidget();
         return this.animateArrivalOrDeparture(false);
     }
     uncover() {
@@ -55997,7 +56128,9 @@ class Ship extends pixi.Container {
                 game_1.Game.audio.playOnce('shipgun-fire', this.getVolume('SHIP_GUN_VOLUME'));
                 this.level.delay(FIRE_DURATION).then(() => {
                     this.stopLaserBeam();
-                    this.level.destroyTower(tower);
+                    // The player may have reclaimed or replaced the target during the shot.
+                    const target = this.level.getTowerAt(tower.cell) || this.level.getUnderConstructionTowerAt(tower.cell);
+                    if (target) this.level.destroyTower(target);
                     resolve();
                 });
             }));

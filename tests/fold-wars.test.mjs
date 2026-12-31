@@ -199,7 +199,7 @@ test("right-click reclaims once without opening upgrades or placing a replacemen
   const handlers = {};
   const Level = runInNewContext(section("var TowerAction;", "class AutoPlayer") +
     "(class {" + section("    getUnderConstructionTowerAt(cell)", "    isTowerAt(cell)") +
-    section("    refundFor(tower)", "    removeTower(tower)") +
+    section("    refundFor(tower)", "    removeTower(tower,") +
     section("    registerMouseInteraction()", "    startUpgrade(tower, key)") + "})",
     { exports: {}, model_1: { spec: { reclaimFraction: 0.8 } } });
   const listen = (name, fn) => { handlers[name] = fn; };
@@ -458,4 +458,99 @@ test("briefing history is independent of wins, merges on restore and works witho
   const standalone = history(false, { getItem() { throw new Error("storage blocked"); } });
   standalone.see(1);
   assert.equal(standalone.mask(), 2);
+});
+
+test("Replace checks the live refund, keeps the cell blocked and records one reclaim and build", () => {
+  const spec = runInNewContext(section("exports.spec = {", "/***/ }),") + "exports.spec", { exports: {} });
+  const context = {
+    exports: {}, model_1: { spec },
+    helper_1: { arrayRemoveStrict(list, tower) { assert.ok(list.includes(tower)); list.splice(list.indexOf(tower), 1); } },
+  };
+  const Economy = runInNewContext(section("class Economy {", "exports.Economy =") + "Economy", context);
+  const Level = runInNewContext(section("var TowerAction;", "class AutoPlayer") +
+    "(class {" + section("    getUnderConstructionTowerAt(cell)", "    isTowerAt(cell)") +
+    section("    removeUnderConstructionTower(tower,", "    startUpgrade(tower, key)") +
+    section("    buildTower(name, gridcell)", "    startTowerConstruction(tower)") + "})", context);
+  const gun = { uid: 0, type: "gun", cell: [2, 3], health: 5, spec: spec.towers.gun };
+  const events = [], handlers = {};
+  const level = Object.assign(new Level(), {
+    app: { stage: { on(key, handler) { handlers[key] = handler; } }, view: { addEventListener() {} }, ticker: { started: true } },
+    terra: { resolveCell: p => p, isValidCell: () => true, removeWallAt: () => assert.fail("opened route") },
+    cursor: { adjustCoord: p => p }, viewportToDocument: p => p,
+    economy: new Economy(), towerTypes: ["gun", "canon", "block"], towerMenu: { getCurrentTower: () => "canon" },
+    towers: [gun], underConstructionTowers: [], towerMap: { 0: gun }, towerImpairmentService: { expiries: new Map() },
+    layers: { towers: { addChild() {}, removeChild() {} } }, collsys: { rebuild() {} },
+    createTower: (type, cell) => ({ type, cell, uid: 1, health: spec.towers[type].maxhealth, spec: spec.towers[type] }),
+    startTowerConstruction(tower) { this.underConstructionTowers.push(tower); },
+    reconstructWalls() {}, recycleTowerId() {}, updateBlineWidget() {}, showReplacement() {},
+    getGameTime: () => 100, getEBL: () => 30, trigger(name) { events.push(name); },
+    score: { active: true, countTowerReclaim(t) { events.push("-"+t.type); }, countTowerBuild(t) { events.push("+"+t.type); } },
+    outOfResources() { events.push("short"); },
+  });
+  level.registerMouseInteraction();
+  const click = () => handlers.mouseup({ data: { originalEvent: { offsetX: 2, offsetY: 3 } } });
+  level.economy.produce(24);
+  click();
+  assert.deepEqual(events.splice(0), ["tower-upgrade"]);
+  level.replaceMode = true;
+  level.replaceTower(gun, "laser"); // locked
+  level.replaceTower(gun, "gun");
+  gun.health = 2;
+  click();
+  assert.deepEqual(events.splice(0), ["short"]);
+  assert.equal(level.towers[0], gun);
+  assert.equal(level.economy.resources, 24);
+  assert.equal(level.economy.reclaimed, 0);
+  gun.health = 5;
+  click();
+  click(); // same type under construction
+  level.replaceTower(gun, "block"); // stale reference
+  assert.deepEqual(events.splice(0), ["-gun", "+canon"]);
+  assert.equal(level.economy.resources, 0);
+  assert.equal(level.economy.reclaimed, 16);
+  assert.equal(level.towers.length, 0);
+  const cannon = level.underConstructionTowers[0];
+  assert.deepEqual(cannon.cell, gun.cell);
+  level.replaceTower(cannon, "block");
+  assert.equal(level.economy.resources, 22);
+  assert.deepEqual(events, ["-canon", "+block"]);
+  assert.equal(level.underConstructionTowers.length, 1);
+});
+
+test("each map's maximum can be reached using the shipped round-trip pathfinder", async () => {
+  const { boards } = await import("../scripts/tower-defense/boards.mjs");
+  const routes = JSON.parse(readFileSync(new URL("../scripts/tower-defense/routes.json", import.meta.url)));
+  const ctx = { exports: {}, log_1: { Log: { assert } } };
+  ctx.grid_1 = runInNewContext(section("class GridBit {", "exports.Grid = Grid;") + "({Grid,GridBit})", ctx);
+  const Terra = runInNewContext(section("const INVALID_CELLIDX_UINT16 =", "exports.RectTerra =") + "RectTerra", ctx);
+  const Scheduler = runInNewContext("(class {" + section("    getEBL() {", "    adjustBeatVolume()", "class ShipScheduler {") + "})");
+  for (const { id, grid } of boards) {
+    const def = Levels.getLevelDefById(id);
+    const terra = new Terra({ nrows: grid.length, ncols: grid[0].length, cellsize: def.cellsize });
+    const [vr, vc] = def.pavilionEntryCell;
+    let r = vr, c = vc;
+    const path = new Set([r+","+c]);
+    for (const step of routes[id]) {
+      const [dr, dc] = { L:[0,-1], R:[0,1], U:[-1,0], D:[1,0] }[step];
+      r += dr; c += dc;
+      assert.ok(grid[r]?.[c] && grid[r][c] !== "#", id);
+      path.add(r+","+c);
+    }
+    assert.equal(grid[r][c], "S", id);
+    grid.forEach((row, y) => [...row].forEach((_, x) => {
+      if (!path.has(y+","+x)) terra.setWallAt([y,x]);
+    }));
+    const scheduler = new Scheduler();
+    scheduler.level = { pavilion: { entryCell: [vr,vc] } };
+    scheduler.deployedShips = [{ spawnCell: [r,c], route: terra.createRoute([r,c],[vr,vc]), isDeparted: () => false }];
+    assert.equal(scheduler.getEBL(), def.maxEbl, id);
+    assert.equal(routes[id].length * 2, def.maxEbl, id);
+  }
+});
+
+test("the results show path progress and distinguish a perfect route", () => {
+  const report = runInNewContext(section("function routeResult(", "function openCharts(") + "routeResult");
+  assert.match(report(126, 172), /126 \/ 172 cells · 73.3%.*46 short/);
+  assert.match(report(840, 840), /100%.*Map maximum!/);
+  assert.match(report(0, 150), /0%.*150 short/);
 });
