@@ -431,14 +431,12 @@ export function city(scene, sky) {
         vec3 d = normalize(ray);
         vec3 p = normalize(d * 64. + cameraPosition - vec3(3.2,6.1,19.2));
         vec2 angle = vec2(atan(p.x,-p.z),asin(p.y));
-        if (sunny) {
-          // Widen the daylight panorama about Tokyo Tower on narrow phones
-          // and keep Fuji's summit below the top edge on wide monitors.
-          float scale = aspect < .9 ? 1.35 : 1.07;
-          angle.x = (angle.x+.62)*scale-.62;
-          angle.y *= mix(1.,scale,smoothstep(-.29,0.,angle.y));
-          if (aspect >= .9) angle.y += .012 + .143*clamp(aspect-1.6,0.,.8);
-        }
+        // Both panoramas share the same framing. Anchor the view on Tokyo
+        // Tower and leave room for Fuji on wide screens in either weather.
+        float scale = aspect < .9 ? 1.35 : 1.07;
+        angle.x = (angle.x+.62)*scale-.62;
+        angle.y *= mix(1.,scale,smoothstep(-.29,0.,angle.y));
+        if (aspect >= .9) angle.y += .012 + .143*clamp(aspect-1.6,0.,.8);
         vec2 uv = vec2(.5 + angle.x/1.82,(angle.y+.62)/.91);
         // The two bridge ends in the panorama are 52 pixels apart in
         // height. Align them in the west view without repeating the tower.

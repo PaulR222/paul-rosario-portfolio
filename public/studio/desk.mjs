@@ -3,7 +3,7 @@ import { accessories, coffeeCoaster, lampCenter } from './accessories.mjs'
 import { loadGeometry } from './geometry.mjs'
 import { flightSchedule, renderFlight } from './flights.mjs'
 import { bindPowerLead, ceilingY, deskOffsets, expandRoom, floorY, limitZoom, orbit, seatedDrop } from './layout.mjs'
-import { city, contact, fade, rainfall, readout, studioSurface, sunShadows, windowLayer } from './room.mjs'
+import { city, contact, fade, rainfall, readout, studioSurface, sunShadows, windowLayer } from './room.mjs?v=7'
 import { imageFor, stone } from './textures.mjs'
 import { announce as say, connect, inspect } from './controls.mjs'
 
