@@ -70,6 +70,10 @@ function setupMobileView(){
   },{passive:false});
   function setView(full){
     round.classList.toggle('course-only',full);
+    // Keep contours available on the course while the toolbar is collapsed.
+    const contours=document.getElementById('green-contours');
+    if(full)round.querySelector('.stage-controls').prepend(contours);
+    else document.getElementById('open-bag').before(contours);
     toggle.setAttribute('aria-expanded',String(!full));
     label.textContent=full?'Controls':'Full screen';
     toggle.setAttribute('aria-label',label.textContent);
@@ -77,8 +81,6 @@ function setupMobileView(){
   function syncLayout(){
     round.classList.toggle('mobile-layout',mobile.matches);
     toggle.hidden=!mobile.matches;
-    // Keep the same toggle available when the mobile toolbar is collapsed.
-    round.querySelector(mobile.matches?'.stage-controls':'.round-actions').prepend(document.getElementById('green-contours'));
     setView(mobile.matches);
   }
   syncLayout();
@@ -105,7 +107,7 @@ async function startRound(){
   const slow=setTimeout(()=>{
     if(!loading.hidden)document.getElementById('load-status').textContent='Still preparing the course…';
   },12000);
-  const game='./game.mjs?v=bag-5';
+  const game='./game.mjs?v=toolbar-1';
   const modules=[game,golferFile(readGolfer(options)),'./vendor/three.module.min.js','./vendor/three.core.min.js'];
   if(!ranked&&options.get('physics')!=='classic')modules.push('./vendor/rapier-0.19.3.mjs');
   for(const file of modules){

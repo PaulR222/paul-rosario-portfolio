@@ -49,11 +49,12 @@ button.primary{background:var(--lime);color:#1d392b;border-color:var(--lime)}
 .play-area{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
 .round-controls,.round-actions{display:flex;align-items:center;gap:8px}
 .round-controls{padding:8px;flex-wrap:wrap}
-.round-actions{margin-left:auto;gap:12px}
+.round-actions{margin-left:auto;gap:18px}
+.round-tools{display:flex;gap:5px}
 .round-controls button,.round-controls .round-link{min-height:36px;white-space:nowrap}
-.round-picker{container:picker / inline-size;display:grid;grid-template-columns:minmax(0,1fr) clamp(116px,42%,216px);gap:12px;flex:1;max-width:520px;min-width:0}
+.round-picker{container:picker / inline-size;display:grid;grid-template-columns:minmax(0,1fr) clamp(116px,43%,186px);gap:12px;flex:1;max-width:440px;min-width:0}
 .round-picker label{display:flex;align-items:center;gap:7px;min-width:0}
-.round-picker select{flex:1;min-height:36px}
+.round-picker select{flex:1;min-height:36px;padding-inline:9px 27px;background-position:right 7px center}
 .round-link{display:inline-flex;align-items:center;justify-content:center;color:#f4edda;background:#213d32;border:1px solid var(--line);border-radius:7px;padding:8px 12px;font-size:.82rem;font-weight:650;text-decoration:none}
 .round-link:hover{border-color:var(--lime)}
 #match-status{margin:0 0 0 auto;color:var(--muted);font-size:.78rem}
@@ -131,7 +132,7 @@ dialog button{width:100%}
 #scorecard-body .score-row>.current-hole{background:#ffdb87;box-shadow:inset 0 0 0 1px #fff0c1}
 </style>
 <link rel="stylesheet" href="/golf/v1/bag.css?v=bag-4">
-<link rel="stylesheet" href="/golf/v1/courses.css?v=bag-4">
+<link rel="stylesheet" href="/golf/v1/courses.css?v=toolbar-1">
 <link rel="stylesheet" href="/golf/v1/ranked.css?v=course-1">
 </head>
 <body>
@@ -274,27 +275,27 @@ dialog button{width:100%}
         </select>
       </label>
     </form>
-    <button type="button" id="alpine-light" hidden aria-pressed="true" aria-keyshortcuts="L" title="Switch to daylight (L)">
-      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.3 4.3l2.1 2.1m11.2 11.2 2.1 2.1m0-15.4-2.1 2.1M6.4 17.6l-2.1 2.1"/></svg>
-      <span>Golden hour</span>
-    </button>
     <p id="match-status" hidden></p>
     <div id="ranked-hud" hidden><span id="ranked-player"></span><span role="status" id="sync-status"></span></div>
     <div class="round-actions">
-      <button id="green-contours" type="button" aria-label="Green contours" aria-pressed="false" aria-keyshortcuts="V" aria-controls="course map" title="Toggle green contours (V)" disabled>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
-          <path d="M2 14C2 9 8 2 13 2c6 0 9 4 9 9 0 4-4 4-6 7-2 3-4 4-7 4-4 0-7-3-7-8Z"/>
-          <path d="M6 14c0-3 4-8 7-8 4 0 5 2 5 4 0 3-3 3-5 6-3 4-7 2-7-2Z"/>
-          <ellipse cx="12" cy="12" rx="2.5" ry="1.5" transform="rotate(-46 12 12)"/>
-        </svg>
-        <span><span>Green </span>Contours</span>
-      </button>
-      <button type="button" id="open-bag" aria-haspopup="dialog" aria-keyshortcuts="B" title="Open golf bag (B)" disabled>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 10h12l-1 12H7zM9 10 7 3H3v2h4m5 5V2h4v2h-4m3 6 3-5h3v2h-4M7 15h10"/></svg>Bag
-      </button>
+      <div class="round-tools" role="group" aria-label="Course tools">
+        <button type="button" id="alpine-light" hidden aria-pressed="true" aria-keyshortcuts="L" title="Switch to daylight (L)">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.3 4.3l2.1 2.1m11.2 11.2 2.1 2.1m0-15.4-2.1 2.1M6.4 17.6l-2.1 2.1"/></svg>
+          <span>Golden hour</span>
+        </button>
+        <button id="green-contours" type="button" aria-label="Green contours" aria-pressed="false" aria-keyshortcuts="V" aria-controls="course map" title="Toggle green contours (V)" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+            <path d="M2 14C2 9 8 2 13 2c6 0 9 4 9 9 0 4-4 4-6 7-2 3-4 4-7 4-4 0-7-3-7-8Z"/>
+            <path d="M6 14c0-3 4-8 7-8 4 0 5 2 5 4 0 3-3 3-5 6-3 4-7 2-7-2Z"/>
+            <ellipse cx="12" cy="12" rx="2.5" ry="1.5" transform="rotate(-46 12 12)"/>
+          </svg>
+          <span><span>Green </span>Contours</span>
+        </button>
+        <button type="button" id="open-bag" aria-haspopup="dialog" aria-keyshortcuts="B" title="Open golf bag (B)" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 10h12l-1 12H7zM9 10 7 3H3v2h4m5 5V2h4v2h-4m3 6 3-5h3v2h-4M7 15h10"/></svg>Bag
+        </button>
+      </div>
       <button id="view-scorecard" type="button" aria-haspopup="dialog" aria-controls="scorecard-dialog">View scorecard</button>
-      <button id="sound" type="button" aria-pressed="true">Sound on</button>
-      <button id="restart" type="button">Restart hole</button>
     </div>
   </header>
   <div class="stage">
@@ -409,6 +410,7 @@ dialog button{width:100%}
   <p class="scorecard-note" id="scorecard-summary"></p>
   <form method="dialog" class="card-actions">
     <button type="button" class="reset-score">Reset score</button>
+    <button id="restart" type="button">Restart hole</button>
     <button type="submit" autofocus>Close</button>
     <a id="card-courses" class="round-link" href="/golf" hidden>Courses</a>
     <button type="button" id="new-round" hidden>Play again</button>
@@ -433,6 +435,6 @@ dialog button{width:100%}
   <a id="continue-match" class="round-link" hidden></a>
   <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
 </dialog>
-<script type="module" src="/golf/v1/bootstrap.mjs?v=bag-5"></script>
+<script type="module" src="/golf/v1/bootstrap.mjs?v=toolbar-1"></script>
 </body>
 </html>

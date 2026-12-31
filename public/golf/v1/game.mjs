@@ -2518,15 +2518,12 @@ try{
     $('match-status').textContent='Hole '+hole.number+' of 9 · '+matchSummary(matchScores);
     $('match-status').hidden=false;
   }
-  $('restart').addEventListener('click',()=>restartHole());
+  $('restart').addEventListener('click',()=>{
+    $('scorecard-dialog').close();
+    restartHole();
+  });
   if(!matchScores)$('play-again').addEventListener('click',()=>restartHole());
   $('view-scorecard').addEventListener('click',showScorecard);
-  const updateSound=()=>{
-    $('sound').textContent=shotAudio.enabled?'Sound on':'Sound off';
-    $('sound').setAttribute('aria-pressed',String(shotAudio.enabled));
-  };
-  $('sound').addEventListener('click',()=>{shotAudio.toggle();updateSound();});
-  updateSound();
   contourButton.disabled=false;
   contourButton.addEventListener('click',toggleContours);
   document.addEventListener('keydown',event=>{
@@ -2550,5 +2547,5 @@ try{
   monitor?.failure('errors',error);
   console.error(error);
   $('graphics-error').hidden=false;
-  for(const id of ['restart','view-scorecard','sound']) $(id).disabled=true;
+  for(const id of ['restart','view-scorecard']) $(id).disabled=true;
 }

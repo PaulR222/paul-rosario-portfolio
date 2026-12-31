@@ -126,12 +126,12 @@
 
 /* Keep the course controls on a single line until the phone layout. */
 #card-courses{align-self:stretch}
-@container picker (max-width:490px){
+@container picker (max-width:432px){
   .round-picker select{padding-inline:7px 22px;background-position:right 5px center;font-size:.79rem}
   .round-picker .label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 @media(max-width:1050px){
-  .round-actions{gap:5px}
+  .round-actions{gap:10px}
   .round-actions button{padding-inline:7px}
   .round-picker{gap:8px}
 }
@@ -148,14 +148,13 @@
 }
 @media(max-width:720px){
   .round-controls{gap:6px}
-  .round-picker{max-width:none}
   .round-controls button,.round-picker select,#course-return{min-height:40px}
   #course-return,#alpine-light{padding:11px}
   .round-actions{width:100%}
-  .round-actions button{flex:auto;justify-content:center}
+  .round-tools,.round-actions button{flex:auto;justify-content:center}
 }
 @media(max-width:420px){
-  .round-actions{gap:4px}
+  .round-tools{gap:4px}
   .round-actions button{font-size:.75rem;padding-inline:5px}
 }
 @media(max-width:360px){
