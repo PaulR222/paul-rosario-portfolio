@@ -1,4 +1,5 @@
-import {ranked,playUrl,boardUrl,pauseRound} from './ranked.mjs?v=swing-1';
+import {lightingFor} from './lighting.mjs';
+import {ranked,playUrl,boardUrl,pauseRound} from './ranked.mjs?v=courses-2';
 import * as THREE from './vendor/three.module.min.js';
 import { hole, terrainTiming, aerialData, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, onTee, suggestedClub, lieAdjustment, basePuttFeet, baseCarry, teeSetup, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
 import { courses, courseScores, matchSummary, readRound, roundUrl } from './front-nine.mjs';
@@ -8,7 +9,7 @@ import {ballRadius,visibleBallRadius,cupOpening,cupDepth,terrainShape,treeShapes
 import { elevationColors } from './green-contours.mjs';
 import { loadRapier, makeGroundPhysics } from './ground-physics.mjs';
 import { golfAudio } from './sound.mjs';
-import { readGolfer,loadGolfer } from './characters.mjs?v=swing-1';
+import { readGolfer,loadGolfer } from './characters.mjs?v=courses-2';
 import { createBag } from './bag.mjs?v=bag-5';
 import { clubPlay } from './club-play.mjs';
 import { createShotTrail } from './shot-trail.mjs';
@@ -307,6 +308,10 @@ function augustaLight(){
   return sun;
 }
 const sun=landscape?landscape.setup(scene,golfer,ballSurface):augustaLight();
+if(landscape&&lightingFor(hole.course,options)==='daylight'){
+  landscape.setLight(scene,false);
+  golfer.root.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)o.receiveShadow=false;});
+}
 
 function mesh(parent,shape,finish,x,y,z) {
   const result=new THREE.Mesh(shape,finish);
@@ -812,10 +817,9 @@ function mapKey(kind,view,contours) {
   return [hole.number,kind,view.upX,view.upZ,view.depth,minimap.width,minimap.height,contours].join('/');
 }
 function drawMap(pinDistance,onGreen) {
-  // V previews the green from anywhere. Keep the Bag's aiming map on the
-  // whole hole until the ball reaches the green.
+  // Contours change the terrain overlay, never the map framing.
   const contours=contourOverlay.value;
-  const desiredView=(contours&&!planner.open)||(onGreen&&phase!=='flight')?'green':'hole';
+  const desiredView=onGreen&&phase!=='flight'?'green':'hole';
   if(desiredView==='green'&&(mapView!=='green'||phase==='ready'))orientGreenMap();
   if(mapView!==desiredView)setMapView(desiredView);
   const view=mapViews[mapView];
@@ -826,7 +830,9 @@ function drawMap(pinDistance,onGreen) {
   const paintKey=[key,Boolean(image),state.x,state.z,pinDistance,clubIndex,aiming?angle:null].join('/');
   if(paintKey===mapPaintKey)return;
   mapPaintKey=paintKey;
-  if(image)map.drawImage(image,0,0);
+  // Reuse the last terrain while the same view renders with contours toggled.
+  const reuseTerrain=!image&&plannerBase.dataset.key===mapKey(mapView,view,!contours)+'/ready';
+  if(image||reuseTerrain)map.drawImage(image||plannerBase,0,0);
   else{
     map.fillStyle='#243e36';
     map.fillRect(0,0,minimap.width,minimap.height);
@@ -841,9 +847,10 @@ function drawMap(pinDistance,onGreen) {
     }
   }
   // Reuse the real overhead raster before drawing the small HUD markers.
-  if(plannerBase.dataset.key!==key+Boolean(image)){
+  const terrainKey=key+(image?'/ready':'/preview');
+  if(!reuseTerrain&&plannerBase.dataset.key!==terrainKey){
     plannerBase.getContext('2d').drawImage(minimap,0,0);
-    plannerBase.dataset.key=key+Boolean(image);
+    plannerBase.dataset.key=terrainKey;
     planner.setMap(plannerBase,view);
   }
   const [x,z]=mapPoint(state.x,state.z);
@@ -1702,28 +1709,6 @@ function setupLandscapeControls(){
   $('reset-title').textContent='Reset '+courseName+'?';
   $('reset-note').textContent='Clear all '+courseName+' shots, scores and personal bests on this device. Your other courses will stay saved.';
   $('confirm-reset').textContent='Reset '+courseName;
-  const light=$('alpine-light');
-  light.hidden=false;
-  light.onclick=()=>{
-    const on=!landscape.golden.value;
-    landscape.setLight(scene,on);
-    golfer.root.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)o.receiveShadow=on;});
-    light.setAttribute('aria-pressed',String(on));
-    light.querySelector('span').textContent=on?'Golden hour':'Daylight';
-    light.title=on?'Switch to daylight (L)':'Switch to golden hour (L)';
-    renderer.shadowMap.needsUpdate=true;
-    mapCache.clear();
-    mapPaintKey='';
-    cameraDirty=true;
-    canvas.focus({preventScroll:true});
-    scheduleFrame();
-  };
-  document.addEventListener('keydown',event=>{
-    if(event.key.toLowerCase()!=='l'||event.repeat||event.altKey||event.ctrlKey||event.metaKey||
-       event.target.closest('input,select,textarea,[contenteditable],dialog,nav')||document.querySelector('dialog[open]'))return;
-    event.preventDefault();
-    light.click();
-  });
 }
 
 function applyQuality(settings) {

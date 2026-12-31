@@ -30,7 +30,7 @@ export const courseHoles = [...frontNine,...backNine];
 
 export const courses={
   augusta:{name:'Augusta National',holes:courseHoles,wind:[0,0]},
-  alpine:{name:'Alpine Golf',holes:alpineHoles},
+  alpine:{name:'Cloudbreak Ridge',holes:alpineHoles},
   kuroshio:{name:'Kuroshio Links',holes:kuroshioHoles},
 };
 export function terrainPrefix(course,number){
@@ -56,6 +56,14 @@ export function courseScores(options){
     bestKey:number=>number===7?'landing-spot-pampas-best':'landing-spot-best-'+number,
   };
 }
+export function localRound(course){
+  try{
+    const {key}=courseScores(new URLSearchParams({course}));
+    const card=JSON.parse(localStorage.getItem(key));
+    if(card&&courses[course].holes.some(h=>card[h.number]?.strokes))return {card};
+  }catch{/* Storage is optional. */}
+}
+
 export function startsRound(options) {
   return selectedCourse(options)!=='augusta'||courseHoles.some(hole=>hole.number===Number(options.get('hole')))||
     options.get('mode')==='match'||options.get('practice')==='putting'||

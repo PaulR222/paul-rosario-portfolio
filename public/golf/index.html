@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172d28">
 <title>The Landing Spot – 3D Golf Game | Paul Rosario</title>
-<meta name="description" content="Play Augusta National, Alpine Golf and Kuroshio Links in The Landing Spot, Paul Rosario’s browser golf game. Choose a club, aim your shot, and track your score.">
+<meta name="description" content="Play Augusta National, Cloudbreak Ridge and Kuroshio Links in The Landing Spot, Paul Rosario’s browser golf game. Choose a club, aim your shot, and track your score.">
 <meta property="og:site_name" content="Paul Rosario">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.paulrosario.com/golf">
 <meta property="og:title" content="The Landing Spot – 3D Golf Game | Paul Rosario">
-<meta property="og:description" content="Play Augusta National, Alpine Golf and Kuroshio Links in The Landing Spot, Paul Rosario’s browser golf game. Choose a club, aim your shot, and track your score.">
+<meta property="og:description" content="Play Augusta National, Cloudbreak Ridge and Kuroshio Links in The Landing Spot, Paul Rosario’s browser golf game. Choose a club, aim your shot, and track your score.">
 <meta name="twitter:card" content="summary">
 <link rel="canonical" href="https://www.paulrosario.com/golf">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -21,13 +21,6 @@
 #load-hole{font:normal clamp(24px,4vw,38px) Georgia,serif}
 #course-loading progress{width:210px;height:6px;accent-color:var(--lime);margin:5px auto}
 #load-status{font-size:13px;color:var(--muted)}
-.golf-menu{position:fixed;top:0;left:0;width:100%;height:7px;z-index:50}
-.golf-menu .site-nav{top:8px;transform:translate(-50%,-130%);opacity:0;pointer-events:none;transition:transform .18s ease,opacity .18s ease}
-.golf-menu:focus-within .site-nav,.golf-menu:hover .site-nav{transform:translate(-50%,0);opacity:1;pointer-events:auto}
-.golf-menu:hover,.golf-menu:focus-within{height:8px}
-.golf-menu:focus-within:not(:hover){pointer-events:none}
-@media(pointer:coarse){.golf-menu::before{content:"";display:block;width:52px;height:4px;border-radius:3px;background:#f4edda88;margin:2px auto}}
-@media(prefers-reduced-motion:reduce){.golf-menu .site-nav{transition:none}}
 .card-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .card-actions .reset-score{margin-right:auto}
 .reset-score{color:#ffc7ad;background:transparent}
@@ -49,8 +42,7 @@ button.primary{background:var(--lime);color:#1d392b;border-color:var(--lime)}
 .play-area{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
 .round-controls,.round-actions{display:flex;align-items:center;gap:8px}
 .round-controls{padding:8px;flex-wrap:wrap}
-.round-actions{margin-left:auto;gap:18px}
-.round-tools{display:flex;gap:5px}
+.round-actions{margin-left:auto;gap:10px}
 .round-controls button,.round-controls .round-link{min-height:36px;white-space:nowrap}
 .round-picker{container:picker / inline-size;display:grid;grid-template-columns:minmax(0,1fr) clamp(116px,43%,186px);gap:12px;flex:1;max-width:440px;min-width:0}
 .round-picker label{display:flex;align-items:center;gap:7px;min-width:0}
@@ -78,7 +70,7 @@ button.primary{background:var(--lime);color:#1d392b;border-color:var(--lime)}
 canvas#course{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas[data-aiming],canvas[data-orbiting]{cursor:grabbing}
 #shot-speed{position:absolute;z-index:6;box-shadow:0 3px 12px #10231a55}
-#shot-speed{right:10px;top:10px;background:#183129ed;border:1px solid #8caa91;border-radius:7px;padding:8px 12px;font-size:.82rem;font-weight:650;pointer-events:none}
+#shot-speed{right:10px;top:61px;background:#183129ed;border:1px solid #8caa91;border-radius:7px;padding:8px 12px;font-size:.82rem;font-weight:650;pointer-events:none}
 #shot-speed[data-fast="true"]{color:#172d28;background:var(--lime);border-color:var(--lime)}
 #aim-distance,#shot-feedback{position:absolute;z-index:5;pointer-events:none;white-space:nowrap;color:white;background:#102b23ed;border:1px solid #ffffff45;border-radius:6px;padding:5px 9px;font-size:.82rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
 #pull-guide,#swipe-guide{position:absolute;z-index:4;height:0;transform-origin:left center;pointer-events:none;filter:drop-shadow(0 1px 1px #10231a)}
@@ -132,61 +124,45 @@ dialog button{width:100%}
 #scorecard-body .score-row>.current-hole{background:#ffdb87;box-shadow:inset 0 0 0 1px #fff0c1}
 </style>
 <link rel="stylesheet" href="/golf/v1/bag.css?v=bag-4">
-<link rel="stylesheet" href="/golf/v1/courses.css?v=toolbar-1">
-<link rel="stylesheet" href="/golf/v1/ranked.css?v=course-1">
+<link rel="stylesheet" href="/golf/v1/courses.css?v=courses-2">
 </head>
 <body>
-<div class="golf-menu">
-<nav class="site-nav" data-theme="golf" aria-label="Main navigation">
-  <ul class="site-nav-links">
-    <li><a href="/">Home</a></li>
-    <li><a href="/photography">Photography</a></li>
-    <li><a href="/golf" aria-current="page">Golf</a></li>
-    <li><a href="/desk">Desk</a></li>
-  </ul>
-</nav>
-</div>
 <div id="golf-start" role="status">
   <span>Loading…</span>
   <a href="" class="round-link">Retry</a>
 </div>
-<main id="courses" hidden>
+<main id="courses" aria-label="The Landing Spot" hidden>
   <div class="course-list">
-    <div class="roster-heading">
-      <h1 id="golfer-heading">Choose your golfer</h1>
-      <div class="account-bar" hidden>
-        <button id="player-button" type="button">Sign in</button>
-        <button id="signup" type="button" class="primary">Sign up</button>
-      </div>
-    </div>
-    <div class="roster" role="radiogroup" aria-labelledby="golfer-heading">
-      <div class="golfer-card original-card">
-        <input type="radio" name="golfer" id="original" value="original" checked>
-        <label for="original">
-          <img loading="lazy" src="/golf/v1/portraits/original.webp" width="300" height="300" alt="">
-          <span>Original</span>
-        </label>
-      </div>
-      <div class="golfer-card samurai-card">
-        <input type="radio" name="golfer" id="samurai" value="samurai">
-        <label for="samurai">
-          <img loading="lazy" src="/golf/v1/portraits/samurai.webp" width="300" height="300" alt="">
-          <span>Samurai</span>
-        </label>
-      </div>
-      <div class="golfer-card powell-card">
-        <input type="radio" name="golfer" id="powell" value="powell">
-        <label for="powell">
-          <img loading="lazy" id="powell-portrait" src="/golf/v1/portraits/powell.webp" width="300" height="300" alt="">
-          <span>Dwight Powell</span>
-        </label>
+    <div class="course-toolbar">
+      <button type="button" id="golfer-picker" popovertarget="golfer-options" aria-label="Golfer, Original">
+        <img src="/golf/v1/portraits/original.webp" width="34" height="34" alt="">
+        <span>Original</span>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m3 6 5 5 5-5"/></svg>
+      </button>
+      <div id="golfer-options" popover role="group" aria-label="Golfer">
+        <button type="button" data-golfer="original" aria-pressed="true">
+          <img src="/golf/v1/portraits/original.webp" width="44" height="44" alt="">Original
+        </button>
+        <button type="button" data-golfer="samurai" aria-pressed="false">
+          <img src="/golf/v1/portraits/samurai.webp" width="44" height="44" alt="">Samurai
+        </button>
+        <button type="button" data-golfer="powell" aria-pressed="false">
+          <img id="powell-portrait" src="/golf/v1/portraits/powell.webp" width="44" height="44" alt="">Dwight Powell
+        </button>
         <div class="jerseys" role="group" aria-label="Dwight Powell’s Dallas uniform">
-          <button type="button" data-uniform="white" aria-pressed="true" aria-label="Dwight Powell in white" title="Dallas white">White</button>
-          <button type="button" data-uniform="blue" aria-pressed="false" aria-label="Dwight Powell in blue" title="Dallas blue">Blue</button>
+          <button type="button" data-uniform="white" aria-pressed="true" aria-label="Dwight Powell in white">White</button>
+          <button type="button" data-uniform="blue" aria-pressed="false" aria-label="Dwight Powell in blue">Blue</button>
         </div>
       </div>
+      <nav class="site-nav" data-theme="golf" aria-label="Main navigation">
+        <ul class="site-nav-links">
+          <li><a href="/">Home</a></li>
+          <li><a href="/photography">Photography</a></li>
+          <li><a href="/golf" aria-current="page">Golf</a></li>
+          <li><a href="/desk">Desk</a></li>
+        </ul>
+      </nav>
     </div>
-    <p id="connection" role="status" hidden></p>
     <ul aria-label="Golf courses">
       <li class="playable">
         <div class="course-body">
@@ -200,23 +176,22 @@ dialog button{width:100%}
               <span>Play</span>
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
             </a>
-            <button type="button" data-board="augusta" aria-label="Augusta National leaderboard" hidden>Leaderboard</button>
           </div>
         </div>
       </li>
       <li class="playable alpine-card">
         <div class="course-body">
           <div class="course-info">
-            <span class="course-location">Golden Hour</span>
-            <strong>Alpine Golf</strong>
+            <span class="course-location">Somewhere in the mountains</span>
+            <strong>Cloudbreak Ridge</strong>
             <span class="course-stats" id="alpine-stats"></span>
           </div>
+          <button type="button" class="course-light" role="switch" aria-label="Golden hour for Cloudbreak Ridge" data-light="alpine">Golden hour</button>
           <div class="course-actions">
             <a class="course-action" id="alpine" href="?course=alpine&amp;hole=1">
               <span>Play</span>
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
             </a>
-            <button type="button" data-board="alpine" aria-label="Alpine Golf leaderboard" hidden>Leaderboard</button>
           </div>
         </div>
       </li>
@@ -227,12 +202,12 @@ dialog button{width:100%}
             <strong>Kuroshio Links</strong>
             <span class="course-stats" id="kuroshio-stats"></span>
           </div>
+          <button type="button" class="course-light" role="switch" aria-label="Golden hour for Kuroshio Links" data-light="kuroshio">Golden hour</button>
           <div class="course-actions">
             <a class="course-action" id="kuroshio" href="?course=kuroshio&amp;hole=1">
               <span>Play</span>
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
             </a>
-            <button type="button" data-board="kuroshio" aria-label="Kuroshio Links leaderboard" hidden>Leaderboard</button>
           </div>
           <a class="course-guide" id="kuroshio-guide" href="/golf/kuroshio.html" aria-label="Kuroshio Links hole guide">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
@@ -245,20 +220,6 @@ dialog button{width:100%}
     </ul>
   </div>
 </main>
-<dialog id="clubhouse" aria-labelledby="clubhouse-title">
-  <div class="clubhouse-header">
-    <div><span class="label" id="clubhouse-label">The Landing Spot</span><h2 id="clubhouse-title">Sign in</h2></div>
-    <button id="clubhouse-close" aria-label="Close">×</button>
-  </div>
-  <div id="clubhouse-content"></div>
-  <p role="alert" id="clubhouse-error" hidden></p>
-</dialog>
-<dialog id="sync-error" aria-labelledby="sync-title">
-  <h2 id="sync-title">Round paused</h2>
-  <p id="sync-message"></p>
-  <button class="primary" id="sync-reload">Reload round</button>
-  <a class="round-link" href="/golf">Back to courses</a>
-</dialog>
 <main id="round" hidden>
 <div class="play-area">
   <header id="round-controls" class="round-controls">
@@ -276,25 +237,10 @@ dialog button{width:100%}
       </label>
     </form>
     <p id="match-status" hidden></p>
-    <div id="ranked-hud" hidden><span id="ranked-player"></span><span role="status" id="sync-status"></span></div>
     <div class="round-actions">
-      <div class="round-tools" role="group" aria-label="Course tools">
-        <button type="button" id="alpine-light" hidden aria-pressed="true" aria-keyshortcuts="L" title="Switch to daylight (L)">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.3 4.3l2.1 2.1m11.2 11.2 2.1 2.1m0-15.4-2.1 2.1M6.4 17.6l-2.1 2.1"/></svg>
-          <span>Golden hour</span>
-        </button>
-        <button id="green-contours" type="button" aria-label="Green contours" aria-pressed="false" aria-keyshortcuts="V" aria-controls="course map" title="Toggle green contours (V)" disabled>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
-            <path d="M2 14C2 9 8 2 13 2c6 0 9 4 9 9 0 4-4 4-6 7-2 3-4 4-7 4-4 0-7-3-7-8Z"/>
-            <path d="M6 14c0-3 4-8 7-8 4 0 5 2 5 4 0 3-3 3-5 6-3 4-7 2-7-2Z"/>
-            <ellipse cx="12" cy="12" rx="2.5" ry="1.5" transform="rotate(-46 12 12)"/>
-          </svg>
-          <span><span>Green </span>Contours</span>
-        </button>
-        <button type="button" id="open-bag" aria-haspopup="dialog" aria-keyshortcuts="B" title="Open golf bag (B)" disabled>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 10h12l-1 12H7zM9 10 7 3H3v2h4m5 5V2h4v2h-4m3 6 3-5h3v2h-4M7 15h10"/></svg>Bag
-        </button>
-      </div>
+      <button type="button" id="open-bag" aria-haspopup="dialog" aria-keyshortcuts="B" title="Open golf bag (B)" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 10h12l-1 12H7zM9 10 7 3H3v2h4m5 5V2h4v2h-4m3 6 3-5h3v2h-4M7 15h10"/></svg>Bag
+      </button>
       <button id="view-scorecard" type="button" aria-haspopup="dialog" aria-controls="scorecard-dialog">View scorecard</button>
     </div>
   </header>
@@ -335,6 +281,14 @@ dialog button{width:100%}
           <path class="grow" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
         </svg>
         <span></span>
+      </button>
+      <button id="green-contours" type="button" aria-label="Green contours" aria-pressed="false" aria-keyshortcuts="V" aria-controls="course map" title="Toggle green contours (V)" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+          <path d="M2 14C2 9 8 2 13 2c6 0 9 4 9 9 0 4-4 4-6 7-2 3-4 4-7 4-4 0-7-3-7-8Z"/>
+          <path d="M6 14c0-3 4-8 7-8 4 0 5 2 5 4 0 3-3 3-5 6-3 4-7 2-7-2Z"/>
+          <ellipse cx="12" cy="12" rx="2.5" ry="1.5" transform="rotate(-46 12 12)"/>
+        </svg>
+        <span><span>Green </span>Contours</span>
       </button>
     </div>
     <div id="touch-aim" role="group" aria-label="Aim. Tap to adjust or hold to turn faster." hidden>
@@ -435,6 +389,6 @@ dialog button{width:100%}
   <a id="continue-match" class="round-link" hidden></a>
   <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
 </dialog>
-<script type="module" src="/golf/v1/bootstrap.mjs?v=toolbar-1"></script>
+<script type="module" src="/golf/v1/bootstrap.mjs?v=courses-2"></script>
 </body>
 </html>

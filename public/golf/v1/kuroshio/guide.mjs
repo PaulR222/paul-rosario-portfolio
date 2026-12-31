@@ -1,5 +1,5 @@
-import {courseScores,kuroshioHoles} from '../front-nine.mjs';
-import {request,resumeHole,playUrl,preferences} from '../ranked.mjs?v=kuroshio-4';
+import {localRound,kuroshioHoles} from '../front-nine.mjs';
+import {resumeHole,playUrl,preferences} from '../ranked.mjs?v=courses-2';
 import {guides} from './tips.mjs';
 
 const $=id=>document.getElementById(id);
@@ -12,7 +12,7 @@ const filters=Array.from(document.querySelectorAll('.switch button'));
 const menuLinks=document.querySelectorAll('a[href="/golf"]');
 const gallery=$('gallery');
 const arrow=$('start').querySelector('svg');
-let shown=holes,selected,card={},roundId;
+let shown=holes,selected,card={};
 const nodes=holes.map(h=>{
   const el=$('hole-template').content.firstElementChild.cloneNode(true);
   const image=el.querySelector('img');
@@ -31,37 +31,24 @@ const nodes=holes.map(h=>{
 });
 $('photo-play').append(arrow.cloneNode(true));
 
-// Draw the entire guide without waiting for an account check. Reading this
-// page never opens a round. The game checks the active round again on entry.
 function link(element,h,start=false){
   const entry=card[h.number];
   const done=entry?.completed;
   const label=start?'Play course':done?'View hole':entry?.strokes?'Resume hole':'Play hole';
-  const query=new URLSearchParams(playUrl(course,h.number,roundId));
+  const query=new URLSearchParams(playUrl(course,h.number));
   if(!entry?.strokes)query.set('flyover','1');
   query.set('guide','1');
   element.href='/golf?'+query;
   element.querySelector('span').textContent=label;
   element.setAttribute('aria-label',start?label:label+' '+h.number);
-  // The server locks completed holes during a ranked round.
-  element.hidden=Boolean(roundId&&done&&!start);
 }
 
-function update(player){
-  $('ranked-invitation').hidden=!player||player.rankedAvailable===false||Boolean(player.username);
-  let round=player?.courses?.[course]?.round;
-  if(!player?.username){
-    try{
-      const key=courseScores(new URLSearchParams({course})).key;
-      const saved=JSON.parse(localStorage.getItem(key));
-      if(saved&&typeof saved==='object')round={card:saved};
-    }catch{/* Local storage is optional. */}
-  }
-  roundId=player?.username?round?.id??'new':undefined;
+function update(){
+  const round=localRound(course);
   card=round?.card??{};
   const started=holes.some(h=>card[h.number]?.strokes);
   const finished=holes.every(h=>card[h.number]?.completed);
-  const current=resumeHole(player?.username,course,round);
+  const current=resumeHole(null,course,round);
   const start=$('start');
   link(start,holes[current-1],true);
   if(started){
@@ -110,9 +97,7 @@ for(const dialog of document.querySelectorAll('dialog')){
 function refresh(){
   const search=preferences().toString();
   for(const a of menuLinks)a.search=search;
-  return request().then(update,()=>update());
+  update();
 }
-for(const [i,h] of holes.entries())link(nodes[i].querySelector('.openHole'),h);
-link($('start'),holes[0],true);
 refresh();
 window.addEventListener('pageshow',event=>{if(event.persisted)refresh();});

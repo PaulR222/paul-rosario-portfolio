@@ -96,3 +96,44 @@ test('Alpine keeps the same tee shot and 4 mph wind in both lighting modes',asyn
   assert.deepEqual(hole.wind,[.8,-.6]);
   setLight(scene,true);
 });
+
+test('course lighting stays with the selected round without splitting its scorecard',async t=>{
+  const {lightingFor,chooseLighting}=await import('../public/golf/v1/lighting.mjs');
+  const {playUrl}=await import('../public/golf/v1/ranked.mjs');
+  const {courseScores}=await import('../public/golf/v1/front-nine.mjs');
+  const original=globalThis.location;
+  t.after(()=>{if(original)globalThis.location=original;else delete globalThis.location;});
+  const menu=new URL('https://example.test/golf?quality=high');
+  globalThis.location=menu;
+  assert.equal(lightingFor('augusta'),'daylight');
+  assert.equal(lightingFor('alpine'),'golden');
+  assert.equal(lightingFor('kuroshio'),'golden');
+  chooseLighting('alpine','daylight');
+  assert.equal(lightingFor('kuroshio'),'golden');
+  const day=new URLSearchParams(playUrl('alpine',2,'round-id'));
+  assert.equal(day.get('light'),'daylight');
+  assert.equal(new URLSearchParams(roundUrl(day,{number:3})).get('light'),'daylight');
+  chooseLighting('alpine','golden');
+  const dusk=new URLSearchParams(playUrl('alpine',2,'round-id'));
+  assert.equal(dusk.get('light'),'golden');
+  assert.equal(courseScores(day).key,courseScores(dusk).key);
+  assert.deepEqual(readRound(day),readRound(dusk));
+  globalThis.location=new URL('?'+day,menu);
+  const next=new URLSearchParams(playUrl('alpine',3,'round-id'));
+  assert.equal(next.get('light'),'daylight');
+  assert.equal(next.get('round'),'round-id');
+  globalThis.location=new URL('/golf/kuroshio.html?light=daylight',menu);
+  assert.equal(new URLSearchParams(playUrl('kuroshio',4)).get('light'),'daylight');
+});
+
+test('only Cloudbreak Ridge and Kuroshio offer lighting, and the menu is local play only',async()=>{
+  const {lightingFor}=await import('../public/golf/v1/lighting.mjs');
+  const {courses}=await import('../public/golf/v1/front-nine.mjs');
+  assert.equal(courses.alpine.name,'Cloudbreak Ridge');
+  assert.equal(lightingFor('augusta',new URLSearchParams('light=golden')),'daylight');
+  const page=await readFile('public/golf/index.html','utf8');
+  assert.deepEqual([...page.matchAll(/data-light="([^"]+)"/g)].map(m=>m[1]),['alpine','kuroshio']);
+  assert.doesNotMatch(page,/choose your golfer|data-board|leaderboard|sign in|sign up/i);
+  assert.match(page,/<main id="courses"[^>]*>(?:(?!<\/main>)[\s\S])*<nav class="site-nav"/);
+  assert.match(page,/<div class="stage-controls">[\s\S]*?id="green-contours"/);
+});

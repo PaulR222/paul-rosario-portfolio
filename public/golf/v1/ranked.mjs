@@ -1,4 +1,5 @@
-import {readGolfer} from './characters.mjs?v=swing-1';
+import {lightingFor} from './lighting.mjs';
+import {readGolfer} from './characters.mjs?v=courses-2';
 import {courses,selectedCourse} from './front-nine.mjs';
 
 export async function request(body,query=''){
@@ -31,8 +32,13 @@ export function forgetPlayer(username){
 
 export function playUrl(course,hole,roundId){
   const query=preferences();
-  if(course==='kuroshio'&&new URLSearchParams(location.search).get('guide')==='1')query.set('guide','1');
-  if(course!=='augusta')query.set('course',course);
+  const options=new URLSearchParams(location.search);
+  if(course!=='augusta'){
+    const fromGuide=course==='kuroshio'&&location.pathname.endsWith('/kuroshio.html');
+    query.set('course',course);
+    query.set('light',lightingFor(course,fromGuide||selectedCourse(options)===course?options:null));
+    if(course==='kuroshio'&&options.get('guide')==='1')query.set('guide','1');
+  }
   query.set('hole',hole);
   if(roundId)query.set('round',roundId);
   return '?'+query;

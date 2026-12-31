@@ -1,7 +1,8 @@
-import {readGolfer,golferFile,setupGolferPicker} from './characters.mjs?v=swing-1';
-import {courses,selectedCourse,readRound,startsRound} from './front-nine.mjs';
+import {lightingFor,chooseLighting} from './lighting.mjs';
+import {readGolfer,golferFile,setupGolferPicker} from './characters.mjs?v=courses-2';
+import {courses,selectedCourse,readRound,startsRound,localRound} from './front-nine.mjs';
 
-import {loadRound,ranked,pauseRound,playUrl,preferences} from './ranked.mjs?v=swing-1';
+import {resumeHole,playUrl,preferences} from './ranked.mjs?v=courses-2';
 
 document.getElementById('golf-start').hidden=true;
 const options=new URLSearchParams(location.search);
@@ -12,50 +13,54 @@ if(startsRound(options)){
   const query=settings.size?'?'+settings:'';
   const back=document.getElementById('course-return');
   back.href=location.pathname+query;
-  document.querySelector('#sync-error a').href=back.href;
   if(courseId==='kuroshio'&&options.get('guide')==='1'){
-    back.href='/golf/kuroshio.html'+query+'#guide';
+    settings.set('light',lightingFor(courseId,options));
+    back.href='/golf/kuroshio.html?'+settings+'#guide';
     back.setAttribute('aria-label','Back to hole guide');
     back.title='Back to hole guide';
     back.querySelector('span').textContent='Guide';
     document.getElementById('card-courses').textContent='Guide';
   }
-  // A signed-in player may resume a different hole after the account check.
-  // Show only the selected course until the final hole number is known.
   document.getElementById('load-hole').textContent=course.name;
   setupMobileView();
   document.getElementById('round').hidden=false;
-  try{
-    if(await loadRound(options)!==false)await startRound();
-  }catch(error){pauseRound(error.message);}
+  await startRound();
 }else{
   const guide=document.getElementById('kuroshio-guide');
-  function refreshGuide(){
+  function refreshLinks(){
     const address=new URL(guide.href);
     address.search=preferences().toString();
+    address.searchParams.set('light',lightingFor('kuroshio'));
     guide.href=address;
+    for(const [id,{name,holes}] of Object.entries(courses)){
+      const link=document.getElementById(id);
+      const round=localRound(id);
+      const continuing=round&&holes.some(h=>!round.card[h.number]?.completed);
+      const label=continuing?'Continue':'Play';
+      link.querySelector('span').textContent=label;
+      link.setAttribute('aria-label',label+' '+name);
+      link.href=playUrl(id,continuing?resumeHole(null,id,round):1);
+    }
   }
-  refreshGuide();
   for(const [id,{holes}] of Object.entries(courses)){
     const par=holes.reduce((sum,h)=>sum+h.par,0);
-    const yards=holes.reduce((sum,h)=>sum+h.yards,0);
     document.getElementById(id+'-stats').textContent=
-      holes.length+(holes.length===1?' hole':' holes')+'  ·  Par '+par+'  ·  '+yards.toLocaleString('en-US')+' yd';
-    document.getElementById(id).href=playUrl(id,1);
+      holes.length+(holes.length===1?' hole':' holes')+'  ·  Par '+par;
   }
-  // Make the saved selection and all course links usable on first paint,
-  // even if account and leaderboard code is still on its way.
-  setupGolferPicker(options,()=>{
-    refreshGuide();
-    for(const course of Object.keys(courses)){
-      const link=document.getElementById(course);
-      const current=new URL(link.href).searchParams;
-      link.href=playUrl(course,current.get('hole'),current.get('round'));
-    }
-  });
+  for(const button of document.querySelectorAll('.course-light')){
+    const course=button.dataset.light;
+    button.setAttribute('aria-checked',String(lightingFor(course)==='golden'));
+    button.onclick=()=>{
+      const golden=button.getAttribute('aria-checked')!=='true';
+      chooseLighting(course,golden?'golden':'daylight');
+      button.setAttribute('aria-checked',String(golden));
+      refreshLinks();
+    };
+  }
+  setupGolferPicker(options,refreshLinks);
+  refreshLinks();
   document.getElementById('courses').hidden=false;
-  const {lobby}=await import('./lobby.mjs?v=swing-1');
-  await lobby(options);
+  window.addEventListener('pageshow',event=>{if(event.persisted)refreshLinks();});
 }
 
 function setupMobileView(){
@@ -70,10 +75,6 @@ function setupMobileView(){
   },{passive:false});
   function setView(full){
     round.classList.toggle('course-only',full);
-    // Keep contours available on the course while the toolbar is collapsed.
-    const contours=document.getElementById('green-contours');
-    if(full)round.querySelector('.stage-controls').prepend(contours);
-    else document.getElementById('open-bag').before(contours);
     toggle.setAttribute('aria-expanded',String(!full));
     label.textContent=full?'Controls':'Full screen';
     toggle.setAttribute('aria-label',label.textContent);
@@ -107,9 +108,9 @@ async function startRound(){
   const slow=setTimeout(()=>{
     if(!loading.hidden)document.getElementById('load-status').textContent='Still preparing the course…';
   },12000);
-  const game='./game.mjs?v=toolbar-1';
+  const game='./game.mjs?v=courses-2';
   const modules=[game,golferFile(readGolfer(options)),'./vendor/three.module.min.js','./vendor/three.core.min.js'];
-  if(!ranked&&options.get('physics')!=='classic')modules.push('./vendor/rapier-0.19.3.mjs');
+  if(options.get('physics')!=='classic')modules.push('./vendor/rapier-0.19.3.mjs');
   for(const file of modules){
     const link=document.createElement('link');
     link.rel='modulepreload';

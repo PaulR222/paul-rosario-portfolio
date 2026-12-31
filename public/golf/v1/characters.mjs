@@ -21,30 +21,36 @@ export async function loadGolfer(id,metresPerUnit){
 }
 
 export function setupGolferPicker(options,refresh){
-  const radios=document.querySelectorAll('.roster input[name="golfer"]');
-  const outfits=document.querySelectorAll('.jerseys [data-uniform]');
-  const portrait=document.getElementById('powell-portrait');
+  const picker=document.getElementById('golfer-picker');
+  const menu=document.getElementById('golfer-options');
+  const players=menu.querySelectorAll('[data-golfer]');
+  const outfits=menu.querySelectorAll('[data-uniform]');
   const initial=readGolfer(options);
   let uniform=initial==='powell-blue'?'blue':'white';
   function select(id,save){
     const player=id==='powell-blue'?'powell':id;
-    for(const radio of radios)radio.checked=radio.value===player;
-    for(const button of outfits)button.setAttribute('aria-pressed',String(button.dataset.uniform===uniform));
     const outfit=uniform==='blue'?'powell-blue':'powell';
-    const src='/golf/v1/portraits/'+outfit+'.webp';
-    if(portrait.getAttribute('src')!==src)portrait.src=src;
-    if(!save)return;
     const value=player==='powell'?outfit:player;
+    const name=menu.querySelector('[data-golfer="'+player+'"]').textContent.trim();
+    picker.querySelector('span').textContent=name;
+    picker.querySelector('img').src='/golf/v1/portraits/'+value+'.webp';
+    picker.setAttribute('aria-label','Golfer, '+name+(player==='powell'?', '+uniform+' uniform':''));
+    document.getElementById('powell-portrait').src='/golf/v1/portraits/'+outfit+'.webp';
+    for(const button of players)button.setAttribute('aria-pressed',String(button.dataset.golfer===player));
+    for(const button of outfits)button.setAttribute('aria-pressed',String(button.dataset.uniform===uniform));
+    if(!save)return;
+    menu.hidePopover();
+    picker.focus({preventScroll:true});
     try{localStorage.setItem(storageKey,value);}catch{/* Links preserve the selection too. */}
     const url=new URL(location.href);
     url.searchParams.set('golfer',value);
     history.replaceState(history.state,'',url);
     refresh();
   }
-  for(const radio of radios)radio.addEventListener('change',()=>select(radio.value,true));
-  for(const button of outfits)button.addEventListener('click',()=>{
+  for(const button of players)button.onclick=()=>select(button.dataset.golfer,true);
+  for(const button of outfits)button.onclick=()=>{
     uniform=button.dataset.uniform;
     select('powell',true);
-  });
+  };
   select(initial,false);
 }
