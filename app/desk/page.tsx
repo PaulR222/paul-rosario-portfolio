@@ -7,8 +7,9 @@ import styles from "./desk.module.css";
 
 export const metadata = pageMetadata(
   "/desk",
-  "Interactive 3D Desk | Paul Rosario",
-  "Explore Paul Rosario’s walnut standing desk. Inspect the curved ultrawide monitor, switch the salt lamp on and off, and switch between a rainy night and a sunny day in Tokyo.",
+  "Desk",
+  "Explore Paul Rosario’s desk setup in 3D. Change the lighting and take a closer look at the objects in his workspace.",
+  "Desk | Paul Rosario",
 );
 
 const portrait = "/studio/portrait-sm.webp?v=7 560w, /studio/portrait.webp?v=7 928w";

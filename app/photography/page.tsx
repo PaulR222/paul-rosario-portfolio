@@ -7,8 +7,9 @@ import type { Photo, PhotoFrame } from "../../src/types/photo";
 
 export const metadata = pageMetadata(
   "/photography",
+  "Photography",
+  "Browse Paul Rosario’s photography gallery, featuring street scenes, architecture, and everyday moments.",
   "Photography | Paul Rosario",
-  "Browse Paul Rosario’s photographs of Chicago’s river bridges, downtown architecture, city streets, cats, and everyday moments.",
 );
 
 function imageAlt(photo: Photo) {

@@ -5,8 +5,9 @@ import "./portfolio.css";
 
 export const metadata = pageMetadata(
   "/",
-  "Paul Rosario | Photography & Interactive Projects",
-  "Explore Paul Rosario’s personal site. Browse his photography, play a round of The Landing Spot, or look around his interactive 3D desk.",
+  "Home",
+  "Visit Paul Rosario’s personal website to browse his photography, play a round of golf, and explore his desk in 3D.",
+  "Home | Paul Rosario",
 );
 
 const website = {

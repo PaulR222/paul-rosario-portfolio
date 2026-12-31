@@ -26,7 +26,7 @@ function action(text,run,style='primary'){
   };
   return button;
 }
-function show(title,label='The Landing Spot'){
+function show(title,label='Golf'){
   $('clubhouse-label').textContent=label;
   view++;
   $('clubhouse-title').textContent=title;
