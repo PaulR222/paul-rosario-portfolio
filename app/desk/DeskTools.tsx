@@ -3,11 +3,12 @@ import styles from "./desk.module.css";
 const objects = {
   display: "Ultrawide monitor", keyboard: "Keyboard", mouse: "Mouse",
   coffee: "Coffee mug",
-  notebook: "Notebook", pen: "Pen", chair: "Chair",
+  notebook: "Notebook", pen: "Pen", tacoma: "Toyota Tacoma", chair: "Chair",
 };
 
 const icons = {
   cube: "M12 2 21 7v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10",
+  sun: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M5 19l1.5-1.5 M17.5 6.5L19 5",
   rain: "M5 15a4 4 0 0 1 1-7.9A6 6 0 0 1 17.5 8a3.5 3.5 0 0 1 1 6.9 M9 14l-1 3 M14 14l-1 3 M17 18l-1 3 M11 19l-.7 2",
   height: "M3 11h12 M5 11v9 M13 11v9 M19 4v16 M16 7l3-3 3 3 M16 17l3 3 3-3",
   lamp: "M9 17h6 M10 21h4 M9 14.5C9 12 6 11 6 8a6 6 0 0 1 12 0c0 3-3 4-3 6.5",
@@ -36,7 +37,9 @@ export function DeskTools() {
           <button type="button" id="browse" aria-expanded="false" aria-controls="picker" className={styles.browse} suppressHydrationWarning>
             <Icon name="cube" /> Objects <Icon name="up" />
           </button>
-          <button type="button" data-action="weather" aria-label="Change weather"><Icon name="rain" /></button>
+          <button type="button" data-action="weather" aria-label="Switch to sunny day" suppressHydrationWarning>
+            <Icon name="sun" /><Icon name="rain" />
+          </button>
           <button type="button" data-action="height" aria-label="Lower desk"><Icon name="height" /></button>
           <button type="button" data-action="reset" aria-label="Reset camera"><Icon name="reset" /></button>
         </div>

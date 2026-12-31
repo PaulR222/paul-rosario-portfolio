@@ -65,7 +65,7 @@ function act(type, ...args) {
     pending.zoom = (pending.zoom || 1) * args[0]
     delete pending.tap
   } else if (type === 'weather' || type === 'height') {
-    pending[type] = ((pending[type] || 0) + 1) % (type === 'height' ? 2 : 4)
+    pending[type] = ((pending[type] || 0) + 1) % 2
   } else {
     pending.tap = [type, args]
   }

@@ -155,6 +155,9 @@
   gap: 7px;
 }
 
+.tools [data-action="weather"]:not([data-sunny]) svg:last-child,
+.tools [data-action="weather"][data-sunny] svg:first-child { display: none; }
+
 .tools button:focus-visible, .scene:focus-visible {
   outline: 2px solid #fff;
   outline-offset: -3px;

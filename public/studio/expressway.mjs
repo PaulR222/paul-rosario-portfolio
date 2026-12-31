@@ -96,6 +96,7 @@ export function roadSurvey() {
 // Render the road unrolled into a narrow strip. The panorama shader wraps
 // it back onto the bridge. No second camera pass over the room is needed.
 const pavement = `
+  uniform bool sunny;
   varying vec2 road;
   varying float shear;
   void main() {
@@ -106,7 +107,7 @@ const pavement = `
     float light = exp(-.115*bulb*bulb - .045*across*across);
     float grit = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))))-.5;
     float track = abs(mod(l,3.86)-1.93);
-    vec3 col = vec3(.058,.078,.11) + vec3(.33,.165,.063)*light;
+    vec3 col = sunny ? vec3(.33,.35,.39) : vec3(.058,.078,.11) + vec3(.33,.165,.063)*light;
     col += grit*(.048+.06*light) - .023*exp(-8.*(track-.75)*(track-.75));
     float edge = min(abs(abs(l)-.59),abs(abs(l)-7.48));
     float dash = smoothstep(4.1,4.5,mod(s,8.)) * (1.-smoothstep(.05,.19,abs(abs(l)-4.)));
@@ -119,6 +120,7 @@ const pavement = `
       col += vec3(.12) * (1.-smoothstep(.05,.23,abs(l+9.35)));
       col *= .32+.68*smoothstep(-9.75,-9.5,l);
     }
+    if (sunny && abs(l)>7.5) col = vec3(.69,.71,.72)+grit*.05;
     gl_FragColor = vec4(col,1.);
   }`
 
@@ -139,6 +141,7 @@ const divider = `
 // Ground-plane shadows and the two pools of light travel and steer with
 // the body. Colour values are in the same display space as the panorama.
 const reflections = `
+  uniform bool sunny;
   varying vec3 local;
   void main() {
     float x = local.x, y = abs(local.y);
@@ -149,7 +152,7 @@ const reflections = `
     float shadow = (1.-smoothstep(1.65,2.7,abs(x))) * (1.-smoothstep(.62,1.3,y));
     float streaks = .77 + .32 * abs(sin(gl_FragCoord.y*1.4+sin(gl_FragCoord.x*.44)));
     vec3 spill = (vec3(.61,.64,.67)*beam + vec3(.63,.035,.014)*tail)*streaks;
-    gl_FragColor = vec4(spill,shadow*.81);
+    gl_FragColor = sunny ? vec4(0.,0.,0.,shadow*.52) : vec4(spill,shadow*.81);
   }`
 
 // Each lens has a bright core and a wider, soft bloom. Project the core
@@ -195,7 +198,7 @@ function lampsForCars(cars) {
   return pointsOfLight
 }
 
-function roadSurface(scene, skew) {
+function roadSurface(scene, skew, sunny) {
   const segments = extent/3
   const geometry = new T.PlaneGeometry(2,2,segments,1)
   const shear = new Float32Array(geometry.attributes.position.count)
@@ -203,6 +206,7 @@ function roadSurface(scene, skew) {
   geometry.setAttribute('incline',new T.BufferAttribute(shear,1))
   for (const fragmentShader of [pavement,divider]) {
     const material = new T.ShaderMaterial({
+      uniforms:{sunny},
       depthWrite: fragmentShader === divider,
       vertexShader: `
         attribute float incline;
@@ -244,7 +248,8 @@ export function expressway(renderer) {
   // Reuse the same simulation on the continuation, including any car
   // straddling the end of its lap. The two sections share one render pass.
   const all = cars.concat(cars)
-  roadSurface(scene,skew)
+  const sunny = {value:false}
+  roadSurface(scene,skew,sunny)
   const bodies = new T.ShaderMaterial({
     side: T.DoubleSide, vertexShader:vehicleVertex,
     fragmentShader:'varying vec3 color; void main(){gl_FragColor=vec4(color,1.);}',
@@ -260,7 +265,7 @@ export function expressway(renderer) {
   }
   const lights = new T.InstancedMesh(new T.PlaneGeometry(14,3.6).translate(1,0,.03),
     new T.ShaderMaterial({
-      vertexShader:vehicleVertex, fragmentShader:reflections, depthWrite:false,
+      uniforms:{sunny}, vertexShader:vehicleVertex, fragmentShader:reflections, depthWrite:false,
       blending:T.CustomBlending, blendSrc:T.OneFactor, blendDst:T.OneMinusSrcAlphaFactor,
     }),all.length)
   lights.frustumCulled = false
@@ -271,7 +276,9 @@ export function expressway(renderer) {
 
   const matrix = new T.Matrix4(), tint = new T.Color()
   const hidden = new T.Matrix4().makeTranslation(-30,0,0)
-  function draw(time) {
+  function draw(time,day = false) {
+    sunny.value = day
+    lenses.visible = !day
     advance(time)
     for (const name of models) batches[name].count = 0
     for (let index=0; index<all.length; index++) {
@@ -296,7 +303,7 @@ export function expressway(renderer) {
       )
       const mesh = batches[model]
       const lamp = Math.cos((distance-offset)*Math.PI*2/spacing)
-      const light = (.79 + .23*Math.pow((lamp+1)*.5,6))/255
+      const light = (day ? 1.34 : .79 + .23*Math.pow((lamp+1)*.5,6))/255
       tint.setRGB(paint[0]*light,paint[1]*light,paint[2]*light)
       mesh.setMatrixAt(mesh.count,matrix)
       mesh.setColorAt(mesh.count++,tint)

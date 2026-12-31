@@ -1,8 +1,9 @@
 import * as T from '/golf/v1/vendor/three.module.min.js'
 import { accessories, coffeeCoaster, lampCenter } from './accessories.mjs'
 import { loadGeometry } from './geometry.mjs'
+import { flightSchedule, renderFlight } from './flights.mjs'
 import { bindPowerLead, ceilingY, deskOffsets, expandRoom, floorY, limitZoom, orbit, seatedDrop } from './layout.mjs'
-import { city, contact, fade, rainfall, readout, studioSurface, windowLayer } from './room.mjs'
+import { city, contact, fade, rainfall, readout, studioSurface, sunShadows, windowLayer } from './room.mjs'
 import { imageFor, stone } from './textures.mjs'
 import { announce as say, connect, inspect } from './controls.mjs'
 
@@ -52,10 +53,13 @@ async function start() {
   study.add(pivot)
   const surface = studioSurface(wood.map, home.map, floor)
   const outside = city(room, skyline.map)
+  const flight = flightSchedule()
+  let drawFlight
   const rain = rainfall(room)
   const props = new Map(), hits = []
   const pointer = new T.Vector2(), ray = new T.Raycaster(), project = new T.Vector3()
-  let lit = true, mode = 0, localTime = false
+  const weatherButton = tools.querySelector('[data-action="weather"]')
+  let lit = true, sunny = false, dayMap, loadingDay, shadows
   let selected = null, zoomLevel = 1, inspectZoom = 1, yaw = 0, pitch = 0
   let drop = 0, targetDrop = 0, priorDrop = 0, liftStart = 0
   let pending = false, dirty = true, lastTime = 0
@@ -80,7 +84,7 @@ async function start() {
   import('./expressway.mjs').then(async ({expressway})=>{
     const layer = expressway(renderer)
     await renderer.compileAsync(layer.scene,layer.camera)
-    layer.draw(0)
+    layer.draw(0,sunny)
     outside.profile.value = layer.profile
     outside.road.value = layer.road
     outside.driving.value = true
@@ -155,6 +159,8 @@ async function start() {
   contact(desktop,coffee.center.x+cup.x,.009,coffee.center.z+cup.z,2.6,2.6)
   place('notebook','LEUCHTTURM1917 · Black A5',1.08,-.17,4,5)
   place('pen','Pilot G-2 07',1.25,1.18)
+  place('tacoma','Toyota Tacoma · TRD Sport',.31,-.16)
+  contact(desktop,-6.77,.009,-2.1,2.7,1.35,-.44)
   const chair = place('chair','Herman Miller Aeron',.17,2.88)
   function height() {
     priorDrop = drop
@@ -175,28 +181,39 @@ async function start() {
     chair.model.position.x = -drop*.28
     surface.uniforms.height.value = drop
   }
-  function weather(next) {
-    mode = next
-    surface.uniforms.weather.value = outside.weather.value = mode
-    say(localTime ? 'Lighting follows your clock' : ['Rain in Tokyo','Moonlight','Dusk'][mode])
+  // Fetch the clear skyline only when requested. Toggling back during
+  // the download cancels the switch without disrupting the rainy scene.
+  async function nextWeather() {
+    if (loadingDay) {
+      loadingDay = null
+      say('Cold, rainy night')
+      return
+    }
+    if (!sunny && !dayMap) {
+      const asset = texture('minato-fuji')
+      loadingDay = asset
+      say('Loading sunshine…',0)
+      try {
+        const map = await asset.ready
+        if (loadingDay !== asset) return
+        map.wrapS = T.MirroredRepeatWrapping
+        dayMap = map
+      } catch {
+        if (loadingDay === asset) say('Daytime view unavailable. Try again.')
+        return
+      } finally {
+        if (loadingDay === asset) loadingDay = null
+      }
+    }
+    sunny = !sunny
+    outside.sky.value = sunny ? dayMap : skyline.map
+    surface.uniforms.sunny.value = outside.sunny.value = sunny
+    weatherButton.toggleAttribute('data-sunny',sunny)
+    weatherButton.ariaLabel = sunny ? 'Switch to cold rain' : 'Switch to sunny day'
+    say(sunny ? 'Sunny day' : 'Cold, rainy night')
+    refreshBackdrop = !!selected
     invalidate()
   }
-  function timeMode() {
-    const hour = new Date().getHours()
-    return hour<6 || hour>=19 ? 1 : 2
-  }
-  function nextWeather() {
-    if (localTime) {
-      localTime = false
-      weather(0)
-    } else if (mode===2) {
-      localTime = true
-      weather(timeMode())
-    } else {
-      weather(mode+1)
-    }
-  }
-  setInterval(()=>{ if (localTime && timeMode()!==mode) weather(timeMode()) },60000)
 
   const backdrop = new T.Scene(), screenCamera = new T.OrthographicCamera(-1,1,1,-1,0,2)
   const glass = new T.ShaderMaterial({
@@ -224,6 +241,7 @@ async function start() {
     const aspect = innerWidth / innerHeight
     renderer.setDrawingBufferSize(innerWidth,innerHeight,pixelRatio())
     eye.aspect = lens.aspect = aspect
+    outside.aspect.value = aspect
     zoomLevel = limitZoom(zoomLevel,portrait())
     const focal = portrait() ? 31.5 : 29.2
     const ratio = portrait() ? .5 : 1
@@ -325,7 +343,7 @@ async function start() {
   }
   function captureRoom() {
     // The first action can be an inspection, before any room frame was drawn.
-    rain(0,mode===0)
+    rain(0,!sunny)
     selected.model.visible = false
     const w = Math.round(320*Math.min(1,eye.aspect))
     const h = Math.max(64,Math.round(w/eye.aspect))
@@ -454,9 +472,18 @@ async function start() {
     lastTime = now
     if (moving) lift(now)
     const changed = dirty || moving
+    if (sunny && changed) {
+      shadows ??= sunShadows(room,surface)
+      shadows.draw(renderer,drop)
+    }
     if (!selected || refreshBackdrop) {
       if (!selected && !reduced.matches) outside.time.value += dt
-      traffic?.draw(outside.time.value)
+      const route = flight(selected ? 0 : dt,sunny && !reduced.matches)
+      if (route) {
+        drawFlight ??= renderFlight(renderer,outside)
+        drawFlight(route)
+      } else outside.flight.value.w = 0
+      traffic?.draw(outside.time.value,sunny)
     }
     if (selected && refreshBackdrop) {
       positionCamera()
@@ -474,7 +501,7 @@ async function start() {
       surface.uniforms.study.value = false
       renderer.autoClear = true
     } else {
-      rain(reduced.matches ? 0 : dt, mode===0)
+      rain(reduced.matches ? 0 : dt, !sunny)
       if (!changed && retainsDepth) redrawWindow()
       else renderer.render(room,eye)
       if (drop!==targetDrop || !reduced.matches) {
@@ -492,6 +519,7 @@ async function start() {
     releaseBackdrop()
   })
   canvas.addEventListener('webglcontextrestored',()=>{
+    shadows?.invalidate()
     refreshBackdrop = !!selected
     invalidate()
   })

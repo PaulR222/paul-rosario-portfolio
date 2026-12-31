@@ -5,6 +5,7 @@ import { gunzipSync } from "node:zlib";
 import { Vector3 } from "../public/golf/v1/vendor/three.core.min.js";
 import { accessories, coffeeCoaster } from "../public/studio/accessories.mjs";
 import { roadSurvey } from "../public/studio/expressway.mjs";
+import { flightSchedule } from "../public/studio/flights.mjs";
 import { bindPowerLead, ceilingY, deskOffsets, expandRoom, floorY, limitZoom, orbit, seatedDrop } from "../public/studio/layout.mjs";
 import { decode, readMeshes } from "../public/studio/mesh.mjs";
 import { circuit, traffic } from "../public/studio/traffic.mjs";
@@ -28,6 +29,40 @@ function compareMeshes(name) {
 
 test("the smaller room preserves every Blender vertex, material and triangle in order", () => {
   compareMeshes("studio");
+});
+
+test("flights cross in either direction, wait between passes and reset at night", () => {
+  for (const value of [.2, .8]) {
+    const advance = flightSchedule(() => value);
+    assert.equal(advance(120, false), null);
+    assert.equal(advance(13, true), null);
+    const first = advance(18, true);
+    const direction = value < .5 ? -1 : 1;
+    assert.equal(first.direction, direction);
+    const start = first.bearing;
+    assert.ok(direction * (advance(1, true).bearing - start) > 0);
+    assert.equal(advance(0, false), null);
+    assert.equal(advance(13, true), null);
+    assert.ok(advance(18, true));
+    assert.equal(advance(24, true), null);
+    assert.equal(advance(69, true), null);
+    assert.ok(advance(1 + 70 * value, true));
+  }
+});
+
+test("both Tacoma meshes sit on the left behind the notebook", () => {
+  const meshes = file => decode(gunzipSync(readFileSync(new URL(`../public/studio/${file}.pack`, import.meta.url))));
+  const studio = meshes("studio");
+  const notebook = studio.find(mesh => mesh.id === "notebook");
+  const room = studio.find(mesh => mesh.id === "tacoma");
+  const [detail] = meshes("details/tacoma");
+  assert.ok(detail.index.length > room.index.length);
+  for (const truck of [room, detail]) {
+    assert.equal(truck.id, "tacoma");
+    assert.ok(truck.low[0] > -8.35 && truck.high[0] < -5);
+    assert.ok(Math.abs(truck.low[1]) < .001);
+    assert.ok(truck.low[2] > -3.95 && truck.high[2] < notebook.low[2] + deskOffsets.notebook[2]);
+  }
 });
 
 test("the spare assets and all inspection meshes are lossless", () => {

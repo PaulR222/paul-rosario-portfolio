@@ -108,6 +108,9 @@ test("server-renders the full-screen studio and accessible object controls", asy
   assert.doesNotMatch(html, /data-action="collection"|Next collection|changes the collection/i);
   assert.match(html, />Beginner</);
   assert.match(html, /Salt lamp/);
+  assert.match(html, /data-action="weather" aria-label="Switch to sunny day"/);
+  assert.match(html, /switches between a cold, rainy night and a sunny day/);
+  assert.ok(existsSync(new URL("../public/studio/minato-fuji.webp", import.meta.url)));
   for (const action of ["weather", "height", "reset", "back", "previous", "next"]) {
     assert.match(html, new RegExp(`<button[^>]+data-action="${action}"[^>]*aria-label=`));
   }
@@ -135,7 +138,7 @@ test("the studio ships the room, all object buttons and on-demand inspection mes
   const items = [...html.matchAll(/<button[^>]*data-item="([^"]+)"/g)].map(match => match[1]);
   const structure = new Set(["room", "desk", "middle", "feet", "controller"]);
   const models = studio.filter(id => !structure.has(id));
-  assert.deepEqual(items, ["lamp", "display", "keyboard", "mouse", "coffee", "notebook", "pen", "chair"]);
+  assert.deepEqual(items, ["lamp", "display", "keyboard", "mouse", "coffee", "notebook", "pen", "tacoma", "chair"]);
   assert.deepEqual(items.sort(), [...models, ...Object.keys(accessories())].sort());
   for (const id of models) assert.deepEqual(readSet(`details/${id}`), [id]);
 });

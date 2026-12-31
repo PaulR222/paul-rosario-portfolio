@@ -8,19 +8,19 @@ import styles from "./desk.module.css";
 export const metadata = pageMetadata(
   "/desk",
   "Interactive 3D Desk | Paul Rosario",
-  "Explore Paul Rosario’s walnut standing desk. Inspect the curved ultrawide monitor, switch the salt lamp on and off, and change the weather over Tokyo.",
+  "Explore Paul Rosario’s walnut standing desk. Inspect the curved ultrawide monitor, switch the salt lamp on and off, and switch between a rainy night and a sunny day in Tokyo.",
 );
 
-const portrait = "/studio/portrait-sm.webp?v=5 560w, /studio/portrait.webp?v=5 928w";
-const standing = "/studio/standing-sm.webp?v=5 1480w, /studio/standing.webp?v=5 2400w";
+const portrait = "/studio/portrait-sm.webp?v=6 560w, /studio/portrait.webp?v=6 928w";
+const standing = "/studio/standing-sm.webp?v=6 1480w, /studio/standing.webp?v=6 2400w";
 const tallScreen = "(max-aspect-ratio: 9/10)";
 
 export default function DeskPage() {
   // Send the matching opening view ahead of the framework and WebGL scripts.
-  preload("/studio/portrait.webp?v=5", {
+  preload("/studio/portrait.webp?v=6", {
     as: "image", imageSrcSet: portrait, imageSizes: "max(100vw, 50vh)", media: tallScreen, fetchPriority: "high",
   });
-  preload("/studio/standing.webp?v=5", {
+  preload("/studio/standing.webp?v=6", {
     as: "image", imageSrcSet: standing, imageSizes: "max(100vw, 100vh)", media: `not all and ${tallScreen}`, fetchPriority: "high",
   });
   for (const name of ["controls", "geometry", "layout", "room"]) {
@@ -38,7 +38,7 @@ export default function DeskPage() {
           <source media={tallScreen} srcSet={portrait} sizes="max(100vw, 50vh)" />
           {/* Show the desk without WebGL, too. */}
           <img
-            src="/studio/standing.webp?v=5"
+            src="/studio/standing.webp?v=6"
             srcSet={standing}
             sizes="max(100vw, 100vh)"
             alt="A walnut standing desk with a curved ultrawide showing Paul’s homepage and a Codex prompt beside a glowing salt lamp overlooking Tokyo Tower on a rainy night."
@@ -49,7 +49,7 @@ export default function DeskPage() {
           className={styles.scene}
           id="scene"
           tabIndex={0}
-          aria-label="Interactive 3D desk. Drag to orbit, scroll or pinch to zoom. Tap an object or press Enter to browse. Escape returns or resets. H adjusts height. W changes weather."
+          aria-label="Interactive 3D desk. Drag to orbit, scroll or pinch to zoom. Tap an object or press Enter to browse. Escape returns or resets. H adjusts height. W or a tap on the window switches between a cold, rainy night and a sunny day."
         />
         <div className={styles.rain} aria-hidden="true" />
         <DeskTools />
@@ -59,7 +59,7 @@ export default function DeskPage() {
       <script type="module" defer src="/studio/controls.mjs" />
       <script type="module" defer src="/studio/geometry.mjs" />
       <script type="module" defer src="/studio/textures.mjs" />
-      <Script type="module" src="/studio/desk.mjs" crossOrigin="anonymous" strategy="afterInteractive" />
+      <Script type="module" src="/studio/desk.mjs?v=fuji" crossOrigin="anonymous" strategy="afterInteractive" />
     </>
   );
 }

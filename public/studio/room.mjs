@@ -81,6 +81,46 @@ export const fade=texture(128,128,c=>{
 // skyline and everything translucent that can overlap a window pixel.
 export const windowLayer = 1
 
+// The window frame, furniture and accessories cast shadows in sunlight.
+// The sun is fixed, so orbiting the camera and moving traffic cost no
+// additional shadow passes. Only the desk lift changes this depth map.
+const sunDirection = new T.Vector3(-.48,1.65,-1).normalize()
+export function sunShadows(scene,surface) {
+  const camera = new T.OrthographicCamera(-16,16,10,-12,.1,64)
+  const target = new T.Vector3(0,-2,1)
+  camera.position.copy(target).addScaledVector(sunDirection,30)
+  camera.lookAt(target)
+  camera.updateMatrixWorld()
+  camera.layers.set(2)
+  scene.traverse(mesh => {
+    if (mesh.material === surface) mesh.layers.enable(2)
+  })
+  const depth = new T.MeshDepthMaterial({side:T.DoubleSide})
+  const map = new T.WebGLRenderTarget(1536,1024,{
+    depthTexture:new T.DepthTexture(1536,1024),
+  })
+  surface.uniforms.sunMatrix.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+  surface.uniforms.sunDepth.value = map.depthTexture
+  let lastDrop
+  return {
+    invalidate() { lastDrop = undefined },
+    draw(renderer,drop) {
+      if (lastDrop === drop) return
+      const previous = renderer.getRenderTarget()
+      const material = scene.overrideMaterial
+      try {
+        renderer.setRenderTarget(map)
+        scene.overrideMaterial = depth
+        renderer.render(scene,camera)
+        lastDrop = drop
+      } finally {
+        scene.overrideMaterial = material
+        renderer.setRenderTarget(previous)
+      }
+    },
+  }
+}
+
 // The Blender assets share world coordinates (one unit = 10 cm). Retain the
 // material palette in the geometry so each prop needs just one draw call.
 export function studioSurface(wood, home, floor) {
@@ -92,7 +132,8 @@ export function studioSurface(wood, home, floor) {
     side: T.DoubleSide,
     uniforms: {
       walnut: { value: wood }, monitor: { value: home }, concrete: { value: stone },
-      lamp: { value: 1 }, weather: { value: 0 }, height: { value: 0 },
+      lamp: { value: 1 }, sunny: { value: false }, height: { value: 0 },
+      sunMatrix: { value: new T.Matrix4() }, sunDepth: { value: null }, sunDirection: { value: sunDirection },
       study: { value: false }, codex: { value: codexPrompt() }, lampCenter: { value: lampCenter },
     },
     vertexShader: `
@@ -114,13 +155,28 @@ export function studioSurface(wood, home, floor) {
     fragmentShader: `
       uniform sampler2D walnut, monitor, concrete, codex;
       uniform float lamp, height;
-      uniform int weather;
+      uniform bool sunny;
       uniform bool study;
+      uniform sampler2D sunDepth;
+      uniform mat4 sunMatrix;
+      uniform vec3 sunDirection;
       uniform vec3 lampCenter;
       varying vec3 color, pos, world, n, localNormal;
       varying vec4 surface;
       varying vec2 screenUV;
 
+      float sunlight(vec3 N) {
+        if (!sunny || study) return 0.;
+        vec3 p = (sunMatrix * vec4(world + .036*N,1.)).xyz*.5+.5;
+        if (any(lessThan(p,vec3(0.))) || any(greaterThan(p,vec3(1.)))) return 0.;
+        vec2 texel = 1./vec2(textureSize(sunDepth,0));
+        float sum = 0.;
+        for (int y=-1; y<=1; y++) for (int x=-1; x<=1; x++) {
+          float z = texture2D(sunDepth,p.xy+vec2(float(x),float(y))*texel).r;
+          sum += step(p.z-.0009,z);
+        }
+        return sum/9.;
+      }
       float lobe(vec3 r, vec3 dir, float falloff) {
         return pow(max(0., dot(r, normalize(dir))), falloff);
       }
@@ -223,8 +279,9 @@ export function studioSurface(wood, home, floor) {
         } else if (kind == 5) {
           float mottling = texture2D(concrete, pos.xz * .076).r;
           float spill = exp(-.012 * dot(pos.xz, pos.xz));
-          vec3 tint = weather == 2 ? vec3(.64,.52,.45) : vec3(.31,.355,.47);
+          vec3 tint = sunny ? vec3(.93,1.04,1.14) : vec3(.27,.335,.47);
           vec3 light = tint * (.42 + .52 * spill) + lamp * vec3(.25,.09,.015) * exp(-.044 * dot(pos.xz-vec2(6.,0.),pos.xz-vec2(6.,0.)));
+          light += sunlight(N)*vec3(.39,.33,.25);
           gl_FragColor = vec4(light * (.38 + mottling * .77), 1.);
           return;
         }
@@ -238,7 +295,15 @@ export function studioSurface(wood, home, floor) {
                            + vec3(.135,.21,.33) * max(0., dot(N,rim))
                            + vec3(.14,.138,.139) * max(0., dot(N,V));
         fill += vec3(1.,.47,.18) * bulb * max(0., dot(normalize(L),N));
-        if (!study && weather == 2) fill += vec3(.19,.118,.047);
+        float sun = sunlight(N);
+        if (!study) {
+          if (sunny) {
+            fill += vec3(.27,.32,.39) + vec3(.15,.21,.28)*max(0.,-N.z);
+            fill += vec3(.61,.49,.37)*sun*max(0.,dot(N,sunDirection));
+          } else {
+            fill *= vec3(.92,.96,1.025);
+          }
+        }
         vec3 reflection = reflect(-V,N);
         float shininess = mix(130.,6.,rough);
         float specular = lobe(reflection,key,shininess) + .84*lobe(reflection,rim,shininess)
@@ -251,6 +316,11 @@ export function studioSurface(wood, home, floor) {
         vec3 shaded = mix(base*fill,polished,metal);
         shaded += mix(vec3(.155,.153,.173),base*.80+.27,metal)*specular*pow(1.-rough,1.45);
         shaded += vec3(.16,.2,.28)*edge*(1.-rough);
+        if (sunny && !study) {
+          shaded += vec3(.043,.061,.089)*(.5+.5*N.y);
+          shaded += vec3(1.,.91,.72)*sun*(.065*max(0.,dot(N,sunDirection))
+                     + .14*lobe(reflection,sunDirection,shininess));
+        }
         if (study) {
           // Fine roughness and a cool rim keep the black finishes legible.
           float grain = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .005837)))) - .5;
@@ -282,7 +352,9 @@ export function studioSurface(wood, home, floor) {
 export function city(scene, sky) {
   const material = new T.ShaderMaterial({
     uniforms: {
-      sky: { value: sky }, weather: { value: 0 }, time: { value: 0 },
+      sky: { value: sky }, sunny: { value: false }, time: { value: 0 },
+      aspect: { value: 1 },
+      flight: { value: new T.Vector4(0,0,0,0) }, aircraft: { value: null },
       profile: { value: null }, road: { value: null }, driving: { value: false },
     },
     depthWrite: false,
@@ -294,13 +366,15 @@ export function city(scene, sky) {
       }`,
     fragmentShader: `
       uniform sampler2D sky, profile, road;
+      uniform sampler2D aircraft;
+      uniform vec4 flight;
       uniform bool driving;
-      uniform float time;
-      uniform int weather;
+      uniform float time, aspect;
+      uniform bool sunny;
       varying vec3 ray;
 
       vec3 expressway(vec3 col, vec2 pixel) {
-        if (!driving || pixel.y < 1040. || pixel.y > 1448.) return col;
+        if (!driving || pixel.y < 1040. || (!sunny && pixel.y > 1448.)) return col;
         float x = pixel.x*.25;
         int i = int(x);
         if (i < 0 || i+1 >= textureSize(profile,0).x) return col;
@@ -311,11 +385,25 @@ export function city(scene, sky) {
         // sparkle in and out as they cross a narrow phone viewport.
         vec2 st = vec2(path.x,(lane+12.)*.05);
         vec2 dx = dFdx(st)*.25, dy = dFdy(st)*.25;
+        // The night panorama has a bridge baked in. Add the concrete
+        // piers, girder and sunlit guardrail over the clear skyline.
+        if (sunny && lane > 6.9) {
+          float span = 3460./14.;
+          float pier = (mod(pixel.x,span)-.5*span)*path.z;
+          float width = 3.9+max(0.,21.-lane)*.68;
+          float shade = smoothstep(14.,38.,lane);
+          vec3 concrete = mix(vec3(.19,.25,.33),vec3(.51,.56,.62),shade);
+          concrete += .15*(1.-smoothstep(-2.6,-1.9,pier));
+          col = mix(col,concrete,1.-smoothstep(width-.6,width+.6,abs(pier)));
+          vec3 beam = mix(vec3(.41,.49,.57),vec3(.16,.22,.30),smoothstep(11.,12.,lane));
+          beam += .31*(1.-smoothstep(8.,9.,lane));
+          col = mix(col,beam,1.-smoothstep(13.,14.,lane));
+        }
         if (lane < -10.-path.w || lane > 7.5) return col;
         float coverage = smoothstep(-10.,-9.4,lane+path.w)*(1.-smoothstep(6.9,7.5,lane));
         vec3 asphalt = .25*(texture2D(road,st-dx-dy).rgb + texture2D(road,st+dx-dy).rgb +
                             texture2D(road,st-dx+dy).rgb + texture2D(road,st+dx+dy).rgb);
-        if (path.w>0. && lane < -9.5) {
+        if (!sunny && path.w>0. && lane < -9.5) {
           vec3 above = textureLod(sky,vec2(pixel.x/3460.,1.-(pixel.y-6.)/1730.),0.).rgb;
           asphalt = mix(above,asphalt,smoothstep(-10.,-9.5,lane));
         }
@@ -342,7 +430,16 @@ export function city(scene, sky) {
       void main() {
         vec3 d = normalize(ray);
         vec3 p = normalize(d * 64. + cameraPosition - vec3(3.2,6.1,19.2));
-        vec2 uv = vec2(.5 + atan(p.x,-p.z)/1.82,(asin(p.y)+.62)/.91);
+        vec2 angle = vec2(atan(p.x,-p.z),asin(p.y));
+        if (sunny) {
+          // Widen the daylight panorama about Tokyo Tower on narrow phones
+          // and keep Fuji's summit below the top edge on wide monitors.
+          float scale = aspect < .9 ? 1.35 : 1.07;
+          angle.x = (angle.x+.62)*scale-.62;
+          angle.y *= mix(1.,scale,smoothstep(-.29,0.,angle.y));
+          if (aspect >= .9) angle.y += .012 + .143*clamp(aspect-1.6,0.,.8);
+        }
+        vec2 uv = vec2(.5 + angle.x/1.82,(angle.y+.62)/.91);
         // The two bridge ends in the panorama are 52 pixels apart in
         // height. Align them in the west view without repeating the tower.
         vec2 pixel = vec2(uv.x,1.-uv.y)*vec2(3460.,1730.);
@@ -358,13 +455,26 @@ export function city(scene, sky) {
           vec3 start = texture2D(sky,vec2((3460.-x)/3460.,uv.y)).rgb;
           col = mix(start,col,smoothstep(0.,.002,-uv.x));
         }
-        col = tokyoTower(col,pixel);
+        if (!sunny) col = tokyoTower(col,pixel);
         col = expressway(col,pixel);
-        col = mix(col,vec3(.009,.025,.052),max(smoothstep(.915,1.03,uv.y),1.-smoothstep(-.05,.058,uv.y)));
-        if (weather == 1) col *= vec3(.73,.85,1.);
-        if (weather == 2) {
-          float dusk = smoothstep(.14,.82,uv.y);
-          col = col * vec3(1.21,.94,.83) + vec3(.34,.18,.084)*dusk;
+        if (sunny) {
+          // High midday sun falls through the window from above the view.
+          col = mix(col,vec3(.056,.34,.75),smoothstep(.94,1.22,uv.y));
+          col = mix(col,vec3(.26,.34,.43),1.-smoothstep(-.07,.045,uv.y));
+          if (flight.w > 0.) {
+            vec2 st = (angle-flight.xy)*vec2(1.,2.)/flight.z+.5;
+            vec2 dx = dFdx(st), dy = dFdy(st);
+            if (all(greaterThan(st,vec2(0.))) && all(lessThan(st,vec2(1.)))) {
+              vec4 jet = textureGrad(aircraft,st,dx,dy);
+              // Keep the mast in front of the plane as it passes the tower.
+              float mast = smoothstep(369.,380.,pixel.y)*(1.-smoothstep(4.,8.,abs(pixel.x-553.)));
+              col += (jet.rgb-col*jet.a)*flight.w*.91*(1.-mast);
+            }
+          }
+        } else {
+          float edge = max(smoothstep(.915,1.03,uv.y),1.-smoothstep(-.05,.058,uv.y));
+          col = mix(col,vec3(.009,.025,.052),edge);
+          col *= mix(vec3(.72,.85,1.),vec3(1.),smoothstep(.19,.8,col.r));
         }
         gl_FragColor = vec4(col,1.);
       }`
@@ -378,7 +488,7 @@ export function city(scene, sky) {
   return material.uniforms
 }
 
-// Contact shading follows each object's footprint through changes in height. No second shadow-map pass is needed on mobile.
+// Soft contact shading anchors each object at both desk heights.
 export function contact(parent, x, y, z, w, d, angle = 0, alpha = .78) {
   const shadow = new T.Mesh(new T.PlaneGeometry(w,d), new T.MeshBasicMaterial({
     map: fade, color: 0x110e16, transparent: true, depthWrite: false, opacity: alpha,
@@ -414,7 +524,7 @@ export function rainfall(scene) {
   }
   geo.setAttribute('position',new T.BufferAttribute(coords,3))
   const lines=new T.LineSegments(geo,new T.LineBasicMaterial({
-    color:0xcee9ff,transparent:true,opacity:.26,depthWrite:false,
+    color:0xcee9ff,transparent:true,opacity:.32,depthWrite:false,
   }))
   lines.frustumCulled=false
   lines.layers.enable(windowLayer)
