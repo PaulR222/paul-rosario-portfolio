@@ -1,9 +1,8 @@
 import styles from "./desk.module.css";
 
 const objects = {
-  bull: "Brass bull", jarvis: "Jarvis", golf: "Golf ball",
-  usa: "American flag", japan: "Japanese flag", coffee: "Coffee mug",
-  display: "Monitor", keyboard: "Keyboard", mouse: "Mouse",
+  display: "Ultrawide monitor", keyboard: "Keyboard", mouse: "Mouse",
+  coffee: "Coffee mug",
   notebook: "Notebook", pen: "Pen", chair: "Chair",
 };
 

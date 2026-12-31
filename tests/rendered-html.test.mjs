@@ -135,8 +135,7 @@ test("the studio ships the room, all object buttons and on-demand inspection mes
   const items = [...html.matchAll(/<button[^>]*data-item="([^"]+)"/g)].map(match => match[1]);
   const structure = new Set(["room", "desk", "middle", "feet", "controller"]);
   const models = studio.filter(id => !structure.has(id));
-  assert.deepEqual(items, ["lamp", "bull", "jarvis", "golf", "usa", "japan", "coffee",
-    "display", "keyboard", "mouse", "notebook", "pen", "chair"]);
+  assert.deepEqual(items, ["lamp", "display", "keyboard", "mouse", "coffee", "notebook", "pen", "chair"]);
   assert.deepEqual(items.sort(), [...models, ...Object.keys(accessories())].sort());
   for (const id of models) assert.deepEqual(readSet(`details/${id}`), [id]);
 });

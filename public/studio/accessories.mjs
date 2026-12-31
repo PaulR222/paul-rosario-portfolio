@@ -1,10 +1,10 @@
 import * as T from '../golf/v1/vendor/three.module.min.js'
 import { coasterHeight } from './layout.mjs'
 
-export const lampCenter = new T.Vector3(6.63,1.27,-2.36)
+export const lampCenter = new T.Vector3(6.86,1.27,-2.36)
 
 // Use the same vertex palette as the exported models. Each accessory has
-// one mesh for rendering, picking and (for the flags) inspection.
+// one mesh for rendering, picking and inspection.
 function assemble(parts) {
   const position = [], normal = [], uv = [], albedo = [], finish = [], index = []
   for (const [part, rgb, material] of parts) {
@@ -46,34 +46,67 @@ export function coffeeCoaster() {
   return assemble([[cork,[162,117,72],[222,0,0,7]]]).translate(4.2,-coasterHeight,-.5)
 }
 
-function flag(x,z,american) {
-  const pole = turned([
-    [0,0],[.41,0],[.44,.025],[.44,.065],[.43,.08],[.36,.1],[.35,.13],
-    [.32,.15],[.14,.17],[.11,.2],[.087,.27],[.083,.34],[.04,.36],
-    [.035,3.49],[.067,3.5],[.067,3.54],[.045,3.56],
-  ])
-  const finial = new T.SphereGeometry(.085,24,16).translate(0,3.62,0)
-  const height = 1.08, width = height * (american ? 1.9 : 1.5)
-  const cloth = new T.PlaneGeometry(width,height,48,16)
-  const {position,uv} = cloth.attributes
-  for (let i=0; i<position.count; i++) {
-    const u = uv.getX(i), v = uv.getY(i)
-    const wave = 8*u + .55*v + (american ? 0 : .7)
-    position.setXYZ(i,.025 + u*width*.96,
-      3.46 - (1-v)*height - .19*u*u + .04*u*Math.sin(wave),
-      .14*Math.sin(wave)*Math.sqrt(u) + .035*u*Math.cos(15*u-2*v))
-    // The two designs occupy the upper and lower halves of one map.
-    uv.setY(i, (v + (american ? 1 : 0))*.5)
+// A 32:9 panel bent along a circular arc. Both 16:9 views use the same
+// radius and meet at the middle of the glass, without a center bezel.
+function ultrawide() {
+  const width = 12, height = width*9/32, radius = 9.6
+  const x = -.32, y = 3.31, z = -2.68
+  function curve(part) {
+    const {position,normal} = part.attributes
+    for (let i=0; i<position.count; i++) {
+      const angle = position.getX(i)/radius
+      const s = Math.sin(angle), c = Math.cos(angle)
+      const r = radius-position.getZ(i)
+      const nx = normal.getX(i), nz = normal.getZ(i)
+      position.setXYZ(i,x+r*s,y+position.getY(i),z+radius-r*c)
+      normal.setXYZ(i,nx*c-nz*s,normal.getY(i),nx*s+nz*c)
+    }
+    return part
   }
-  cloth.computeVertexNormals()
-  const steel = [188,198,211], brushed = [94,218,0,0]
-  const mesh = assemble([
-    [pole,steel,brushed], [finial,steel,brushed],
-    [cloth,[255,255,255],[220,0,0,3]],
-  ])
-  mesh.rotateY(.26).translate(x,0,z)
-  mesh.userData.pole = new T.Vector3(x,0,z)
-  return mesh
+  const shell = [21,23,27], graphite = [47,51,57], satin = [99,116,0,0]
+  const parts = []
+  for (const [w,h,d,dy,dz,color] of [
+    [width+.16,height+.22,.16,-.03,-.11,graphite],
+    [width+.13,height+.19,.04,-.03,-.03,shell],
+    [width-.38,height-.2,.19,0,-.26,shell],
+    [width+.08,.095,.034,-height/2-.078,-.012,graphite],
+  ]) {
+    parts.push([curve(new T.BoxGeometry(w,h,d,128).translate(0,dy,dz)),color,satin])
+  }
+  for (const side of [-1,1]) {
+    const panel = new T.PlaneGeometry(width/2,height,64).translate(side*width/4,0,0)
+    parts.push([curve(panel),[255,255,255],[0,0,0,side===-1 ? 2 : 3]])
+  }
+  const led = new T.BoxGeometry(.12,.016,.012).translate(width/2-.26,-height/2-.08,.009)
+  parts.push([curve(led),[156,215,245],[64,0,80,0]])
+
+  // A rear-edge clamp and hinged arm keep the desktop clear.
+  const mount = new T.Vector3(-2.22,0,-3.69)
+  function box(w,h,d,cx,cy,cz,color=shell) {
+    parts.push([new T.BoxGeometry(w,h,d).translate(cx,cy,cz),color,satin])
+  }
+  function joint(cx,cy,cz,r,h) {
+    parts.push([new T.CylinderGeometry(r,r,h,32).translate(cx,cy,cz),graphite,satin])
+  }
+  box(.72,.09,.59,mount.x,.045,mount.z)
+  box(.65,.53,.075,mount.x,-.18,-3.99)
+  box(.65,.07,.45,mount.x,-.445,-3.8)
+  joint(mount.x,.16,mount.z,.25,.17)
+  joint(mount.x,1.13,mount.z,.138,1.92)
+  joint(mount.x,1.99,mount.z,.207,.52)
+  const start = new T.Vector3(mount.x,1.99,mount.z)
+  const end = new T.Vector3(x,y,z-.68)
+  const link = end.clone().sub(start)
+  const arm = new T.BoxGeometry(link.length(),.3,.24)
+  arm.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(1,0,0),link.normalize()))
+  arm.translate((start.x+end.x)/2,(start.y+end.y)/2,(start.z+end.z)/2)
+  parts.push([arm,shell,satin])
+  joint(x,y,z-.68,.21,.4)
+  box(.42,.38,.34,x,y,z-.49,graphite)
+  box(1.15,1.15,.14,x,y,z-.39)
+  const display = assemble(parts)
+  display.userData.mount = mount
+  return display
 }
 
 // Slice the crystal with inclined planes. Sampling each section more
@@ -133,5 +166,5 @@ function saltLamp() {
 }
 
 export function accessories() {
-  return {lamp:saltLamp(), usa:flag(-7.81,-2.82,true), japan:flag(-5.52,-2.82,false)}
+  return {lamp:saltLamp(), display:ultrawide()}
 }

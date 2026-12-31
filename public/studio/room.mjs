@@ -8,32 +8,67 @@ function texture(w,h,draw){
   const ctx=c.getContext('2d'); draw(ctx,w,h)
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map
 }
-function flags() {
-  return texture(1216,1280,(c,w,h)=>{
-    const height = h/2, stripe = height/13
-    c.fillStyle = '#fffaf2'
-    c.fillRect(0,0,w,h)
-    c.fillStyle = '#be2038'
-    for (let i=0; i<13; i+=2) c.fillRect(0,i*stripe,w,stripe)
-    c.fillStyle = '#24396b'
-    c.fillRect(0,0,w*.4,stripe*7)
-    c.fillStyle = '#ffffff'
-    for (let row=1; row<=9; row++) {
-      for (let col=row%2 ? 1 : 2; col<12; col+=2) {
-        const x = col*w*.4/12, y = row*stripe*7/10
-        c.beginPath()
-        for (let i=0; i<10; i++) {
-          const a = i*Math.PI/5, r = height*(i%2 ? .012 : .031)
-          c.lineTo(x+r*Math.sin(a),y-r*Math.cos(a))
-        }
-        c.fill()
+// An illustrated editor on the right half of the panel. Use the same
+// display color space as the homepage image and retain detail on zoom.
+function codexPrompt() {
+  const map = texture(1600,900,(c,w,h)=>{
+    const label = (value,x,y,size,color,weight=450)=>{
+      c.font = weight+' '+size+'px system-ui, sans-serif'
+      c.fillStyle = color
+      c.fillText(value,x,y)
+    }
+    function rounded(x,y,width,height,radius,fill,stroke) {
+      c.beginPath()
+      c.roundRect(x,y,width,height,radius)
+      c.fillStyle = fill
+      c.fill()
+      if (stroke) {
+        c.strokeStyle = stroke
+        c.lineWidth = 2
+        c.stroke()
       }
     }
-    c.fillStyle = '#bc002d'
-    c.beginPath()
-    c.ellipse(w*.5,height*1.5,w*.2,height*.3,0,0,Math.PI*2)
-    c.fill()
+    function line(path,width,color) {
+      c.lineWidth = width
+      c.strokeStyle = color
+      c.stroke(new Path2D(path))
+    }
+    c.lineJoin = c.lineCap = 'round'
+    const bg = c.createRadialGradient(800,300,0,800,300,820)
+    bg.addColorStop(0,'#20242b')
+    bg.addColorStop(1,'#141518')
+    c.fillStyle = bg
+    c.fillRect(0,0,w,h)
+    for (const [i,color] of ['#ff605c','#ffbd44','#00ca4e'].entries()) {
+      rounded(30+32*i,28,19,19,10,color)
+    }
+    line('M156 26h32v24h-32z M167 26v24 M238 29l-10 9 10 9 M270 29l10 9-10 9',3,'#aaafb8')
+    label('Codex',313,48,28,'#eceef1',600)
+    line('M1493 26h36v25h-36z M1501 33l5 5-5 5 M1511 43h7 M1553 26h31v25h-31z M1573 26v25',3,'#b3b8c0')
+
+    const blue = c.createLinearGradient(800,193,800,323)
+    blue.addColorStop(0,'#9ceaff')
+    blue.addColorStop(1,'#3378ee')
+    c.fillStyle = blue
+    c.fill(new Path2D('M759 316C696 316 692 238 740 229C760 172 837 176 855 231C907 245 892 316 845 316Z'))
+    line('M766 241l23 21-23 21 M806 283h29',12,'#102039')
+    c.textAlign = 'center'
+    label('What should we build?',800,415,61,'#f7f8fa',550)
+    c.textAlign = 'left'
+    rounded(244,479,1112,206,42,'#2a2c30','#4c4f55')
+    label('Ask Codex anything',296,552,37,'#a8abb3')
+    line('M292 631h34 M309 614v34',4,'#d8dbe1')
+    label('Auto',375,641,28,'#d2d6df')
+    line('M459 625l9 9 9-9',3,'#c0c4cc')
+    line('M1190 615a9 9 0 0 1 18 0v15a9 9 0 0 1-18 0z M1182 630a17 17 0 0 0 34 0 M1199 647v7',3,'#cfd3db')
+    rounded(1251,595,72,72,36,'#f4f6f9')
+    line('M1287 648v-34 M1273 628l14-14 14 14',5,'#22262a')
+    line('M275 725h32v21h-32z M269 749h44 M449 725v24 M449 741q22 0 22-16',3,'#959aa3')
+    label('Local',327,746,26,'#b6bac3')
+    label('main',485,746,26,'#b6bac3')
   })
+  map.colorSpace = T.NoColorSpace
+  return map
 }
 
 export const fade=texture(128,128,c=>{
@@ -58,32 +93,33 @@ export function studioSurface(wood, home, floor) {
     uniforms: {
       walnut: { value: wood }, monitor: { value: home }, concrete: { value: stone },
       lamp: { value: 1 }, weather: { value: 0 }, height: { value: 0 },
-      study: { value: false }, flags: { value: flags() }, lampCenter: { value: lampCenter },
+      study: { value: false }, codex: { value: codexPrompt() }, lampCenter: { value: lampCenter },
     },
     vertexShader: `
       attribute vec3 albedo;
       attribute vec4 finish;
-      varying vec3 color, pos, world, n;
+      varying vec3 color, pos, world, n, localNormal;
       varying vec4 surface;
-      varying vec2 cloth;
+      varying vec2 screenUV;
       void main() {
-        cloth = uv;
+        screenUV = uv;
         color = albedo;
         surface = finish;
         pos = position;
         world = (modelMatrix * vec4(position, 1.)).xyz;
+        localNormal = normal;
         n = mat3(modelMatrix) * normal;
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
       }`,
     fragmentShader: `
-      uniform sampler2D walnut, monitor, concrete, flags;
+      uniform sampler2D walnut, monitor, concrete, codex;
       uniform float lamp, height;
       uniform int weather;
       uniform bool study;
       uniform vec3 lampCenter;
-      varying vec3 color, pos, world, n;
+      varying vec3 color, pos, world, n, localNormal;
       varying vec4 surface;
-      varying vec2 cloth;
+      varying vec2 screenUV;
 
       float lobe(vec3 r, vec3 dir, float falloff) {
         return pow(max(0., dot(r, normalize(dir))), falloff);
@@ -99,6 +135,31 @@ export function studioSurface(wood, home, floor) {
         vec3 x = vec3(1,0,0), y = x.zxy, z = x.yzx;
         return mix(mix(mix(hash(i),hash(i+x),f.x),mix(hash(i+y),hash(i+x+y),f.x),f.y),
                    mix(mix(hash(i+z),hash(i+x+z),f.x),mix(hash(i+y+z),hash(i+1.),f.x),f.y),f.z);
+      }
+      // Use the grain from the wood map without multiplying its red tint
+      // into the walnut a second time. Map the cut faces in object space.
+      vec3 walnutFinish(vec3 p, vec3 normal) {
+        vec3 axis = abs(normalize(normal));
+        vec2 uv = vec2(.5 + p.x/16.7, .5 - p.z/7.9);
+        if (axis.z > .7) uv.y = .46 + .16*p.y;
+        if (axis.x > .7) uv = vec2(.5 + p.z/10., .75 + .18*p.y);
+
+        // Follow the joined boards along their length. Keep the cut ends
+        // darker, with curved growth rings across the thickness of the slab.
+        float board = (p.z + 3.95)/1.58;
+        float variation = hash(vec3(3.,floor(board),1.))-.5;
+        float shade = mineral(p*vec3(.38,2.,2.2))-.5;
+        uv.y += .018*shade + .012*variation;
+        vec3 grain = texture2D(walnut,uv).rgb;
+        float figure = dot(grain,vec3(.25,.6,.15)) - .51;
+        if (axis.x > .7) {
+          vec2 end = vec2(fract(board)-.5, p.y+.61+variation*.4);
+          float rings = length(end*vec2(1.3,.83)) + .018*shade;
+          figure = .46*figure + .034*sin(92.*rings);
+        }
+        float tone = figure*1.46 + shade*.115 + variation*.065;
+        vec3 timber = vec3(.355,.242,.155) + vec3(.73,.58,.44)*tone;
+        return timber*(1.-.23*axis.x-.075*axis.z);
       }
       // Approximate transmission from a bulb behind the visible face.
       // Offset mineral layers stay fixed in the rock as the viewer orbits.
@@ -141,16 +202,14 @@ export function studioSurface(wood, home, floor) {
         vec3 V = normalize(cameraPosition - world);
         if (dot(N,V) < 0.) N = -N;
         if (kind == 1) {
-          vec2 grain = vec2(pos.x / 16.7 + .5, .5 - pos.z / 7.9 + pos.y * .72);
-          vec3 oak = texture2D(walnut, grain).rgb;
-          base = oak * vec3(.71, .545, .455);
+          base = walnutFinish(pos,localNormal);
+          rough = .61;
         } else if (kind == 2) {
-          vec2 uv = vec2(.5 + pos.x / 6.68, .5 + (pos.y - 3.29) / 3.7575);
-          gl_FragColor = vec4(texture2D(monitor, uv).rgb * .845 + .026, 1.);
+          gl_FragColor = vec4(texture2D(monitor,screenUV).rgb * .845 + .026, 1.);
           return;
         } else if (kind == 3) {
-          vec3 fabric = texture2D(flags,cloth).rgb;
-          base = pow(fabric,vec3(.48));
+          gl_FragColor = vec4(texture2D(codex,screenUV).rgb * .94 + .015, 1.);
+          return;
         } else if (kind == 4) {
           gl_FragColor = vec4(salt(pos-lampCenter,N,V),1.);
           return;
@@ -199,7 +258,6 @@ export function studioSurface(wood, home, floor) {
           shaded += vec3(.07,.087,.11) * dark * (.18 + .47*max(0.,dot(N,key)) + edge);
           shaded += grain * (.012 + rough * .034);
         }
-        if (kind == 1) shaded = shaded * vec3(.86,.78,.72) + vec3(.016,.020,.047)*(.5+.5*N.y);
         if (kind == 6) {
           // Walnut grain turned around the edge of the lamp base.
           float ring = mineral(vec3(pos.x*3.,pos.y*65.,pos.z*3.));
@@ -209,9 +267,9 @@ export function studioSurface(wood, home, floor) {
           shaded = grain*(base*(.5+.36*max(0.,dot(N,key))) + vec3(.105,.04,.013)*lamp);
           shaded += .05*edge + .09*lobe(reflection,key,36.);
         }
-        if (kind == 1 && N.y>.9) {
+        if (kind == 1 && !study && N.y>.9) {
           vec2 delta = pos.xz-lampCenter.xz;
-          shaded += lamp*vec3(.29,.115,.039)*exp(-dot(delta,delta)*.51);
+          shaded += lamp*vec3(.17,.085,.032)*exp(-dot(delta,delta)*.51);
         }
         vec3 lit = mix(shaded,base*min(1.17,.84+emission*.15),min(1.,emission));
         gl_FragColor = vec4(lit,1.);

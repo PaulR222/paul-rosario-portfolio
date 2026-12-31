@@ -37,12 +37,11 @@ test("the spare assets and all inspection meshes are lossless", () => {
   }
 });
 
-test("the salt lamp and both flags stand on the walnut and have valid geometry", () => {
-  const { lamp, usa, japan } = accessories();
-  for (const model of [lamp, usa, japan]) {
+test("the salt lamp and ultrawide monitor have finite geometry and fit the desk", () => {
+  const { lamp, display } = accessories();
+  for (const model of [lamp, display]) {
     const { min, max } = model.boundingBox;
-    assert.equal(min.y, 0);
-    assert.ok(min.x > -8.35 && max.x < 8.35 && min.z > -3.95 && max.z < 3.95);
+    assert.ok(min.x > -8.35 && max.x < 8.35 && max.z < 3.95);
     const { position, normal, albedo, finish, uv } = model.attributes;
     for (const attribute of [position, normal, albedo, finish, uv]) {
       assert.equal(attribute.count, position.count);
@@ -50,8 +49,23 @@ test("the salt lamp and both flags stand on the walnut and have valid geometry",
     }
     assert.ok(model.index.array.every(i => i < position.count));
   }
-  assert.ok(usa.userData.pole.x < japan.userData.pole.x);
-  assert.ok(japan.boundingBox.max.x < -3.55 && lamp.boundingBox.min.x > 3.55);
+  assert.equal(lamp.boundingBox.min.y, 0);
+  assert.ok(display.boundingBox.max.x < lamp.boundingBox.min.x);
+  assert.ok(display.userData.mount.z > -3.95 && display.boundingBox.min.z < -3.95);
+});
+
+test("the homepage and Codex views meet on one curved panel", () => {
+  const { position, finish, uv } = accessories().display.attributes;
+  const top = kind => Array.from({ length: position.count }, (_, i) => i)
+    .filter(i => finish.getW(i) === kind && uv.getY(i) === 1)
+    .sort((a,b) => uv.getX(a)-uv.getX(b))
+    .map(i => new Vector3().fromBufferAttribute(position,i));
+  const left = top(2), right = top(3);
+  assert.ok(left.length > 2 && left.length === right.length);
+  const seam = left.at(-1);
+  assert.ok(seam.distanceTo(right[0]) < 1e-5);
+  assert.ok(left[0].x < seam.x && seam.x < right.at(-1).x);
+  assert.ok(left[0].z > seam.z + 1 && right.at(-1).z > seam.z + 1);
 });
 
 test("the work area stays clear between the keyboard and the monitor", () => {
@@ -69,13 +83,14 @@ test("the work area stays clear between the keyboard and the monitor", () => {
   }
 });
 
-test("Jarvis sits to the left and the mug rests on its coaster to the right", () => {
+test("the mug rests on its coaster on the right, clear of the curved screen", () => {
   const bytes = gunzipSync(readFileSync(new URL("../public/studio/studio.pack", import.meta.url)));
   const { position, low } = decode(bytes).find(m => m.id === "coffee");
   const offset = new Vector3(...deskOffsets.coffee);
   const coaster = coffeeCoaster();
   const box = coaster.boundingBox.clone().translate(offset);
-  assert.ok(deskOffsets.jarvis[0] < 0 && box.min.x > 3.55);
+  assert.ok(box.min.x > 3.55);
+  assert.ok(box.min.z > accessories().display.boundingBox.max.z);
   assert.ok(Math.abs(box.min.y) < 1e-6);
   const center = box.getCenter(new Vector3());
   const vertices = coaster.attributes.position;

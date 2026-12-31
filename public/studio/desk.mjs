@@ -136,7 +136,10 @@ async function start() {
   const control = place('controller','Lower desk')
   const lamp = place('lamp','Switch salt lamp',0,0,3.3,3.3)
   lamp.btn.setAttribute('aria-pressed','true')
-  place('display','Monitor and walnut riser',.06,0,10,3.2)
+  const display = place('display','Curved ultrawide monitor with Paul’s homepage and a Codex prompt',.09,0)
+  const mount = geometry.display.userData.mount
+  contact(desktop,mount.x,.009,mount.z,1.45,1.2)
+  contact(desktop,-.3,.008,-1.95,13.6,3.6,0,.32)
   place('keyboard','Vortex Pok3r · Black 60%',1.08,-.09,6.2,2.9)
   place('mouse','Logitech MX Master 3S',.94,.53,1.7,2.2)
   const coffee = place('coffee','Black Hasami Porcelain mug on a cork coaster',.48,-.25)
@@ -153,16 +156,6 @@ async function start() {
   place('notebook','LEUCHTTURM1917 · Black A5',1.08,-.17,4,5)
   place('pen','Pilot G-2 07',1.25,1.18)
   const chair = place('chair','Herman Miller Aeron',.17,2.88)
-  place('bull','Miniature brass bull',.22,.04,3,1.7)
-  // Jarvis is centered on the export's vertical axis. Face the seat from the left.
-  const jarvis = place('jarvis','Jarvis with headphones',.06,-.06,1.5,.76)
-  jarvis.model.rotation.y = .51
-  place('golf','Titleist Pro V1',.25,-.18,1.1,1.1)
-  for (const id of ['usa','japan']) {
-    place(id,id==='usa'?'American flag':'Japanese flag',.08,-.26)
-    const pole = geometry[id].userData.pole
-    contact(desktop,pole.x,.009,pole.z,1.55,1.55)
-  }
   function height() {
     priorDrop = drop
     liftStart = performance.now()
@@ -321,12 +314,11 @@ async function start() {
     selected = item
     refreshBackdrop = true
     const copy = item.model.clone()
-    copy.rotation.set(0,0,0)
     copy.position.copy(item.center).negate()
     pivot.add(copy)
     pivot.rotation.set(item.tilt,item.turn,0,'YXZ')
     pivot.scale.setScalar(1/item.radius)
-    inspectZoom = 1
+    inspectZoom = item===display ? Math.min(1.95,Math.max(1.03,eye.aspect*1.03)) : 1
     inspect(item)
     refine(item,copy)
     invalidate()
