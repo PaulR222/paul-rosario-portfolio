@@ -292,12 +292,11 @@ export function suggestedClub(hole,x,z) {
 
 export function clubForDistance(range,plays,putting=false) {
   if(putting&&range<=maxPuttFeet/3)return clubs.findIndex(club=>!club.flight);
-  // Prefer the shortest safe club that can reach. When out of range, take
-  // the longest safe option and leave riskier recovery shots to the player.
+  // Use the shortest available carry that reaches the target, or the longest available.
   let best,reach=0;
   for(const [index,club] of clubs.entries()){
     const play=plays[index];
-    if(!club.flight||play.blocked||play.risky)continue;
+    if(!club.flight||play.blocked)continue;
     const carry=club.carry*play.strength;
     if(reach<range?carry>reach:carry>=range&&carry<reach){
       best=index;

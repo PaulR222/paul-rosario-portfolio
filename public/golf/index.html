@@ -123,8 +123,8 @@ dialog button{width:100%}
 #scorecard-body .score-row>*,#match-scorecard tr>:nth-child(3){background:#c9e1aa;color:#152e24;font-weight:750;font-variant-numeric:tabular-nums}
 #scorecard-body .score-row>.current-hole{background:#ffdb87;box-shadow:inset 0 0 0 1px #fff0c1}
 </style>
-<link rel="stylesheet" href="/golf/v1/bag.css?v=bag-4">
-<link rel="stylesheet" href="/golf/v1/courses.css?v=courses-2">
+<link rel="stylesheet" href="/golf/v1/bag.css?v=clubs-6">
+<link rel="stylesheet" href="/golf/v1/courses.css?v=picker-1">
 </head>
 <body>
 <div id="golf-start" role="status">
@@ -146,12 +146,14 @@ dialog button{width:100%}
         <button type="button" data-golfer="samurai" aria-pressed="false">
           <img src="/golf/v1/portraits/samurai.webp" width="44" height="44" alt="">Samurai
         </button>
-        <button type="button" data-golfer="powell" aria-pressed="false">
-          <img id="powell-portrait" src="/golf/v1/portraits/powell.webp" width="44" height="44" alt="">Dwight Powell
-        </button>
-        <div class="jerseys" role="group" aria-label="Dwight Powell’s Dallas uniform">
-          <button type="button" data-uniform="white" aria-pressed="true" aria-label="Dwight Powell in white">White</button>
-          <button type="button" data-uniform="blue" aria-pressed="false" aria-label="Dwight Powell in blue">Blue</button>
+        <div class="powell-option">
+          <button type="button" data-golfer="powell" aria-controls="powell-uniform" aria-pressed="false">
+            <img id="powell-portrait" src="/golf/v1/portraits/powell.webp" width="44" height="44" alt="">Dwight Powell
+          </button>
+          <div id="powell-uniform" hidden role="group" aria-label="Dwight Powell’s Dallas uniform">
+            <button type="button" data-uniform="white" aria-pressed="true" aria-label="Dwight Powell in white">White</button>
+            <button type="button" data-uniform="blue" aria-pressed="false" aria-label="Dwight Powell in blue">Blue</button>
+          </div>
         </div>
       </div>
       <nav class="site-nav" data-theme="golf" aria-label="Main navigation">
@@ -354,7 +356,6 @@ dialog button{width:100%}
     </section>
   </div>
   <div class="bag-footer">
-    <span id="bag-spread" class="spread-note" role="status" hidden>Increased spread due to current lie.</span>
     <button id="bag-use" type="button" class="primary" autofocus>Use driver</button>
   </div>
 </dialog>
@@ -389,6 +390,6 @@ dialog button{width:100%}
   <a id="continue-match" class="round-link" hidden></a>
   <form method="dialog"><button class="primary" id="play-again">Play again</button></form>
 </dialog>
-<script type="module" src="/golf/v1/bootstrap.mjs?v=courses-2"></script>
+<script type="module" src="/golf/v1/bootstrap.mjs?v=picker-1"></script>
 </body>
 </html>

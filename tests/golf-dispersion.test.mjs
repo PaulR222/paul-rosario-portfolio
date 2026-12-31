@@ -1,26 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFile} from 'node:fs/promises';
-import {launchHeading} from '../public/golf/v1/swing.mjs';
+import {simulate} from '../src/golf/simulate.mjs';
 
-const samples=(...values)=>()=>values.shift();
-
-test('shot spread is centered, bounded by lie, and never applied to putts',()=>{
-  const aim=-1.27;
-  const iron={label:'7I',group:'Irons',flight:1.69},putter={label:'PT',group:'Putter',flight:0};
-  for(const [lie,limit] of Object.entries({tee:.012,fairway:.015,firstCut:.020,rough:.025,tallRough:.033,sand:.04})){
-    assert.equal(launchHeading(aim,lie,putter,assert.fail),aim);
-    assert.equal(launchHeading(aim,lie,iron,samples(.5,.5)),aim);
-    for(const side of [-1,1]){
-      const random=side<0?samples(0,1):samples(1,0);
-      const angle=launchHeading(aim,lie,iron,random);
-      assert.ok(Math.abs(Math.sin(angle-aim)-side*limit)<1e-12);
+test('server playback launches along the chosen aim for every club type',async()=>{
+  for(const label of ['DR','5W','3H','4I','9I','SW','PT']){
+    for(const direction of [-1.57,-1.45]){
+      const result=await simulate(1,null,{label,direction,power:.5,curve:0,tee:0});
+      assert.equal(result.animation.heading,direction,label);
     }
   }
-  assert.equal(launchHeading(aim,'green',putter,assert.fail),aim);
 });
 
-test('a single launch offset rotates a straight shot, draw or fade without changing carry or spin',async t=>{
+test('changing aim rotates a straight shot, draw or fade without changing carry or spin',async t=>{
   t.mock.method(globalThis,'fetch',async url=>new Response(await readFile(url)));
   const {clubs,hole,makeShot,flightPoint}=await import('../public/golf/v1/course.mjs');
   const start={x:hole.tee[0],z:hole.tee[1]};
@@ -28,7 +20,7 @@ test('a single launch offset rotates a straight shot, draw or fade without chang
   for(const curve of [-.5,0,.5]){
     const center=makeShot(hole,clubs[0],start,aim,1,curve);
     for(const side of [-1,1]){
-      const heading=launchHeading(aim,'tee',clubs[0],samples(.5+side*.4,.5));
+      const heading=aim+side*.008;
       const shot=makeShot(hole,clubs[0],start,heading,1,curve);
       assert.equal(shot.turn,center.turn);
       assert.equal(shot.carry,center.carry);

@@ -24,11 +24,14 @@ export function setupGolferPicker(options,refresh){
   const picker=document.getElementById('golfer-picker');
   const menu=document.getElementById('golfer-options');
   const players=menu.querySelectorAll('[data-golfer]');
-  const outfits=menu.querySelectorAll('[data-uniform]');
+  const jerseys=document.getElementById('powell-uniform');
+  const outfits=jerseys.querySelectorAll('[data-uniform]');
   const initial=readGolfer(options);
   let uniform=initial==='powell-blue'?'blue':'white';
   function select(id,save){
     const player=id==='powell-blue'?'powell':id;
+    const revealUniforms=player==='powell'&&jerseys.hidden;
+    jerseys.hidden=player!=='powell';
     const outfit=uniform==='blue'?'powell-blue':'powell';
     const value=player==='powell'?outfit:player;
     const name=menu.querySelector('[data-golfer="'+player+'"]').textContent.trim();
@@ -39,8 +42,10 @@ export function setupGolferPicker(options,refresh){
     for(const button of players)button.setAttribute('aria-pressed',String(button.dataset.golfer===player));
     for(const button of outfits)button.setAttribute('aria-pressed',String(button.dataset.uniform===uniform));
     if(!save)return;
-    menu.hidePopover();
-    picker.focus({preventScroll:true});
+    if(!revealUniforms){
+      menu.hidePopover();
+      picker.focus({preventScroll:true});
+    }
     try{localStorage.setItem(storageKey,value);}catch{/* Links preserve the selection too. */}
     const url=new URL(location.href);
     url.searchParams.set('golfer',value);

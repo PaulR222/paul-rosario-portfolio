@@ -1,6 +1,15 @@
+export function impactSound(club,power,yards){
+  if(!club.flight)return 'putt';
+  if(club.group==='Driver and woods')return 'drive';
+  if(club.group==='Hybrids')return 'hybrid';
+  if(club.group==='Irons')return 'iron';
+  return power<=.62&&yards<=35?'chip':'strike';
+}
+
 export function golfAudio({persistent=true,muted=false,ambience=null}={}) {
   let context, master, noise;
-  let recordings;
+  let recordings,bagGain;
+  let bagTake=-1,bagRequest=0;
   let background,level,touring=false;
   let enabled=!muted;
   try { if(persistent)enabled=localStorage.getItem('landing-spot-sound')!=='off'; } catch { /* Storage is optional. */ }
@@ -30,7 +39,7 @@ export function golfAudio({persistent=true,muted=false,ambience=null}={}) {
   }
 
   function loadSources(){
-    return new Map(['drive','strike','chip','putt','cup'].map(name=>[
+    return new Map(['clubs','drive','hybrid','iron','strike','chip','putt','cup'].map(name=>[
       name,fetch(new URL('./audio/'+name+'.wav',import.meta.url))
         .then(response=>response.ok?response.arrayBuffer():null)
         .catch(()=>null),
@@ -56,6 +65,26 @@ export function golfAudio({persistent=true,muted=false,ambience=null}={}) {
       if(ambience)loadAmbience().catch(()=>{});
     }
     if(context.state==='suspended')context.resume().catch(()=>{});
+  }
+
+  function rustle(){
+    // While the first sample loads, only the latest selection should sound.
+    const request=++bagRequest;
+    recordings.get('clubs').then(buffer=>{
+      if(!buffer||request!==bagRequest||!enabled||context.state==='closed')return;
+      const now=context.currentTime;
+      // Fade the previous shuffle when moving quickly through the rack.
+      bagGain?.gain.setTargetAtTime(0,now,.012);
+      bagGain=context.createGain();
+      bagGain.gain.value=.53;
+      const source=context.createBufferSource();
+      source.buffer=buffer;
+      source.connect(bagGain).connect(master);
+      // Three equal-length takes in one file. Avoid consecutive repeats.
+      const duration=buffer.duration/3;
+      bagTake=bagTake<0?Math.floor(Math.random()*3):(bagTake+1+Math.floor(Math.random()*2))%3;
+      source.start(now,bagTake*duration,duration);
+    });
   }
 
   function tone(now,frequency,end,duration,volume,type='sine',attack=.005){
@@ -113,6 +142,7 @@ export function golfAudio({persistent=true,muted=false,ambience=null}={}) {
     play(event,power=1){
       if(!enabled||!context)return;
       const now=context.currentTime;
+      if(event==='clubs')return rustle();
       if(recordings.has(event)){
         recordings.get(event).then(buffer=>{
           if(!buffer||!enabled)return;
@@ -124,14 +154,6 @@ export function golfAudio({persistent=true,muted=false,ambience=null}={}) {
           source.connect(level).connect(master);
           source.start();
         });
-      }else if(event==='clubs'){
-        // Two quiet contacts with short, inharmonic steel resonances.
-        for(const [delay,pitch,level] of [[0,1210,.09],[.053,1540,.055]]){
-          const at=now+delay;
-          crunch(at,4200,1350,.041,level*1.6);
-          tone(at,pitch,pitch*.99,.125,level,'sine',.001);
-          tone(at,pitch*2.62,pitch*2.59,.078,level*.48,'sine',.001);
-        }
       }else if(event==='sand'){
         crunch(now,800,270,.22,.28,'lowpass');
         tone(now,125,65,.08,.08);

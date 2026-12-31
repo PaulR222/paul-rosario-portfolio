@@ -2,16 +2,21 @@
 #golf-start{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:18px}
 #golf-start a{animation:show-retry 0s 6s backwards}
 @keyframes show-retry{from{visibility:hidden}to{visibility:visible}}
+/* The standalone game does not inherit the site's Next.js font. */
+@font-face{
+  font-family:Inter;src:url(vendor/inter-latin.woff2) format("woff2");
+  font-style:normal;font-weight:100 900;font-display:swap;
+}
 #courses{
-  --edge:clamp(10px,1vw,18px);--bar:66px;
+  --edge:clamp(10px,1vw,18px);--nav-top:max(20px,env(safe-area-inset-top));--bar:calc(var(--nav-top) + 58px);
   padding:0 var(--edge) var(--edge);background:#0d251f;
 }
 .course-list{display:flex;flex-direction:column;min-height:calc(100dvh - var(--edge))}
 .course-toolbar{
-  position:sticky;top:0;z-index:5;display:grid;grid-template-columns:1fr auto 1fr;
-  align-items:center;gap:10px;min-height:var(--bar);background:#0d251f;
+  position:sticky;top:0;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;padding:var(--nav-top) 0 12px;min-height:var(--bar);background:#0d251f;
 }
-.course-toolbar .site-nav{position:static;grid-column:2;transform:none;justify-self:center}
+.course-toolbar .site-nav{--font-inter:Inter,sans-serif;position:static;grid-column:2;transform:none;justify-self:center}
 #golfer-picker,#golfer-options button{display:flex;align-items:center;gap:10px}
 #golfer-picker{justify-self:start;max-width:100%;min-width:0;padding:4px 12px 4px 5px;background:#18372e;border-radius:10px}
 #golfer-picker img,#golfer-options img{border-radius:7px;background:#315044;flex:none}
@@ -30,11 +35,12 @@
   content:"";width:6px;height:12px;border:solid currentColor;border-width:0 2px 2px 0;
   transform:rotate(45deg);margin:0 12px 4px auto;
 }
-.jerseys{display:flex;gap:4px;padding:3px 0 0 52px}
-#golfer-options .jerseys button{min-height:36px;padding-inline:8px;font-size:.78rem}
-.jerseys button::before{content:"";width:12px;height:12px;border-radius:50%;background:white}
-.jerseys [data-uniform=blue]::before{background:#2785ed}
-.jerseys button[aria-pressed=true]::before{outline:1.5px solid var(--lime);outline-offset:2px}
+.powell-option:has(#powell-uniform:not([hidden])){background:#2b4b3c;border-radius:9px}
+#powell-uniform{display:flex;gap:4px;padding:0 6px 6px 52px}
+#golfer-options #powell-uniform button{min-height:36px;padding-inline:8px;font-size:.78rem}
+#powell-uniform button::before{content:"";width:12px;height:12px;border-radius:50%;background:white}
+#powell-uniform [data-uniform=blue]::before{background:#2785ed}
+#powell-uniform button[aria-pressed=true]::before{outline:1.5px solid var(--lime);outline-offset:2px}
 #golfer-options button:hover{background:#ffffff12;border-color:#b4d0bb66}
 .course-list>ul{
   margin:0;padding:0;flex:1;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
@@ -147,20 +153,19 @@
   .course-action{padding:12px 5px;font-size:.86rem;min-height:44px}
 }
 @media(max-width:760px){
-  .course-toolbar{grid-template-columns:minmax(0,1fr) auto;gap:8px}
-}
-@media(max-width:540px){
-  #courses{--bar:58px}
   #golfer-picker{gap:6px;padding:3px 7px 3px 4px}
   #golfer-picker img{width:30px;height:30px}
   #golfer-picker svg{margin-left:0}
 }
-@media(max-width:445px){
+@media(max-width:680px){
+  #courses{--bar:calc(var(--nav-top) + 52px)}
   #golfer-picker span{display:none}
-  .course-toolbar .site-nav a{padding-inline:clamp(5px,4vw - 8px,9px)}
 }
-@media(max-width:350px){
-  .course-toolbar .site-nav a{padding-inline:4px}
+@media(max-width:410px){
+  .course-toolbar{grid-template-columns:minmax(52px,1fr) auto minmax(0,1fr)}
+  #golfer-picker{gap:2px;padding:4px 2px}
+  #golfer-picker img{width:28px;height:28px}
+  #golfer-picker svg{width:12px}
 }
 @media(max-height:540px) and (min-width:540px){
   .course-body{min-height:290px;padding:16px;gap:12px;background:linear-gradient(0deg,#061b17f5,transparent 85%)}

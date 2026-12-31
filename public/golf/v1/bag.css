@@ -36,9 +36,6 @@ body:has(#bag[open]){overflow:hidden}
 .bag-row button:is(:hover,.preview){border-color:var(--lime);background:#365b44}
 .bag-row button[aria-pressed=true]{background:var(--lime);color:#142e26;border-color:var(--lime)}
 .bag-row button[aria-disabled=true]{opacity:.48;cursor:not-allowed;background:#162e26;border-color:var(--line)}
-.bag-row button.risky:not([aria-pressed=true]){border-color:#d6a762;color:#ffdf9c}
-.bag-row button.risky[aria-pressed=true]{background:#ffcf85;border-color:#ffcf85;color:#30240f}
-.spread-note{color:#ffcf85;font-size:.8rem;line-height:1.4;text-wrap:balance}
 #bag-plan{display:flex;flex-direction:column;padding:18px 18px 18px 0}
 .bag-map-frame{position:relative;flex:1;min-height:286px;background:#233f31;border:1px solid #57745d;border-radius:12px;overflow:hidden}
 #bag-measure{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -83,8 +80,6 @@ body:has(#bag[open]){overflow:hidden}
   .bag-row button{min-height:44px;font-size:.85rem}
   .bag-row small{font-size:.69rem}
   .bag-footer{padding:8px}
-  #bag-spread{max-width:54%;font-size:.75rem}
-  #bag-spread:not([hidden])+#bag-use{min-width:max-content}
   #bag-use{flex:1;min-width:0;min-height:44px;padding:7px 9px;font-size:.82rem;line-height:1.2}
   #bag-use::after{margin-left:4px}
 }

@@ -106,7 +106,7 @@ test('dragging the target selects for the new yardage in both directions',async 
   }
   for(const [lie,yards,label,reach] of [
     ['tee',350,'DR',285],['fairway',280,'3W',255],['rough',165,'4I',165],
-    ['tallRough',140,'6I',140],['tallRough',200,'3H',220*.85],['sand',150,'6I',172*.70],
+    ['tallRough',140,'5I',140],['tallRough',200,'3H',220*.85],['sand',150,'6I',172*.70],
     ['green',12,'PT',12],['fairway',12,'LW',12],
   ]){
     const point=[ball.x,ball.z-yards/yardsPerUnit];

@@ -1,5 +1,5 @@
 import {lightingFor,chooseLighting} from './lighting.mjs';
-import {readGolfer,golferFile,setupGolferPicker} from './characters.mjs?v=courses-2';
+import {readGolfer,golferFile,setupGolferPicker} from './characters.mjs?v=picker-1';
 import {courses,selectedCourse,readRound,startsRound,localRound} from './front-nine.mjs';
 
 import {resumeHole,playUrl,preferences} from './ranked.mjs?v=courses-2';
@@ -108,7 +108,7 @@ async function startRound(){
   const slow=setTimeout(()=>{
     if(!loading.hidden)document.getElementById('load-status').textContent='Still preparing the course…';
   },12000);
-  const game='./game.mjs?v=courses-2';
+  const game='./game.mjs?v=clubs-6';
   const modules=[game,golferFile(readGolfer(options)),'./vendor/three.module.min.js','./vendor/three.core.min.js'];
   if(options.get('physics')!=='classic')modules.push('./vendor/rapier-0.19.3.mjs');
   for(const file of modules){

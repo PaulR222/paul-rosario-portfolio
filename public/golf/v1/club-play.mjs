@@ -1,25 +1,24 @@
-// Full-swing carry multiplier and maximum sideways miss as a fraction of carry.
-// Each combination replaces the base lie once. Risky clubs remain playable.
+// Full-swing carry multipliers. Club-specific values replace the base lie once.
 const normal={
-  tee:{strength:1,spread:.012},
-  fairway:{strength:1,spread:.015},
-  firstCut:{strength:.95,spread:.020},
-  rough:{strength:.88,spread:.025},
-  tallRough:{strength:.82,spread:.033},
-  sand:{strength:.70,spread:.040},
-  green:{strength:1,spread:.012},
+  tee:{strength:1},
+  fairway:{strength:1},
+  firstCut:{strength:.95},
+  rough:{strength:.88},
+  tallRough:{strength:.82},
+  sand:{strength:.70},
+  green:{strength:1},
 };
 const recovery={
   rough:{
-    '3W':{strength:.84,spread:.050,risky:true},
-    Hybrids:{strength:.93,spread:.020},
+    '3W':{strength:.84},
+    Hybrids:{strength:.93},
   },
   tallRough:{
-    Hybrids:{strength:.85,spread:.045,risky:true},
-    longIron:{strength:.76,spread:.055,risky:true},
+    Hybrids:{strength:.85},
+    longIron:{strength:.76},
   },
   sand:{
-    longIron:{strength:.60,spread:.065,risky:true},
+    longIron:{strength:.60},
   },
 };
 

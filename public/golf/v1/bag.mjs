@@ -33,7 +33,7 @@ export function planProjection(view,ball,pin,width,height,reach=0){
 
 const clubReach=(club,strength=1)=>(club.flight?club.carry*strength:basePuttFeet(1)/3)/yardsPerUnit;
 
-// Risky shots are still playable. Compare actual carry after lie penalties,
+// Compare actual carry after lie penalties,
 // since the longest available club by rated yardage can lose more distance.
 export function longestPlay(plays){
   let index,reach=0;
@@ -70,14 +70,12 @@ export function limitTarget(ball,target,club,strength=1){
 
 // Use the raw pointer distance, independent of the previous club. Only
 // constrain the target once the best available club has been chosen.
-export function planTarget(ball,point,plays,putting=false,maximum=longestPlay(plays)){
+export function planTarget(ball,point,plays,putting=false){
   const distance=gap(ball.x,ball.z,point);
   if(distance<.001)return null;
   const yards=distance*yardsPerUnit;
   const range=putting?yards:Math.round(yards);
-  let index=clubForDistance(range,plays,putting);
-  // Aiming beyond every safe club can require a higher-spread recovery shot.
-  if(range>clubReach(clubs[index],plays[index].strength)*yardsPerUnit)index=maximum.index;
+  const index=clubForDistance(range,plays,putting);
   return {index,target:limitTarget(ball,point,clubs[index],plays[index].strength)};
 }
 
@@ -207,7 +205,6 @@ export function createBag({state,choose,aim,focusCourse,lieLabel,lightweight,rat
     hover(undefined);
     describe(index);
     model?.highlight(index);
-    $('bag-spread').hidden=!plays[index].risky;
     $('bag-use').textContent='Use '+clubs[index].name;
     draw();
   }
@@ -329,7 +326,7 @@ export function createBag({state,choose,aim,focusCourse,lieLabel,lightweight,rat
   }
   function mark(x,y){
     if(!projection||x<0||x>map.clientWidth||y<0||y>map.clientHeight)return;
-    const plan=planTarget(state,projection.world(x,y),plays,putting,maximum);
+    const plan=planTarget(state,projection.world(x,y),plays,putting);
     if(!plan||surface(hole,...plan.target)==='out')return;
     target=plan.target;
     lastPick=undefined;
@@ -481,12 +478,11 @@ export function createBag({state,choose,aim,focusCourse,lieLabel,lightweight,rat
       zoom.hidden=gap(state.x,state.z,hole.cup)>=maximum.reach*.6;
       map.setAttribute('aria-description','Maximum carry is '+range(clubs[maximum.index],plays[maximum.index].strength)+' with '+clubs[maximum.index].name+'.');
       buttons.forEach((button,i)=>{
-        const {blocked,risky,strength}=plays[i];
+        const {blocked,strength}=plays[i];
         const club=clubs[i];
         button.setAttribute('aria-disabled',String(Boolean(blocked)));
-        button.classList.toggle('risky',Boolean(risky));
         button.querySelector('small').textContent=range(club,strength);
-        button.title=club.name+' · '+(blocked||(range(club,strength)+(risky?' · Increased spread':'')));
+        button.title=club.name+' · '+(blocked||range(club,strength));
         button.setAttribute('aria-label',button.title);
       });
       lastPick=undefined;

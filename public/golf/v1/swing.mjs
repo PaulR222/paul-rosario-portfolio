@@ -1,5 +1,3 @@
-import {clubConditions} from './club-play.mjs';
-
 export const releaseWindowMs=350;
 
 // Measure once at pointer-down so the scale stays fixed during the swing.
@@ -54,14 +52,6 @@ export function swipeShot(drag,x,y,airborne){
   const lateral=Math.max(0,150*Math.tan(Math.abs(tilt)/1.30)-1);
   const strength=Math.min(1,lateral*.035)**.78;
   return {direction:angle,curve:strength===0?0:Math.sign(tilt)*strength};
-}
-
-export function launchHeading(aim,lie,club,random=Math.random){
-  if(!club.flight)return aim;
-  // Sample once per swing. A triangular distribution favors the intended line
-  // equally on either side. Rotate the launch direction without changing spin.
-  const miss=(random()-random())*clubConditions(lie,club).spread;
-  return aim+Math.asin(miss);
 }
 
 // Describe the input at release, before wind, terrain or collisions.

@@ -9,7 +9,6 @@ import {loadRapier,makeGroundPhysics} from '../../public/golf/v1/ground-physics.
 import {terrainShape,treeShapes,cupOpening,cupDepth,visibleBallRadius} from '../../public/golf/v1/collision-course.mjs';
 import {createHole,clubs,makeShot,surface,onTee} from '../../public/golf/v1/course-model.mjs';
 import {clubPlay} from '../../public/golf/v1/club-play.mjs';
-import {launchHeading} from '../../public/golf/v1/swing.mjs';
 
 let engine;
 const worlds=new Map();
@@ -61,8 +60,7 @@ export async function simulate(number,previous,input,course='augusta'){
   const start=previous??{x:hole.tee[0],z:hole.tee[1]};
   const lie=surface(hole,start.x,start.z);
   if(clubPlay(lie,club,onTee(hole,start.x,start.z)).blocked)return null;
-  const heading=launchHeading(direction,lie,club);
-  const shot=makeShot(hole,club,start,heading,power,curve,tee);
+  const shot=makeShot(hole,club,start,direction,power,curve,tee);
   const rapier=await (engine??=loadRapier());
   const physics=world(rapier,key,terrain);
   const state={x:start.x,z:start.z};
@@ -92,7 +90,7 @@ export async function simulate(number,previous,input,course='augusta'){
     if(!Number.isFinite(x)||!Number.isFinite(z))throw new Error('Invalid landing');
     return {
       entry:{x,z,strokes:(previous?.strokes??0)+(penalty?2:1),completed},
-      animation:{frames,landing,penalty,heading,trunk:physics.trunkHit,canopy:physics.canopyHit},
+      animation:{frames,landing,penalty,heading:direction,trunk:physics.trunkHit,canopy:physics.canopyHit},
     };
   }finally{physics.stop();}
 }

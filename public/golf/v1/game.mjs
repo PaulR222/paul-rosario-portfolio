@@ -3,14 +3,14 @@ import {ranked,playUrl,boardUrl,pauseRound} from './ranked.mjs?v=courses-2';
 import * as THREE from './vendor/three.module.min.js';
 import { hole, terrainTiming, aerialData, lowestTerrainHeight, clubs, clamp, gap, yardsPerUnit, metresPerUnit, yardsToGreen, fairwayX, surface, ground, greenProfile, greenCoverageAt, isFringe, onTee, suggestedClub, lieAdjustment, basePuttFeet, baseCarry, teeSetup, makeShot, flightPoint, flightVelocity, roll, estimatedYards, landingResponse, bounceGravity, cupGravity, rollStopSpeed } from './course.mjs';
 import { courses, courseScores, matchSummary, readRound, roundUrl } from './front-nine.mjs';
-import { aimStep, beginStrike, fullPullPixels, launchHeading, releaseWindowMs, shotLabel, swipeShot } from './swing.mjs?v=club-lies-1';
+import { aimStep, beginStrike, fullPullPixels, releaseWindowMs, shotLabel, swipeShot } from './swing.mjs?v=clubs-6';
 import { makeCup } from './cup-physics.mjs';
 import {ballRadius,visibleBallRadius,cupOpening,cupDepth,terrainShape,treeShapes} from './collision-course.mjs';
 import { elevationColors } from './green-contours.mjs';
 import { loadRapier, makeGroundPhysics } from './ground-physics.mjs';
-import { golfAudio } from './sound.mjs';
+import { golfAudio,impactSound } from './sound.mjs?v=clubs-6';
 import { readGolfer,loadGolfer } from './characters.mjs?v=courses-2';
-import { createBag } from './bag.mjs?v=bag-5';
+import { createBag } from './bag.mjs?v=clubs-6';
 import { clubPlay } from './club-play.mjs';
 import { createShotTrail } from './shot-trail.mjs';
 import { makeGrass } from './grass.mjs';
@@ -1266,7 +1266,7 @@ async function shoot(direction,curve=0) {
     scheduleFrame();
   }
   swing={club,direction,teeHeight,age:0,contact:putt?.16:.25,end:putt?.44:.84,power};
-  const heading=ranked?playbackShot.heading:benchmarkMode?direction:launchHeading(direction,lie,club);
+  const heading=ranked?playbackShot.heading:direction;
   shot=makeShot(hole,club,state,heading,power,curve);
   shotYardage=club.flight?estimatedYards(hole,shot):0;
   phase='swing';
@@ -1285,9 +1285,7 @@ function advanceSwing(dt) {
   if(phase!=='swing')return dt;
   if(swing.age<swing.contact)return 0;
   const {club,power}=swing;
-  const chip=(club.group==='Wedges'||club.group==='Irons')&&power<=.62&&shotYardage<=35;
-  const sound=!club.flight?'putt':club.group==='Driver and woods'?'drive':chip?'chip':'strike';
-  shotAudio.play(sound,swing.power);
+  shotAudio.play(impactSound(club,power,shotYardage),power);
   state.vx=shot.vx;
   state.vz=shot.vz;
   phase=shot.duration>0?'flight':'rolling';
